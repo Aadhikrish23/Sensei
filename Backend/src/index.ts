@@ -134,27 +134,32 @@ const authLimiter = rateLimit({
 | AI Rate Limiter 
 |--------------------------------------------------------------------------
 */
-const aiLimiter = rateLimit({
-  windowMs: 1 * 60 * 1000,
-  max: 10,
-  skip: (req) => req.method === "OPTIONS",
+const makeAiLimiter = (type: string) =>
+  rateLimit({
+    windowMs: 1 * 60 * 1000,
+    max: 10,
+    skip: (req) => req.method === "OPTIONS",
 
-  handler: (req, res) => {
-    req.logger?.warn({
-      event: "RATE_LIMIT_HIT",
-      type: "AI",
-      requestId: req.requestId,
-      method: req.method,
-      userId: req.user?.id,
-      url: req.originalUrl,
-    });
+    handler: (req, res) => {
+      req.logger?.warn({
+        event: "RATE_LIMIT_HIT",
+        type,
+        requestId: req.requestId,
+        method: req.method,
+        userId: req.user?.id,
+        url: req.originalUrl,
+      });
 
-    res.status(429).json({
-      status: "FAIL",
-      message: "Too many AI requests. Please slow down.",
-    });
-  },
-});
+      res.status(429).json({
+        status: "FAIL",
+        message: "Too many AI requests. Please slow down.",
+      });
+    },
+  });
+
+const aiLimiter = makeAiLimiter("AI");
+const interviewLimiter = makeAiLimiter("INTERVIEW");
+const reportLimiter = makeAiLimiter("REPORT");
 
 
 app.use(globalLimiter); 
@@ -173,9 +178,9 @@ app.use("/api/auth", authRouter);
 app.use("/api/resumes", resumeRoutes);
 app.use("/api/jd", jdRouter);
 app.use("/api/ai", aiLimiter, aiRouter);
-app.use("/api/interview", aiLimiter, interviewRouter);
+app.use("/api/interview", interviewLimiter, interviewRouter);
 app.use("/api/session-summary", sessionSummaryRouter);
-app.use("/api/report", aiLimiter, reportRouter);
+app.use("/api/report", reportLimiter, reportRouter);
 
 app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
 
