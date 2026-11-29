@@ -8,6 +8,7 @@ import { EvaluationLogModel } from "../models/EvaluationLog.js";
 import { createAnswer } from "../repositories/answer.mongo.repo.js";
 import { createEvaluation } from "../repositories/evaluation.mongo.repo.js";
 import { AppError } from "../utils/AppError.js";
+import backlogService from "./backlog.service.js";
 import sessionSummaryService from "./session-summary/sessionSummary.service.js";
 
 async function createInterviewSession(
@@ -278,6 +279,15 @@ const response = await aiClient.post(
 
       skillTags: question.skillTags,
     });
+
+    if (backlogService.isPoorAnswer(evaluation)) {
+      await backlogService.add(userId, {
+        source: "MOCK",
+        topic: question.skillTags[0] || session.roleCategory,
+        question: question.questionText,
+        sourceRef: `mock:${sessionId}:${questionNumber}`,
+      });
+    }
   };
 
   const finish = async (reason: string) => {

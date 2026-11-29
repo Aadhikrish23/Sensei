@@ -1,0 +1,355 @@
+import type { ItemStatus, Prisma } from "@prisma/client";
+import prisma from "../lib/prisma.js";
+import { AppError } from "../utils/AppError.js";
+import activityService from "./activity.service.js";
+import backlogService from "./backlog.service.js";
+import { isLinkAlive } from "./linkCheck.service.js";
+import roadmapService from "./roadmap.service.js";
+
+// Someone else's record looks exactly like a missing one.
+const notFound = (what: string) =>
+  new AppError(`${what} not found`, 404, "NOT_FOUND");
+
+const ordered = { orderBy: { order: "asc" } } as const;
+
+const withContent = {
+  modules: { ...ordered, include: { items: ordered } },
+} satisfies Prisma.CourseInclude;
+
+type CourseWithContent = Prisma.CourseGetPayload<{
+  include: typeof withContent;
+}>;
+
+const withProgress = (course: CourseWithContent) => {
+  const items = course.modules.flatMap((m) => m.items);
+  // Finish what is started before suggesting something new.
+  const next =
+    items.find((i) => i.status === "IN_PROGRESS") ??
+    items.find((i) => i.status === "NOT_STARTED");
+
+  return {
+    ...course,
+    progress: {
+      done: items.filter((i) => i.status === "DONE").length,
+      total: items.length,
+    },
+    nextItem: next ? { id: next.id, title: next.title } : null,
+  };
+};
+
+const getCourse = async (userId: string, courseId: string) => {
+  const course = await prisma.course.findFirst({
+    where: { id: courseId, userId },
+    include: withContent,
+  });
+  if (!course) throw notFound("Course");
+  return withProgress(course);
+};
+
+const listCourses = async (userId: string) => {
+  const courses = await prisma.course.findMany({
+    where: { userId },
+    include: withContent,
+    orderBy: { createdAt: "desc" },
+  });
+  return courses.map((course) => {
+    const { modules, ...summary } = withProgress(course);
+    return summary;
+  });
+};
+
+const createCourse = (
+  userId: string,
+  data: Pick<Prisma.CourseCreateInput, "name" | "track" | "goal" | "level">,
+) =>
+  prisma.course.create({ data: { ...data, userId } });
+
+const updateCourse = async (
+  userId: string,
+  courseId: string,
+  data: Prisma.CourseUpdateInput,
+) => {
+  await getCourse(userId, courseId);
+  await prisma.course.update({ where: { id: courseId }, data });
+  return getCourse(userId, courseId);
+};
+
+const deleteCourse = async (userId: string, courseId: string) => {
+  await getCourse(userId, courseId);
+  await prisma.course.delete({ where: { id: courseId } });
+};
+
+const toItems = (items: { title: string; type: string; resourceUrl: string | null }[], from = 0) =>
+  items.map((item, index) => ({ ...item, order: from + index }));
+
+// A roadmap is generated once and stored; reopening never calls the AI.
+const generateRoadmap = async (
+  userId: string,
+  courseId: string,
+  requestId: string,
+) => {
+  const course = await getCourse(userId, courseId);
+  const exists = new AppError(
+    "This course already has a roadmap",
+    409,
+    "ROADMAP_EXISTS",
+  );
+  if (course.modules.length) throw exists;
+
+  const { name, track, goal, level } = course;
+  const { modules } = await roadmapService.generateRoadmap(
+    { name, track, goal, level },
+    requestId,
+  );
+
+  await prisma.$transaction(async (tx) => {
+    // Lock the course so two generations cannot both be saved.
+    await tx.$queryRaw`SELECT id FROM "Course" WHERE id = ${courseId} FOR UPDATE`;
+    if (await tx.courseModule.count({ where: { courseId } })) throw exists;
+
+    for (const [order, module] of modules.entries()) {
+      await tx.courseModule.create({
+        data: {
+          courseId,
+          title: module.title,
+          order,
+          items: { create: toItems(module.items) },
+        },
+      });
+    }
+  });
+
+  return getCourse(userId, courseId);
+};
+
+const ownedModule = async (userId: string, moduleId: string) => {
+  const module = await prisma.courseModule.findFirst({
+    where: { id: moduleId, course: { userId } },
+    include: { items: ordered, course: true },
+  });
+  if (!module) throw notFound("Module");
+  return module;
+};
+
+const ownedItem = async (userId: string, itemId: string) => {
+  const item = await prisma.item.findFirst({
+    where: { id: itemId, module: { course: { userId } } },
+    include: { module: { include: { course: true } } },
+  });
+  if (!item) throw notFound("Item");
+  return item;
+};
+
+// Replaces only the untouched items, so progress is never lost.
+const regenerateModule = async (
+  userId: string,
+  moduleId: string,
+  requestId: string,
+) => {
+  const module = await ownedModule(userId, moduleId);
+  const { course } = module;
+  const kept = module.items.filter((i) => i.status !== "NOT_STARTED");
+  const others = await prisma.courseModule.findMany({
+    where: { courseId: course.id, id: { not: moduleId } },
+    select: { title: true },
+  });
+
+  const { items } = await roadmapService.generateModule(
+    {
+      name: course.name,
+      track: course.track,
+      goal: course.goal,
+      level: course.level,
+      moduleTitle: module.title,
+      otherModules: others.map((m) => m.title),
+      keptItems: kept.map((i) => i.title),
+    },
+    requestId,
+  );
+
+  await prisma.$transaction([
+    prisma.item.deleteMany({ where: { moduleId, status: "NOT_STARTED" } }),
+    ...kept.map((item, order) =>
+      prisma.item.update({ where: { id: item.id }, data: { order } }),
+    ),
+    prisma.item.createMany({
+      data: toItems(items, kept.length).map((i) => ({ ...i, moduleId })),
+    }),
+  ]);
+
+  return getCourse(userId, course.id);
+};
+
+const addModule = async (userId: string, courseId: string, title: string) => {
+  const course = await getCourse(userId, courseId);
+  const order = (course.modules.at(-1)?.order ?? -1) + 1;
+  await prisma.courseModule.create({ data: { courseId, title, order } });
+  return getCourse(userId, courseId);
+};
+
+// Swaps an entry with its neighbour and renumbers the list.
+const reordered = <T extends { id: string }>(
+  list: T[],
+  id: string,
+  move: "up" | "down",
+) => {
+  const from = list.findIndex((x) => x.id === id);
+  const to = from + (move === "up" ? -1 : 1);
+  const next = [...list];
+  if (to >= 0 && to < next.length) {
+    [next[from], next[to]] = [next[to], next[from]];
+  }
+  return next;
+};
+
+const updateModule = async (
+  userId: string,
+  moduleId: string,
+  { title, move }: { title?: string; move?: "up" | "down" },
+) => {
+  const module = await ownedModule(userId, moduleId);
+  const { courseId } = module;
+
+  if (title) {
+    await prisma.courseModule.update({
+      where: { id: moduleId },
+      data: { title },
+    });
+  }
+
+  if (move) {
+    const all = await prisma.courseModule.findMany({
+      where: { courseId },
+      ...ordered,
+    });
+    await prisma.$transaction(
+      reordered(all, moduleId, move).map((m, order) =>
+        prisma.courseModule.update({ where: { id: m.id }, data: { order } }),
+      ),
+    );
+  }
+
+  return getCourse(userId, courseId);
+};
+
+const deleteModule = async (userId: string, moduleId: string) => {
+  const { courseId } = await ownedModule(userId, moduleId);
+  await prisma.courseModule.delete({ where: { id: moduleId } });
+  return getCourse(userId, courseId);
+};
+
+const addItem = async (
+  userId: string,
+  moduleId: string,
+  data: { title: string; type: string; resourceUrl?: string | null },
+) => {
+  const module = await ownedModule(userId, moduleId);
+  const order = (module.items.at(-1)?.order ?? -1) + 1;
+  await prisma.item.create({ data: { ...data, moduleId, order } });
+  return getCourse(userId, module.courseId);
+};
+
+const updateItem = async (
+  userId: string,
+  itemId: string,
+  {
+    move,
+    status,
+    title,
+    resourceUrl,
+  }: {
+    title?: string;
+    resourceUrl?: string | null;
+    status?: ItemStatus;
+    move?: "up" | "down";
+  },
+) => {
+  const item = await ownedItem(userId, itemId);
+  const { course } = item.module;
+
+  await prisma.item.update({
+    where: { id: itemId },
+    data: {
+      title,
+      resourceUrl,
+      // An edited link has not been checked.
+      ...(resourceUrl !== undefined && resourceUrl !== item.resourceUrl
+        ? { linkOk: null }
+        : {}),
+      ...(status && status !== item.status
+        ? { status, completedAt: status === "DONE" ? new Date() : null }
+        : {}),
+    },
+  });
+
+  if (status === "DONE" && item.status !== "DONE") {
+    await activityService.recordActivity(
+      userId,
+      "ITEM_COMPLETED",
+      itemId,
+      { title: title ?? item.title, courseName: course.name },
+      course.id,
+    );
+  }
+
+  if (move) {
+    const siblings = await prisma.item.findMany({
+      where: { moduleId: item.moduleId },
+      ...ordered,
+    });
+    await prisma.$transaction(
+      reordered(siblings, itemId, move).map((i, order) =>
+        prisma.item.update({ where: { id: i.id }, data: { order } }),
+      ),
+    );
+  }
+
+  return getCourse(userId, course.id);
+};
+
+const deleteItem = async (userId: string, itemId: string) => {
+  const item = await ownedItem(userId, itemId);
+  await prisma.item.delete({ where: { id: itemId } });
+  return getCourse(userId, item.module.courseId);
+};
+
+const checkItemLink = async (userId: string, itemId: string) => {
+  const item = await ownedItem(userId, itemId);
+  if (!item.resourceUrl) {
+    throw new AppError("This item has no link", 400, "NO_LINK");
+  }
+  await prisma.item.update({
+    where: { id: itemId },
+    data: { linkOk: await isLinkAlive(item.resourceUrl) },
+  });
+  return getCourse(userId, item.module.courseId);
+};
+
+const flagItem = async (userId: string, itemId: string) => {
+  const item = await ownedItem(userId, itemId);
+  await backlogService.add(userId, {
+    source: "COURSE",
+    courseId: item.module.courseId,
+    topic: item.module.title,
+    question: item.title,
+    sourceRef: `item:${item.id}`,
+  });
+};
+
+export default {
+  getCourse,
+  listCourses,
+  createCourse,
+  updateCourse,
+  deleteCourse,
+  generateRoadmap,
+  regenerateModule,
+  addModule,
+  updateModule,
+  deleteModule,
+  addItem,
+  updateItem,
+  deleteItem,
+  checkItemLink,
+  flagItem,
+};

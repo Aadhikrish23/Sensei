@@ -4,6 +4,7 @@ import activityApi, { type Activity } from "../api/activity.api";
 import interviewApi from "../api/interview.api";
 import resumeApi from "../api/resume.api";
 import jdApi from "../api/jd.api";
+import courseApi, { type CourseSummary } from "../api/course.api";
 import ActivityList from "../components/ActivityList";
 import type { InterviewSession } from "../types/interview.types";
 
@@ -11,6 +12,7 @@ type Data = {
   sessions: InterviewSession[];
   activity: Activity[];
   hasDocuments: boolean;
+  courses: CourseSummary[];
 };
 
 const primaryAction =
@@ -27,11 +29,13 @@ export default function Dashboard() {
       activityApi.list(5).catch((): Activity[] => []),
       resumeApi.getAllResumes(),
       jdApi.getAllJDs(),
+      courseApi.list().catch((): CourseSummary[] => []),
     ])
-      .then(([sessions, activity, resumes, jobs]) =>
+      .then(([sessions, activity, resumes, jobs, courses]) =>
         setData({
           sessions,
           activity,
+          courses,
           hasDocuments: resumes.data.length > 0 && jobs.data.length > 0,
         }),
       )
@@ -40,6 +44,8 @@ export default function Dashboard() {
 
   const unfinished = data?.sessions.find((s) => !s.completed);
   const completed = data?.sessions.filter((s) => s.completed).length ?? 0;
+
+  const studying = data?.courses.filter((c) => c.nextItem).slice(0, 3) ?? [];
 
   // One suggested next step, chosen from where the user actually is.
   const next = !data
@@ -98,6 +104,30 @@ export default function Dashboard() {
           <Link to={next.to} className={primaryAction}>
             {next.action}
           </Link>
+        </section>
+      )}
+
+      {studying.length > 0 && (
+        <section>
+          <h2 className="text-xl font-semibold text-samurai-text dark:text-ninja-text">
+            Continue learning
+          </h2>
+          <ul className="divide-y divide-samurai-border dark:divide-ninja-border">
+            {studying.map((course) => (
+              <li key={course.id} className="py-3">
+                <Link
+                  to={`/courses/${course.id}`}
+                  className="break-words font-medium text-samurai-text underline-offset-4 hover:underline dark:text-ninja-text"
+                >
+                  {course.nextItem!.title}
+                </Link>
+                <p className="text-sm tabular-nums text-samurai-muted dark:text-ninja-muted">
+                  {course.name}, {course.progress.done} of{" "}
+                  {course.progress.total} done
+                </p>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 

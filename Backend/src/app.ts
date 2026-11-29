@@ -12,6 +12,8 @@ import interviewRouter from "./routes/interview.routes.js";
 import sessionSummaryRouter from "./routes/sessionSummary.routes.js";
 import reportRouter from "./routes/finalReport.routes.js";
 import activityRouter from "./routes/activity.routes.js";
+import courseRouter from "./routes/course.routes.js";
+import backlogRouter from "./routes/backlog.routes.js";
 
 import { errorHandler } from "./middlewares/errors.middleware.js";
 
@@ -183,6 +185,8 @@ app.use("/api/interview", interviewLimiter, interviewRouter);
 app.use("/api/session-summary", sessionSummaryRouter);
 app.use("/api/report", reportLimiter, reportRouter);
 app.use("/api/activity", activityRouter);
+app.use("/api/courses", courseRouter);
+app.use("/api/backlog", backlogRouter);
 
 app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
 

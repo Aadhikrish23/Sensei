@@ -2,9 +2,15 @@ import apiClient from "./axios";
 
 export interface Activity {
   id: string;
-  type: "MOCK_COMPLETED";
+  type: "MOCK_COMPLETED" | "ITEM_COMPLETED";
   referenceId: string;
-  detail: { roleCategory?: string; difficulty?: string; score?: number } | null;
+  detail: {
+    roleCategory?: string;
+    difficulty?: string;
+    score?: number;
+    title?: string;
+    courseName?: string;
+  } | null;
   createdAt: string;
 }
 
