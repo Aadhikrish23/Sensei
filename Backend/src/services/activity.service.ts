@@ -4,16 +4,16 @@ import prisma from "../lib/prisma.js";
 export type ActivityType = "MOCK_COMPLETED";
 
 // Recording the same action twice keeps the first entry and its timestamp.
+// skipDuplicates is a single ON CONFLICT DO NOTHING, so concurrent calls are safe.
 const recordActivity = (
   userId: string,
   type: ActivityType,
   referenceId: string,
   detail: Prisma.InputJsonValue,
 ) =>
-  prisma.activityLog.upsert({
-    where: { userId_type_referenceId: { userId, type, referenceId } },
-    create: { userId, type, referenceId, detail },
-    update: {},
+  prisma.activityLog.createMany({
+    data: [{ userId, type, referenceId, detail }],
+    skipDuplicates: true,
   });
 
 const listActivity = (userId: string, limit: number) =>
