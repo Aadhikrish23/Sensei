@@ -75,6 +75,10 @@ function Workspace({ task, initialMode }: { task: Task; initialMode: Mode }) {
   const [result, setResult] = useState<TaskReview | null>(null);
   const autoSubmitted = useRef(false);
 
+  // A saved draft is not run until asked: an endless loop in it would freeze
+  // the tab on every visit.
+  const [previewOn, setPreviewOn] = useState(() => code === task.starter);
+
   const interview = mode === "INTERVIEW";
   const waiting = interview && startedAt === null;
   const finished = interview && result !== null;
@@ -90,12 +94,14 @@ function Workspace({ task, initialMode }: { task: Task; initialMode: Mode }) {
 
   const edit = (next: string) => {
     setCode(next);
+    setPreviewOn(true);
     if (!interview) saveDraft(task.id, next);
   };
 
   const restart = (next: Mode) => {
     setMode(next);
     setCode(initial(next));
+    setPreviewOn(initial(next) === task.starter);
     setResult(null);
     setStartedAt(next === "INTERVIEW" ? null : Date.now());
     setNow(Date.now());
@@ -265,7 +271,13 @@ function Workspace({ task, initialMode }: { task: Task; initialMode: Mode }) {
               )}
             </div>
             <h2 className={`font-semibold ${text}`}>Live preview</h2>
-            <Preview code={code} />
+            {previewOn ? (
+              <Preview code={code} />
+            ) : (
+              <button className={button} onClick={() => setPreviewOn(true)}>
+                Run my saved draft
+              </button>
+            )}
           </>
         )}
       </div>
