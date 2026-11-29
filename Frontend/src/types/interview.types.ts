@@ -9,7 +9,7 @@ export interface InterviewSession {
   updatedAt: string
   endedAt?: string | null
 
-  finalReport?: any
+  finalReport?: unknown
   reportGeneratedAt?: string | null
 }
 

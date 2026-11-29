@@ -5,7 +5,11 @@ import interviewApi from "../api/interview.api";
 
 import { type Resume } from "../types/resumes.types";
 import { type JobDescription } from "../types/jd.types";
-import { type MatchResult, type InterviewSession } from "../types/interview.types";
+import {
+  type MatchResult,
+  type InterviewSession,
+  type StartInterviewRequest,
+} from "../types/interview.types";
 
 import { useNavigate } from "react-router-dom";
 
@@ -29,22 +33,16 @@ export default function InterviewSetup() {
   const [matchResult, setMatchResult] = useState<MatchResult | null>(null);
 
   useEffect(() => {
-    loadData();
-    loadSessions();
+    // Failures are reported by the API client.
+    Promise.all([resumeApi.getAllResumes(), jdApi.getAllJDs()])
+      .then(([resumeRes, jdRes]) => {
+        setResumes(resumeRes.data);
+        setJDs(jdRes.data);
+      })
+      .catch(console.error);
+
+    interviewApi.getSessions().then(setSessions).catch(console.error);
   }, []);
-
-  const loadData = async () => {
-    const resumeRes = await resumeApi.getAllResumes();
-    const jdRes = await jdApi.getAllJDs();
-
-    setResumes(resumeRes.data);
-    setJDs(jdRes.data);
-  };
-
-  const loadSessions = async () => {
-    const data = await interviewApi.getSessions();
-    setSessions(data);
-  };
 
   const handleMatch = async () => {
     if (!selectedResume || !selectedJD) {
@@ -66,7 +64,7 @@ export default function InterviewSetup() {
     const session = await interviewApi.startInterview({
       resumeId: selectedResume,
       jdId: selectedJD,
-      difficulty: difficulty as any,
+      difficulty: difficulty as StartInterviewRequest["difficulty"],
     });
 
     navigate(`/interview/${session.sessionId}`, {

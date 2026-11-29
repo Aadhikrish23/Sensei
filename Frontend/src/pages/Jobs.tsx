@@ -10,6 +10,7 @@ import EmptyState from "../components/ui/EmptyState";
 
 import { Briefcase, Trash2, Brain } from "lucide-react";
 import toast from "react-hot-toast";
+import { errorMessage } from "../utils/errorMessage";
 
 export default function Jobs() {
   const [jobs, setJobs] = useState<JobDescription[]>([]);
@@ -36,7 +37,10 @@ export default function Jobs() {
   };
 
   useEffect(() => {
-    fetchJobs();
+    jdApi.getAllJDs()
+      .then((response) => setJobs(response.data))
+      // The API client shows the error.
+      .catch(console.error);
   }, []);
 
   /* ---------- CREATE ---------- */
@@ -77,7 +81,8 @@ export default function Jobs() {
 
       toast.success("Job description deleted");
     } catch (error) {
-    
+      // The API client shows why, for example a job used by an interview.
+      console.error(error);
     }
   };
 
@@ -101,12 +106,9 @@ export default function Jobs() {
     setActiveAnalysis(jdId);
     fetchJobs();
 
-  } catch (error: any) {
+  } catch (error) {
 
-    toast.error(
-      error?.response?.data?.message || "JD analysis failed",
-      { id: toastId }
-    );
+    toast.error(errorMessage(error, "JD analysis failed"), { id: toastId });
 
   }
 

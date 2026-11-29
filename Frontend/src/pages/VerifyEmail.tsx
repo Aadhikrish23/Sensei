@@ -25,15 +25,17 @@ export default function VerifyEmail() {
         hasVerified.current = true;
         await verify(token);
         setSuccess("Verified successfully");
-      } catch (error: any) {
+      } catch (error) {
         const errormsg =
-          error instanceof Error ? error.message : error.toString();
+          error instanceof Error ? error.message : String(error);
         setError(errormsg);
       } finally {
         setLoading(false);
       }
     };
     verifyEmail();
+    // A verification link is used once, so only the token triggers this.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
  
 
@@ -41,7 +43,7 @@ export default function VerifyEmail() {
     if (accessToken) {
       navigate("/dashboard");
     }
-  }, [accessToken]);
+  }, [accessToken, navigate]);
 
   return (
     <div>

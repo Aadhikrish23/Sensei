@@ -1,4 +1,4 @@
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import "./App.css";
 
 import Login from "./pages/Login";
@@ -8,12 +8,26 @@ import Dashboard from "./pages/Dashboard";
 
 import ProtectedRoute from "./routes/ProtectedRoute";
 import DashboardLayout from "./layouts/DashboardLayout";
+import SectionTabs from "./layouts/SectionTabs";
 import Interview from "./pages/Interview";
 import Jobs from "./pages/Jobs";
 import Reports from "./pages/Reports";
 import Resumes from "./pages/Resumes";
 import NotFound from "./pages/NotFound";
 import InterviewSetup from "./pages/InterviewSetup";
+import Courses from "./pages/Courses";
+import Backlog from "./pages/Backlog";
+import Reviews from "./pages/Reviews";
+
+const MOCK_TABS = [
+  { to: "/mocks", label: "Practice", end: true },
+  { to: "/mocks/reports", label: "Reports" },
+];
+
+const PROFILE_TABS = [
+  { to: "/profile", label: "Resume", end: true },
+  { to: "/profile/jobs", label: "Job descriptions" },
+];
 
 function App() {
   return (
@@ -34,11 +48,34 @@ function App() {
         }
       >
         <Route path="dashboard" element={<Dashboard />} />
-        <Route path="resumes" element={<Resumes />} />
-        <Route path="jobs" element={<Jobs />} />
-        <Route path="/interviews" element={<InterviewSetup />} />
-        <Route path="/interview/:sessionId" element={<Interview />} />
-       <Route path="/reports" element={<Reports />} />
+        <Route path="courses" element={<Courses />} />
+        <Route
+          path="mocks"
+          element={<SectionTabs label="Mock interviews" tabs={MOCK_TABS} />}
+        >
+          <Route index element={<InterviewSetup />} />
+          <Route path="reports" element={<Reports />} />
+        </Route>
+        <Route path="interview/:sessionId" element={<Interview />} />
+        <Route path="backlog" element={<Backlog />} />
+        <Route path="reviews" element={<Reviews />} />
+        <Route
+          path="profile"
+          element={<SectionTabs label="Profile" tabs={PROFILE_TABS} />}
+        >
+          <Route index element={<Resumes />} />
+          <Route path="jobs" element={<Jobs />} />
+        </Route>
+
+        {/* Addresses used before the sidebar was reorganised */}
+        <Route path="resumes" element={<Navigate to="/profile" replace />} />
+        <Route path="jobs" element={<Navigate to="/profile/jobs" replace />} />
+        <Route path="interviews" element={<Navigate to="/mocks" replace />} />
+        <Route
+          path="reports"
+          element={<Navigate to="/mocks/reports" replace />}
+        />
+
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

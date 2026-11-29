@@ -1,4 +1,5 @@
 import prisma from "../../lib/prisma.js";
+import activityService from "../activity.service.js";
 import { EvaluationLogModel } from "../../models/EvaluationLog.js";
 import { QuestionLogModel } from "../../models/QuestionLog.js";
 
@@ -119,7 +120,23 @@ const finalizeSession = async (sessionId: string) => {
     })
   }
 
-  return ensureSessionSummary(sessionId)
+  const summary = await ensureSessionSummary(sessionId)
+
+  // An interview ended without any answer is not an action worth reviewing.
+  if (summary) {
+    await activityService.recordActivity(
+      session.userId,
+      "MOCK_COMPLETED",
+      sessionId,
+      {
+        roleCategory: session.roleCategory,
+        difficulty: session.difficulty,
+        score: Math.round(summary.overallScore)
+      }
+    )
+  }
+
+  return summary
 }
 
 export default { ensureSessionSummary, finalizeSession }

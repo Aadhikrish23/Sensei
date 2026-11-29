@@ -33,6 +33,9 @@ jobDescriptions JobDescription[]
 interviewSessions InterviewSession[]
 resumeMatches ResumeJDMatch[]
 
+  courses        Course[]
+  backlogEntries BacklogEntry[]
+  activity       ActivityLog[]
 }
 
 model Resume {
@@ -184,4 +187,105 @@ model ResumeJDMatch {
   @@index([userId])
   @@index([resumeVersionHash])
 @@index([jdVersionHash])
+}
+
+enum CourseTrack {
+  TECH
+  LANGUAGE
+}
+
+enum ItemStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  DONE
+}
+
+enum BacklogSource {
+  MOCK
+  PRACTICE
+  COURSE
+}
+
+enum BacklogStatus {
+  OPEN
+  CLEARED
+}
+
+model Course {
+  id        String      @id @default(uuid())
+  userId    String
+  name      String
+  track     CourseTrack @default(TECH)
+  goal      String
+  level     String
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  modules        CourseModule[]
+  backlogEntries BacklogEntry[]
+  activity       ActivityLog[]
+
+  @@index([userId])
+}
+
+model CourseModule {
+  id       String @id @default(uuid())
+  courseId String
+  title    String
+  order    Int
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  items  Item[]
+
+  @@index([courseId])
+}
+
+model Item {
+  id          String     @id @default(uuid())
+  moduleId    String
+  title       String
+  type        String     @default("learn")
+  resourceUrl String?
+  status      ItemStatus @default(NOT_STARTED)
+  order       Int
+  completedAt DateTime?
+
+  module CourseModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@index([moduleId])
+}
+
+model BacklogEntry {
+  id        String        @id @default(uuid())
+  userId    String
+  source    BacklogSource
+  courseId  String?
+  topic     String
+  question  String        @db.Text
+  status    BacklogStatus @default(OPEN)
+  createdAt DateTime      @default(now())
+  clearedAt DateTime?
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course Course? @relation(fields: [courseId], references: [id], onDelete: SetNull)
+
+  @@index([userId, status])
+}
+
+// Written by the server for every completed action; the source for all reviews.
+model ActivityLog {
+  id          String   @id @default(uuid())
+  userId      String
+  type        String
+  referenceId String
+  courseId    String?
+  detail      Json?
+  createdAt   DateTime @default(now())
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course Course? @relation(fields: [courseId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, type, referenceId])
+  @@index([userId, createdAt])
 }

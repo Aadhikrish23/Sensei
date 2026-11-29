@@ -33,8 +33,8 @@ export type ResumeAnalysisValue =
   | number
   | boolean
   | string[]
-  | Record<string, any>[]
-  | Record<string, any>;
+  | Record<string, unknown>[]
+  | Record<string, unknown>;
 
 export type ResumeAnalysis = Record<string, ResumeAnalysisValue>;
 

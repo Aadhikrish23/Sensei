@@ -25,8 +25,8 @@ export type JDAnalysisValue =
   | number
   | boolean
   | string[]
-  | Record<string, any>[]
-  | Record<string, any>;
+  | Record<string, unknown>[]
+  | Record<string, unknown>;
 
 export type JDAnalysis = Record<string, JDAnalysisValue>;
 

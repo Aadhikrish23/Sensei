@@ -1,6 +1,8 @@
-import axios from "axios";
+import axios, { type AxiosError } from "axios";
 import tokenServices from "../utils/tokenServices";
 import toast from "react-hot-toast";
+
+type ErrorBody = { message?: string; errors?: string[] };
 
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
@@ -17,8 +19,9 @@ const apiClient = axios.create({
 // -----------------------------
 // 🔥 Error helper
 // -----------------------------
-const showError = async (error: any) => {
-  let data = error?.response?.data;
+const showError = async (error: unknown) => {
+  const failure = error as AxiosError<ErrorBody | Blob>;
+  let data: unknown = failure?.response?.data;
 
   if (data instanceof Blob) {
     data = await data
@@ -27,10 +30,11 @@ const showError = async (error: any) => {
       .catch(() => null);
   }
 
+  const body = data as ErrorBody | undefined;
   const message =
-    data?.message ||
-    data?.errors?.[0] ||
-    error?.message ||
+    body?.message ||
+    body?.errors?.[0] ||
+    failure?.message ||
     "Something went wrong";
 
   toast.error(message);
@@ -40,7 +44,7 @@ const showError = async (error: any) => {
 // 🔥 Refresh control
 // -----------------------------
 let isRefreshing = false;
-let refreshPromise: Promise<any> | null = null;
+let refreshPromise: Promise<{ data: { Data: { accessToken: string } } }> | null = null;
 
 // -----------------------------
 // 🔥 Response Interceptor
