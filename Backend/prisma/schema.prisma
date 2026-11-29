@@ -36,6 +36,8 @@ resumeMatches ResumeJDMatch[]
   courses        Course[]
   backlogEntries BacklogEntry[]
   activity       ActivityLog[]
+  attempts       Attempt[]
+  problemStates  ProblemState[]
 }
 
 model Resume {
@@ -293,4 +295,43 @@ model ActivityLog {
 
   @@unique([userId, type, referenceId])
   @@index([userId, createdAt])
+}
+
+enum AttemptMode {
+  PRACTICE
+  INTERVIEW
+}
+
+// Problems themselves live in code (src/data/problems.ts), so problemId is a slug.
+model Attempt {
+  id               String      @id @default(uuid())
+  userId           String
+  problemId        String
+  mode             AttemptMode
+  language         String
+  code             String      @db.Text
+  testsPassed      Int
+  testsTotal       Int
+  timeTakenSeconds Int
+  hintsUsed        Int
+  solutionViewed   Boolean
+  followUps        Json?
+  createdAt        DateTime    @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, problemId])
+}
+
+model ProblemState {
+  userId         String
+  problemId      String
+  hintsUsed      Int       @default(0)
+  solutionViewed Boolean   @default(false)
+  solvedAt       DateTime?
+  revisitAt      DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, problemId])
 }

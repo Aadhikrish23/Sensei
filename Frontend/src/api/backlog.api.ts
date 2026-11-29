@@ -7,6 +7,7 @@ export interface BacklogEntry {
   source: "MOCK" | "PRACTICE" | "COURSE";
   topic: string;
   question: string;
+  sourceRef: string | null;
   status: BacklogStatus;
   createdAt: string;
   course: { id: string; name: string } | null;
