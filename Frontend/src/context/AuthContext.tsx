@@ -59,8 +59,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     tokenServices.clearToken();
   };
   const logout = async () => {
-    await auth.userLogout();
-    clearSession();
+    try {
+      await auth.userLogout();
+    } finally {
+      clearSession();
+    }
   };
   const verify = async (token: string): Promise<void> => {
     const userdata = await auth.userVerify(token);

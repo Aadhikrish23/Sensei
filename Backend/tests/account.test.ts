@@ -4,7 +4,7 @@ import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import request from "supertest";
 import { randomUUID } from "node:crypto";
-import { access, mkdir, writeFile } from "node:fs/promises";
+import { access, mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 vi.mock("../src/lib/aiClient.js", () => ({ default: { post: vi.fn() } }));
@@ -17,6 +17,7 @@ const { EvaluationLogModel } = await import("../src/models/EvaluationLog.js");
 
 const PASSWORD = "correct-horse-battery";
 const uploads = path.join(process.cwd(), "uploads/resumes");
+const created: string[] = [];
 
 beforeAll(async () => {
   await mongoose.connect(process.env.LOCAL_URL_Mongo!);
@@ -24,6 +25,11 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  for (const name of await readdir(uploads)) {
+    if (created.some((id) => name.startsWith(`${id}-`))) {
+      await rm(path.join(uploads, name), { force: true });
+    }
+  }
   await mongoose.disconnect();
   await prisma.$disconnect();
 });
@@ -44,6 +50,7 @@ async function makeFullUser() {
     },
   });
   const userId = user.id;
+  created.push(userId);
   const file = path.join(uploads, `${userId}-${randomUUID()}.pdf`);
   await writeFile(file, "pdf");
 
@@ -172,6 +179,20 @@ const remove = (auth: { Authorization: string }, body: object) =>
   request(app).delete("/api/auth/account").set(auth).send(body);
 
 describe("account deletion", () => {
+  it("stores no upload for a token whose account is gone", async () => {
+    const user = await makeFullUser();
+    await remove(user.auth, { password: PASSWORD }).expect(200);
+
+    await request(app)
+      .post("/api/resumes/upload")
+      .set(user.auth)
+      .attach("Resume", Buffer.from("%PDF-1.4"), { filename: "cv.pdf", contentType: "application/pdf" })
+      .expect(404);
+
+    const left = (await readdir(uploads)).filter((n) => n.startsWith(user.userId));
+    expect(left).toEqual([]);
+  });
+
   it("removes everything of one user and nothing of another", async () => {
     const leaving = await makeFullUser();
     const staying = await makeFullUser();
