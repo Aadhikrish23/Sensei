@@ -32,7 +32,7 @@ export default function Interview() {
         await interviewApi.getSessionById(sessionId);
 
       if (session.completed) {
-        navigate("/reports", { replace: true });
+        navigate("/mocks/reports", { replace: true });
       } else if (question) {
         // Never carry a typed answer over to a different question.
         setQuestion((shown) => {
@@ -71,7 +71,7 @@ export default function Interview() {
 
       if (response.interviewComplete) {
         toast.success("Interview complete");
-        navigate("/reports", { replace: true });
+        navigate("/mocks/reports", { replace: true });
         return;
       }
 
@@ -99,10 +99,10 @@ export default function Interview() {
 
       if (summary) {
         toast.success("Interview complete");
-        navigate("/reports", { replace: true });
+        navigate("/mocks/reports", { replace: true });
       } else {
         toast("Interview ended. Nothing was answered, so there is no report.");
-        navigate("/interviews", { replace: true });
+        navigate("/mocks", { replace: true });
       }
     } catch {
       setBusy(null);
@@ -120,7 +120,7 @@ export default function Interview() {
           <button onClick={loadSession} className="underline">
             Try again
           </button>
-          <Link to="/interviews" className="underline">
+          <Link to="/mocks" className="underline">
             Back to interviews
           </Link>
         </div>

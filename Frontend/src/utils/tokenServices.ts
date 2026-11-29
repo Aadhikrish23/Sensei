@@ -19,7 +19,7 @@ function clearToken() {
 
 let logoutcallback: (() => void) | null = null;
 
-function registerLogout(cb: any) {
+function registerLogout(cb: (() => void) | null) {
   logoutcallback = cb;
 }
 

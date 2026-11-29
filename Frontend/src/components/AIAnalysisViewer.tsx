@@ -13,14 +13,14 @@ export default function AIAnalysisViewer({ data }: AIAnalysisViewerProps) {
 
           {Array.isArray(value) ? (
             <div className="flex flex-wrap gap-2">
-              {value.map((item: any, index: number) => (
+              {value.map((item, index: number) => (
                 <span
                   key={index}
                   className="px-2 py-1 text-sm rounded bg-samurai-primary text-white"
                 >
                   {typeof item === "object"
                     ? Object.values(item).join(" - ")
-                    : item}
+                    : String(item)}
                 </span>
               ))}
             </div>

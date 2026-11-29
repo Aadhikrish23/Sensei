@@ -56,6 +56,9 @@ async function getJDById(userId: string, JDId: string) {
       parsedData: true,
     },
   });
+  if (!jdData) {
+    throw new AppError("Job description not found", 404, "JD_NOT_FOUND");
+  }
   return jdData;
 }
 
@@ -67,7 +70,7 @@ async function updateJD(userId: string, JDId: string, data: UpdateJDParams) {
     },
   });
   if (!existJDData) {
-    throw new Error("JD not found");
+    throw new AppError("Job description not found", 404, "JD_NOT_FOUND");
   }
 
   const jdData = await prisma.jobDescription.update({
@@ -93,7 +96,7 @@ async function deleteJD(userId: string, JDId: string) {
     },
   });
   if (!existJDData) {
-    throw new Error("JD not found");
+    throw new AppError("Job description not found", 404, "JD_NOT_FOUND");
   }
 
   const sessionCount = await prisma.interviewSession.count({

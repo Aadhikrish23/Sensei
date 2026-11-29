@@ -9,13 +9,19 @@ import { FileText, Download, ChevronDown } from "lucide-react";
 import toast from "react-hot-toast";
 import Modal from "../components/ui/Modal";
 
+type Report = {
+  candidate_summary?: string;
+  strengths?: string[];
+  weaknesses?: string[];
+};
+
 export default function Reports() {
   const [sessions, setSessions] = useState<InterviewSession[]>([]);
   const [loadState, setLoadState] = useState<"loading" | "ready" | "failed">(
     "loading",
   );
   const [activeReport, setActiveReport] = useState<string | null>(null);
-  const [reports, setReports] = useState<Record<string, any>>({});
+  const [reports, setReports] = useState<Record<string, Report>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const loadReports = useCallback(async () => {
@@ -203,7 +209,7 @@ export default function Reports() {
 
               <div className="flex flex-wrap gap-2">
                 {reports[activeReport].strengths?.map(
-                  (s: string, i: number) => (
+                  (s, i) => (
                     <span
                       key={i}
                       className="px-3 py-1 text-xs rounded bg-green-600/20 text-green-800 dark:text-green-400"
@@ -222,7 +228,7 @@ export default function Reports() {
 
               <div className="flex flex-wrap gap-2">
                 {reports[activeReport].weaknesses?.map(
-                  (w: string, i: number) => (
+                  (w, i) => (
                     <span
                       key={i}
                       className="px-3 py-1 text-xs rounded bg-red-600/20 text-red-800 dark:text-red-400"

@@ -9,6 +9,7 @@ import EmptyState from "../components/ui/EmptyState";
 import Modal from "../components/ui/Modal";
 import AIAnalysisViewer from "../components/AIAnalysisViewer";
 import toast from "react-hot-toast";
+import { errorMessage } from "../utils/errorMessage";
 
 export default function Resumes() {
   const [resumes, setResumes] = useState<Resume[]>([]);
@@ -26,13 +27,16 @@ export default function Resumes() {
     try {
       const res = await resumeApi.getAllResumes();
       setResumes(res.data);
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || "Failed to fetch resumes");
+    } catch (err) {
+      toast.error(errorMessage(err, "Failed to fetch resumes"));
     }
   };
 
   useEffect(() => {
-    fetchResumes();
+    resumeApi.getAllResumes()
+      .then((response) => setResumes(response.data))
+      // The API client shows the error.
+      .catch(console.error);
   }, []);
 
   /* ---------------- UPLOAD ---------------- */
@@ -53,8 +57,8 @@ export default function Resumes() {
       toast.success("Resume uploaded");
 
       fetchResumes();
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || "Upload failed");
+    } catch (err) {
+      toast.error(errorMessage(err, "Upload failed"));
     }
   };
 
@@ -64,7 +68,10 @@ export default function Resumes() {
     try {
       await resumeApi.deleteResume(id);
       setResumes((prev) => prev.filter((r) => r.id !== id));
-    } catch (err: any) {}
+    } catch (err) {
+      // The API client shows why, for example a resume used by an interview.
+      console.error(err);
+    }
   };
 
   /* ---------------- ANALYZE ---------------- */
@@ -85,11 +92,11 @@ export default function Resumes() {
       setActiveAnalysis(resumeId);
 
       fetchResumes();
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || "Resume analysis failed", {
+    } catch (err) {
+      toast.error(errorMessage(err, "Resume analysis failed"), {
         id: toastId,
       });
-      if (err.message.includes("Invalid resume")) {
+      if (errorMessage(err, "").includes("Invalid resume")) {
         setResumes((prev) => prev.filter((r) => r.id !== resumeId));
       }
     }

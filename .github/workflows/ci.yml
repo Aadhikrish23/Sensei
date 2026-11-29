@@ -58,9 +58,7 @@ jobs:
       - run: npm ci
       - run: npx tsc -p tsconfig.app.json --noEmit
       - run: npm run build
-      # Existing lint errors are reported but do not block yet.
       - run: npm run lint
-        continue-on-error: true
 
   ai-service:
     runs-on: ubuntu-latest
