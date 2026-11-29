@@ -86,8 +86,9 @@ function Week({ data: { week, language } }: { data: Overview }) {
         <section>
           <h2 className={`text-lg font-semibold ${text}`}>Language</h2>
           <p className={text}>
-            {plural(language.wordsKnown, "word")} and{" "}
-            {plural(language.kanjiKnown, "kanji", "kanji")} known so far.
+            {plural(language.wordsKnown, "word")}
+            {language.kanjiKnown > 0 && ` and ${language.kanjiKnown} kanji`}{" "}
+            known so far.
           </p>
           <ul className={`divide-y ${divider}`}>
             {language.quizScores.map((quiz, i) => (

@@ -3,7 +3,8 @@ import bcrypt from "bcryptjs";
 import prisma from "../src/lib/prisma.js";
 
 export const TEST_USER = {
-  email: "e2e@sensei.test",
+  // SEED_EMAIL makes a throwaway account, for example to try deleting one.
+  email: process.env.SEED_EMAIL || "e2e@sensei.test",
   password: "local-e2e-password",
 };
 

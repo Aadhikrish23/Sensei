@@ -20,6 +20,11 @@ const uploadResume = asyncHandler(async (
     throw new AppError("Unauthorized",401);
   }
 
+  // A token outlives its account, and the file is saved before the database row.
+  if (!(await prisma.user.count({ where: { id: req.user.id } }))) {
+    throw new AppError("Account not found", 404, "NOT_FOUND");
+  }
+
   const filename = `${req.user.id}-${uuidv4()}.pdf`;
 
   const key = await uploadResumeFile(

@@ -107,6 +107,20 @@ describe("language courses", () => {
     await request(app).get(`${base(tech.body.data.id)}/cards`).set(auth).expect(400);
   });
 
+  it("offers French alongside Japanese, with its own levels and card kinds", async () => {
+    const { auth } = await makeUser();
+    const languages = await request(app).get("/api/language").set(auth).expect(200);
+    expect(languages.body.data.map((l: { code: string }) => l.code)).toEqual(["ja", "fr"]);
+
+    const id = (await makeCourse(auth, { name: "French", language: "fr" })).body.data.id;
+    const add = (kind: string) =>
+      request(app).post(`${base(id)}/cards`).set(auth).send({ kind, front: "le chat", back: "the cat" });
+    await add("vocab").expect(201);
+    await add("kanji").expect(400);
+    await request(app).post(`/api/courses/${id}/roadmap`).set(auth).expect(201);
+    expect(aiPost.mock.calls.at(-1)![1].notes).toContain("CEFR");
+  });
+
   it("tells the roadmap drafter about the language", async () => {
     const { auth } = await makeUser();
     const id = (await makeCourse(auth)).body.data.id;
