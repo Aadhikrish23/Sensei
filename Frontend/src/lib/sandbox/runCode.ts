@@ -90,7 +90,9 @@ export async function runCode(
           ms: Math.round(message.ms),
         };
       } else if (message.type === "done") {
-        finish("Did not run", false);
+        // A fresh JavaScript worker each time; Python is kept, as it is
+        // slow to load and each run gets its own namespace.
+        finish("Did not run", language === "javascript");
       } else if (message.type === "fatal") {
         finish(String(message.error).slice(0, 2000), true);
       }

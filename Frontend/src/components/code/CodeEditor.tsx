@@ -21,8 +21,6 @@ export default function CodeEditor({
       <Editor
         height="420px"
         language={language}
-        // A separate model per language keeps each one's undo history.
-        path={`solution.${language === "python" ? "py" : "js"}`}
         value={value}
         theme={dark ? "vs-dark" : "light"}
         onChange={(next) => onChange(next ?? "")}

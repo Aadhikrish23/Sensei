@@ -316,7 +316,11 @@ const answerFollowUp = async (
     });
 
   const { evaluation, feedback } = response.data;
-  list[index] = {
+  // Read again, so an answer saved while the AI was working is not lost.
+  const latest = await ownedAttempt(userId, attemptId);
+  const current = (latest.followUps ?? []) as FollowUp[];
+
+  current[index] = {
     ...followUp,
     answer: answerText,
     score: Math.round(
@@ -327,10 +331,10 @@ const answerFollowUp = async (
 
   await prisma.attempt.update({
     where: { id: attemptId },
-    data: { followUps: list },
+    data: { followUps: current },
   });
 
-  return { followUps: list };
+  return { followUps: current };
 };
 
 export default {

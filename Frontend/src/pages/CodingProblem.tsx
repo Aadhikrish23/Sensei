@@ -90,14 +90,20 @@ function Workspace({ problem }: { problem: Problem }) {
     return () => clearInterval(timer);
   }, [finished]);
 
-  // An interview starts from a blank function and never touches practice drafts.
+  // Interview code lives only in memory, apart from the practice drafts.
+  const interviewCode = useRef<Partial<Record<Language, string>>>({});
+
+  // An interview starts from a blank function.
   const initialCode = (nextMode: Mode, nextLanguage: Language) =>
-    (nextMode === "PRACTICE" && readDraft(problem.id, nextLanguage)) ||
+    (nextMode === "PRACTICE"
+      ? readDraft(problem.id, nextLanguage)
+      : interviewCode.current[nextLanguage]) ||
     starter(problem, nextLanguage);
 
   const edit = (next: string) => {
     setCode(next);
-    if (!interview) saveDraft(problem.id, language, next);
+    if (interview) interviewCode.current[language] = next;
+    else saveDraft(problem.id, language, next);
   };
 
   const switchLanguage = (next: Language) => {
@@ -107,6 +113,8 @@ function Workspace({ problem }: { problem: Problem }) {
   };
 
   const restart = (nextMode: Mode) => {
+    interviewCode.current = {};
+    setSolution(null);
     setMode(nextMode);
     setCode(initialCode(nextMode, language));
     setSubmission(null);
@@ -222,7 +230,7 @@ function Workspace({ problem }: { problem: Problem }) {
             </div>
 
             <div className="space-y-2">
-              {hints.map((hint, i) => (
+              {hints.slice(0, hintLimit).map((hint, i) => (
                 <p key={i} className={text}>
                   <span className="font-semibold">Hint {i + 1}: </span>
                   {hint}
