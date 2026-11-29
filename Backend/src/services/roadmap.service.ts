@@ -31,6 +31,7 @@ export type CourseDetails = {
   track: string;
   goal: string;
   level: string;
+  notes?: string;
 };
 
 async function ask<T>(

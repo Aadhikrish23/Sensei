@@ -34,7 +34,7 @@ function Today({ data }: { data: Overview }) {
   );
 }
 
-function Week({ data: { week } }: { data: Overview }) {
+function Week({ data: { week, language } }: { data: Overview }) {
   return (
     <div className="space-y-8">
       <p className={text}>
@@ -74,6 +74,31 @@ function Week({ data: { week } }: { data: Overview }) {
                   {weekday(mock.day)}, {mock.title}
                 </span>
                 <span className="tabular-nums">{mock.score} / 100</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {(language.wordsKnown > 0 ||
+        language.kanjiKnown > 0 ||
+        language.quizScores.length > 0) && (
+        <section>
+          <h2 className={`text-lg font-semibold ${text}`}>Language</h2>
+          <p className={text}>
+            {plural(language.wordsKnown, "word")} and{" "}
+            {plural(language.kanjiKnown, "kanji", "kanji")} known so far.
+          </p>
+          <ul className={`divide-y ${divider}`}>
+            {language.quizScores.map((quiz, i) => (
+              <li
+                key={i}
+                className={`flex justify-between gap-4 py-2 ${divider} ${text}`}
+              >
+                <span>
+                  {weekday(quiz.day)}, {quiz.title}
+                </span>
+                <span className="tabular-nums">{quiz.score} / 100</span>
               </li>
             ))}
           </ul>

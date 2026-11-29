@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import courseApi, { type Course as CourseData } from "../api/course.api";
 import mockApi from "../api/mock.api";
 import ModuleSection from "../components/course/ModuleSection";
+import LanguagePanel from "../components/language/LanguagePanel";
 import ProgressBar from "../components/ui/ProgressBar";
 import type { Run } from "../components/course/ItemRow";
 import ConfirmButton from "../components/ui/ConfirmButton";
@@ -163,7 +164,7 @@ export default function Course() {
           </>
         )}
 
-        {total > 0 && (
+        {total > 0 && !course.language && (
           <div className="space-y-1">
             <button
               className={primaryButton}
@@ -180,6 +181,14 @@ export default function Course() {
           </div>
         )}
       </div>
+
+      {course.language && (
+        <LanguagePanel
+          courseId={course.id}
+          code={course.language}
+          onLevel={() => run(() => courseApi.get(courseId))}
+        />
+      )}
 
       {drafting && <Drafting />}
 

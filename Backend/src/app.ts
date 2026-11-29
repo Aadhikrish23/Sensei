@@ -17,6 +17,7 @@ import backlogRouter from "./routes/backlog.routes.js";
 import problemRouter from "./routes/problem.routes.js";
 import reviewRouter from "./routes/review.routes.js";
 import frontendRoundRouter from "./routes/frontendRound.routes.js";
+import languageRouter from "./routes/language.routes.js";
 
 import { errorHandler } from "./middlewares/errors.middleware.js";
 
@@ -193,6 +194,7 @@ app.use("/api/backlog", backlogRouter);
 app.use("/api/problems", problemRouter);
 app.use("/api/reviews", reviewRouter);
 app.use("/api/frontend", frontendRoundRouter);
+app.use("/api/language", languageRouter);
 
 app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
 

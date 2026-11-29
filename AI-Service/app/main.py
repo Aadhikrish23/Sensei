@@ -6,6 +6,7 @@ from app.routes import interview_routes
 from app.routes import roadmap_routes
 from app.routes import code_routes
 from app.routes import component_routes
+from app.routes import language_routes
 
 app = FastAPI()
 
@@ -25,6 +26,7 @@ app.include_router(interview_routes.router)
 app.include_router(roadmap_routes.router)
 app.include_router(code_routes.router)
 app.include_router(component_routes.router)
+app.include_router(language_routes.router)
 @app.get("/")
 def root():
     return {"message": "Sensei AI Service is running"}

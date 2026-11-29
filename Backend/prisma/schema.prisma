@@ -38,6 +38,7 @@ resumeMatches ResumeJDMatch[]
   activity       ActivityLog[]
   attempts       Attempt[]
   problemStates  ProblemState[]
+  flashcards     Flashcard[]
 }
 
 model Resume {
@@ -226,6 +227,10 @@ model Course {
   userId    String
   name      String
   track     CourseTrack @default(TECH)
+  // Language courses only: a code from src/data/languages.ts
+  language  String?
+  // Placement check in progress, including its answers
+  placement Json?
   goal      String
   level     String
   createdAt DateTime    @default(now())
@@ -236,6 +241,7 @@ model Course {
   backlogEntries BacklogEntry[]
   activity       ActivityLog[]
   mocks          InterviewSession[]
+  flashcards     Flashcard[]
 
   @@index([userId])
 }
@@ -343,4 +349,26 @@ model ProblemState {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([userId, problemId])
+}
+
+model Flashcard {
+  id           String   @id @default(uuid())
+  userId       String
+  courseId     String
+  // "vocab", "kanji" or "grammar"
+  kind         String
+  front        String
+  back         String
+  reading      String?
+  ease         Float    @default(2.5)
+  intervalDays Int      @default(0)
+  reps         Int      @default(0)
+  dueAt        DateTime @default(now())
+  createdAt    DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([courseId, kind, front])
+  @@index([userId, dueAt])
 }

@@ -26,6 +26,7 @@ def course_details(data) -> str:
         f"Track: {data.track}\n"
         f"Goal: {data.goal}\n"
         f"Current level: {data.level}\n"
+        f"{data.notes}\n"
     )
 
 

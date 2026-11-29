@@ -25,6 +25,7 @@ export interface CourseSummary {
   track: Track;
   goal: string;
   level: string;
+  language: string | null;
   progress: { done: number; total: number };
   nextItem: { id: string; title: string } | null;
 }
@@ -33,7 +34,9 @@ export interface Course extends CourseSummary {
   modules: CourseModule[];
 }
 
-export type NewCourse = Pick<Course, "name" | "track" | "goal" | "level">;
+export type NewCourse = Pick<Course, "name" | "track" | "goal" | "level"> & {
+  language?: string;
+};
 
 // Drafting a roadmap takes far longer than other requests.
 const SLOW = { timeout: 90000 };

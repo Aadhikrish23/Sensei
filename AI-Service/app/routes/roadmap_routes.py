@@ -13,6 +13,7 @@ class RoadmapRequest(BaseModel):
     track: str
     goal: str
     level: str
+    notes: str = ""
 
 
 class ModuleRequest(RoadmapRequest):

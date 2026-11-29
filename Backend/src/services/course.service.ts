@@ -5,6 +5,7 @@ import activityService from "./activity.service.js";
 import backlogService from "./backlog.service.js";
 import { isLinkAlive } from "./linkCheck.service.js";
 import roadmapService from "./roadmap.service.js";
+import { findLanguage } from "../data/languages.js";
 
 // Someone else's record looks exactly like a missing one.
 const notFound = (what: string) =>
@@ -20,7 +21,7 @@ type CourseWithContent = Prisma.CourseGetPayload<{
   include: typeof withContent;
 }>;
 
-const withProgress = (course: CourseWithContent) => {
+const withProgress = ({ placement: _answers, ...course }: CourseWithContent) => {
   const items = course.modules.flatMap((m) => m.items);
   // Finish what is started before suggesting something new.
   const next =
@@ -60,9 +61,15 @@ const listCourses = async (userId: string) => {
 
 const createCourse = (
   userId: string,
-  data: Pick<Prisma.CourseCreateInput, "name" | "track" | "goal" | "level">,
+  data: Pick<
+    Prisma.CourseCreateInput,
+    "name" | "track" | "goal" | "level" | "language"
+  >,
 ) =>
-  prisma.course.create({ data: { ...data, userId } });
+  prisma.course.create({
+    data: { ...data, userId },
+    omit: { placement: true },
+  });
 
 const updateCourse = async (
   userId: string,
@@ -98,7 +105,7 @@ const generateRoadmap = async (
 
   const { name, track, goal, level } = course;
   const { modules } = await roadmapService.generateRoadmap(
-    { name, track, goal, level },
+    { name, track, goal, level, notes: findLanguage(course.language)?.guidance },
     requestId,
   );
 
@@ -160,6 +167,7 @@ const regenerateModule = async (
       track: course.track,
       goal: course.goal,
       level: course.level,
+      notes: findLanguage(course.language)?.guidance,
       moduleTitle: module.title,
       otherModules: others.map((m) => m.title),
       keptItems: kept.map((i) => i.title),

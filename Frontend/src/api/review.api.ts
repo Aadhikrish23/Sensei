@@ -2,7 +2,7 @@ import apiClient from "./axios";
 import type { Activity } from "./activity.api";
 
 export interface PlanStep {
-  kind: "revisit" | "backlog" | "course" | "mock";
+  kind: "revisit" | "backlog" | "course" | "mock" | "cards";
   text: string;
   to: string;
 }
@@ -29,6 +29,11 @@ export interface Overview {
     minutes: { name: string; minutes: number }[];
   };
   topics: TopicStrength[];
+  language: {
+    wordsKnown: number;
+    kanjiKnown: number;
+    quizScores: { day: string; title: string; score: number }[];
+  };
   plan: PlanStep[];
 }
 
