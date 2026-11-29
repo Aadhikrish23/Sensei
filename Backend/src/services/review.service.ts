@@ -137,6 +137,10 @@ const todaysPlan = async (
   }
   // Failed or hinted problems that are not already listed as due.
   for (const entry of unsolved) {
+    if (entry.sourceRef?.startsWith("react:")) {
+      steps.push({ kind: "revisit", text: `Try again: ${entry.question}`, to: `/frontend/${entry.sourceRef.slice(6)}` });
+      continue;
+    }
     const id = entry.sourceRef?.replace("problem:", "") ?? "";
     if (findProblem(id) && !steps.some((s) => s.to === `/coding/${id}`)) {
       steps.push({ kind: "revisit", text: `Try again: ${entry.question}`, to: `/coding/${id}` });

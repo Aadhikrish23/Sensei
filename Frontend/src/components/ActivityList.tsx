@@ -6,7 +6,11 @@ const describe = ({ type, detail }: Activity) =>
     ? {
         title: `Solved: ${detail?.title ?? "coding problem"}`,
         context: "coding",
-        to: detail?.problemId ? `/coding/${detail.problemId}` : "/mocks/coding",
+        to: detail?.problemId?.startsWith("react:")
+          ? `/frontend/${detail.problemId.slice(6)}`
+          : detail?.problemId
+            ? `/coding/${detail.problemId}`
+            : "/mocks/coding",
       }
     : type === "ITEM_COMPLETED"
     ? {

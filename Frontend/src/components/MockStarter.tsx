@@ -3,14 +3,16 @@ import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import mockApi, { type Difficulty, type Round } from "../api/mock.api";
 import problemApi from "../api/problem.api";
+import frontendApi from "../api/frontendRound.api";
 import { field, muted, primaryButton, text } from "./ui/styles";
 
-type Choice = Exclude<Round, "TOPIC"> | "CODING";
+type Choice = Exclude<Round, "TOPIC"> | "CODING" | "REACT";
 
 const ROUNDS: { value: Choice; label: string }[] = [
   { value: "CODING", label: "DSA coding" },
+  { value: "REACT", label: "React coding" },
   { value: "SYSTEM_DESIGN", label: "System design" },
-  { value: "FRONTEND", label: "Frontend" },
+  { value: "FRONTEND", label: "Frontend concepts" },
   { value: "BEHAVIORAL", label: "Behavioral" },
 ];
 
@@ -23,27 +25,30 @@ export default function MockStarter() {
   const [company, setCompany] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const coding = round === "CODING";
+  const coding = round === "CODING" || round === "REACT";
 
   // A coding round is a timed problem, preferring one not solved yet.
   const startCoding = async () => {
-    const problems = await problemApi.list();
+    const react = round === "REACT";
+    const problems = await (react ? frontendApi.list() : problemApi.list());
     const matching = problems.filter((p) => p.difficulty === difficulty);
     const unsolved = matching.filter((p) => !p.solved);
     const pool = unsolved.length ? unsolved : matching;
     if (!pool.length) {
-      toast.error("There is no coding problem at that difficulty yet");
+      toast.error("There is no task at that difficulty yet");
       return;
     }
     const pick = pool[Math.floor(Math.random() * pool.length)];
-    navigate(`/coding/${pick.id}`, { state: { mode: "INTERVIEW" } });
+    navigate(`/${react ? "frontend" : "coding"}/${pick.id}`, {
+      state: { mode: "INTERVIEW" },
+    });
   };
 
   const start = async (event: FormEvent) => {
     event.preventDefault();
     setBusy(true);
     try {
-      if (coding) {
+      if (round === "CODING" || round === "REACT") {
         await startCoding();
       } else {
         const session = await mockApi.start({
@@ -129,8 +134,10 @@ export default function MockStarter() {
       </div>
 
       <p className={`text-sm ${muted}`}>
-        {coding
-          ? "One timed problem with follow-up questions."
+        {round === "REACT"
+          ? "One timed component, reviewed for correctness, structure and accessibility."
+          : coding
+            ? "One timed problem with follow-up questions."
           : "Spoken-style questions that adapt to your answers."}{" "}
         To test yourself on a course, use Test me on its page.
       </p>

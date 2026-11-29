@@ -61,10 +61,11 @@ function Entry({
 
   // Interview questions are answered here; the others are revisited at source.
   const canAnswer = entry.source === "MOCK" && entry.status === "OPEN";
-  const problemId =
-    entry.source === "PRACTICE"
-      ? entry.sourceRef?.replace("problem:", "")
-      : undefined;
+  // "problem:<id>" or "react:<id>"
+  const [kind, taskId] =
+    entry.source === "PRACTICE" ? (entry.sourceRef?.split(":") ?? []) : [];
+  const practiceLink =
+    taskId && `/${kind === "react" ? "frontend" : "coding"}/${taskId}`;
 
   return (
     <li className="space-y-3 py-4">
@@ -87,8 +88,8 @@ function Entry({
             {open ? "Close" : "Try again"}
           </button>
         )}
-        {problemId && (
-          <Link to={`/coding/${problemId}`} className={`text-sm ${link}`}>
+        {practiceLink && (
+          <Link to={practiceLink} className={`text-sm ${link}`}>
             Solve it again
           </Link>
         )}
