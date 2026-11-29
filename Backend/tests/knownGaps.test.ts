@@ -177,10 +177,13 @@ describe("activity history", () => {
   it("does not page into another user's entries", async () => {
     const owner = await makeUser();
     const other = await makeUser();
-    await prisma.activityLog.create({
-      data: { userId: owner.id, type: "ITEM_COMPLETED", referenceId: "mine" },
-    });
-    const theirs = await prisma.activityLog.findFirstOrThrow({ where: { userId: owner.id } });
+    const entry = (userId: string, createdAt: Date) =>
+      prisma.activityLog.create({
+        data: { userId, type: "ITEM_COMPLETED", referenceId: randomUUID(), createdAt },
+      });
+    const theirs = await entry(owner.id, new Date("2026-03-01T00:00:00Z"));
+    await entry(owner.id, new Date("2026-02-01T00:00:00Z"));
+    const mine = await entry(other.id, new Date("2026-01-01T00:00:00Z"));
 
     const res = await request(app)
       .get("/api/activity")
@@ -188,7 +191,8 @@ describe("activity history", () => {
       .set(other.auth)
       .expect(200);
 
-    expect(res.body.data).toEqual([]);
+    const ids = (res.body.data as { id: string }[]).map((a) => a.id);
+    expect(ids.filter((id) => id !== mine.id)).toEqual([]);
   });
 });
 
