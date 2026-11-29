@@ -179,8 +179,7 @@ export default function Reviews() {
       .catch(() => setFailed(true));
   }, []);
 
-  const empty = data && !data.streak && !data.topics.length &&
-    !data.week.days.some((d) => d.actions);
+  const empty = data && !data.total && !data.topics.length;
 
   return (
     <div className="max-w-3xl space-y-8">

@@ -17,6 +17,7 @@ export interface TopicStrength {
 }
 
 export interface Overview {
+  total: number;
   streak: number;
   today: { name: string; entries: Activity[] }[];
   week: {

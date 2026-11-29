@@ -181,6 +181,21 @@ describe("reviews", () => {
     await request(app).get("/api/reviews").expect(401);
   });
 
+  it("plans a failed coding problem and counts old activity", async () => {
+    const user = await makeUser();
+    await prisma.backlogEntry.create({
+      data: { userId: user.id, source: "PRACTICE", topic: "Hashing", question: "Two sum", sourceRef: "problem:two-sum" },
+    });
+    await prisma.activityLog.create({
+      data: { userId: user.id, type: "ITEM_COMPLETED", referenceId: "x", createdAt: new Date(Date.now() - 30 * 86400000) },
+    });
+
+    const data = await reviews(user.auth);
+
+    expect(data.total).toBe(1);
+    expect(data.plan[0]).toMatchObject({ text: "Try again: Two sum", to: "/coding/two-sum" });
+  });
+
   it("counts a streak through yesterday and stops at a gap", () => {
     const days = new Set(["2026-03-01", "2026-02-28", "2026-02-27", "2026-02-25"]);
 

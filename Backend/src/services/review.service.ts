@@ -99,7 +99,7 @@ const todaysPlan = async (
   userId: string,
   topics: Awaited<ReturnType<typeof topicStrength>>,
 ): Promise<Step[]> => {
-  const [due, open, courses] = await Promise.all([
+  const [due, open, unsolved, courses] = await Promise.all([
     prisma.problemState.findMany({
       where: { userId, revisitAt: { lte: new Date() } },
       orderBy: { revisitAt: "asc" },
@@ -107,6 +107,11 @@ const todaysPlan = async (
     }),
     prisma.backlogEntry.findMany({
       where: { userId, status: "OPEN", source: "MOCK" },
+      orderBy: { createdAt: "asc" },
+      take: 2,
+    }),
+    prisma.backlogEntry.findMany({
+      where: { userId, status: "OPEN", source: "PRACTICE" },
       orderBy: { createdAt: "asc" },
       take: 2,
     }),
@@ -128,6 +133,13 @@ const todaysPlan = async (
     const problem = findProblem(state.problemId);
     if (problem) {
       steps.push({ kind: "revisit", text: `Solve again: ${problem.title}`, to: `/coding/${problem.id}` });
+    }
+  }
+  // Failed or hinted problems that are not already listed as due.
+  for (const entry of unsolved) {
+    const id = entry.sourceRef?.replace("problem:", "") ?? "";
+    if (findProblem(id) && !steps.some((s) => s.to === `/coding/${id}`)) {
+      steps.push({ kind: "revisit", text: `Try again: ${entry.question}`, to: `/coding/${id}` });
     }
   }
   for (const entry of open) {
@@ -194,6 +206,7 @@ const overview = async (userId: string, timeZone: string) => {
   }
 
   return {
+    total: activity.length,
     streak: streakFrom(new Set(activity.map((a) => dayKey(a.createdAt))), today),
     today: [...groups].map(([name, entries]) => ({
       name,
