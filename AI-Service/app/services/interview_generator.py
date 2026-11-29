@@ -26,6 +26,8 @@ Difficulty: {data.difficulty}
 Strong skills: {strong_skills}
 Missing skills: {missing_skills}
 
+{data.roundInstructions or ""}
+
 Generate ONE interview question.
 
 Rules:
@@ -56,6 +58,8 @@ async def evaluate_answer(data, request):
 You are a senior technical interviewer.
 
 Evaluate the candidate's answer.
+
+{data.roundInstructions or ""}
 
 Question:
 {data.questionText}
@@ -104,7 +108,8 @@ async def generate_next_question(
         skill_tags,
         skill_graph,
         interview_history,
-        request
+        request,
+        round_instructions=None
 ):
 
     skill_graph = update_skill_graph(
@@ -139,6 +144,8 @@ async def generate_next_question(
     You are a strict senior technical interviewer.
 
     Generate the NEXT interview question.
+
+    {round_instructions or ""}
 
     Target Skill: {target_skill}
     Difficulty: {difficulty}

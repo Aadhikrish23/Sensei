@@ -1,0 +1,44 @@
+import apiClient from "./axios";
+import type { Activity } from "./activity.api";
+
+export interface PlanStep {
+  kind: "revisit" | "backlog" | "course" | "mock";
+  text: string;
+  to: string;
+}
+
+export interface TopicStrength {
+  topic: string;
+  average: number | null;
+  answers: number;
+  open: number;
+  cleared: number;
+  weak: boolean;
+}
+
+export interface Overview {
+  total: number;
+  streak: number;
+  today: { name: string; entries: Activity[] }[];
+  week: {
+    days: { day: string; actions: number }[];
+    itemsCompleted: number;
+    problemsSolved: number;
+    mocksTaken: number;
+    mockScores: { day: string; title: string; score: number }[];
+    minutes: { name: string; minutes: number }[];
+  };
+  topics: TopicStrength[];
+  plan: PlanStep[];
+}
+
+export default {
+  overview: () =>
+    apiClient
+      .get<{ data: Overview }>("/reviews", {
+        params: {
+          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        },
+      })
+      .then((response) => response.data.data),
+};

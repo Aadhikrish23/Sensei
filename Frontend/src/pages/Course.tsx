@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import courseApi, { type Course as CourseData } from "../api/course.api";
+import mockApi from "../api/mock.api";
 import ModuleSection from "../components/course/ModuleSection";
 import ProgressBar from "../components/ui/ProgressBar";
 import type { Run } from "../components/course/ItemRow";
@@ -89,6 +90,17 @@ export default function Course() {
     }
   };
 
+  const testMe = () =>
+    run(async () => {
+      const session = await mockApi.start({
+        round: "TOPIC",
+        courseId,
+        difficulty: "medium",
+        durationMinutes: 15,
+      });
+      navigate(`/interview/${session.sessionId}`, { state: session });
+    });
+
   const addModule = (event: FormEvent) => {
     event.preventDefault();
     run(async () => {
@@ -120,6 +132,9 @@ export default function Course() {
   }
 
   const { done, total } = course.progress;
+  const studied = course.modules.some((m) =>
+    m.items.some((i) => i.status !== "NOT_STARTED"),
+  );
 
   return (
     <div className="max-w-3xl space-y-10">
@@ -146,6 +161,23 @@ export default function Course() {
                 : "All items done."}
             </p>
           </>
+        )}
+
+        {total > 0 && (
+          <div className="space-y-1">
+            <button
+              className={primaryButton}
+              disabled={busy || !studied}
+              onClick={testMe}
+            >
+              {busy ? "Working..." : "Test me"}
+            </button>
+            <p className={`text-sm ${muted}`}>
+              {studied
+                ? "A 15-minute mock on the items you have started or finished."
+                : "Start or finish an item to be tested on it."}
+            </p>
+          </div>
         )}
       </div>
 

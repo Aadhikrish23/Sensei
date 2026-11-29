@@ -93,8 +93,15 @@ model InterviewSession {
   id String @id @default(uuid())
 
   userId String
-  resumeId String
-  jdId String
+  // Set only for interviews built from a resume and job description.
+  resumeId String?
+  jdId String?
+
+  // "JD", or the round of a general or course mock
+  type            String  @default("JD")
+  courseId        String?
+  durationMinutes Int?
+  context         Json?
 
   roleCategory String
   difficulty String
@@ -117,8 +124,9 @@ model InterviewSession {
   reportGeneratedAt DateTime?
 
   user User @relation(fields: [userId], references: [id])
-  resume Resume @relation(fields: [resumeId], references: [id])
-  jobDescription JobDescription @relation(fields: [jdId], references: [id])
+  resume Resume? @relation(fields: [resumeId], references: [id], onDelete: Restrict)
+  jobDescription JobDescription? @relation(fields: [jdId], references: [id], onDelete: Restrict)
+  course Course? @relation(fields: [courseId], references: [id], onDelete: SetNull)
 
   sessionSummary SessionSummary?
 }
@@ -227,6 +235,7 @@ model Course {
   modules        CourseModule[]
   backlogEntries BacklogEntry[]
   activity       ActivityLog[]
+  mocks          InterviewSession[]
 
   @@index([userId])
 }

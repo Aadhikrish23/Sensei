@@ -20,6 +20,33 @@ export default function Interview() {
   const [answer, setAnswer] = useState("");
   const [busy, setBusy] = useState<"submit" | "end" | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [endsAt, setEndsAt] = useState<number | null>(null);
+  const [now, setNow] = useState(Date.now);
+
+  useEffect(() => {
+    if (!sessionId) return;
+    interviewApi
+      .getSessionById(sessionId)
+      .then(({ session }) => {
+        if (session.durationMinutes) {
+          setEndsAt(
+            new Date(session.createdAt).getTime() +
+              session.durationMinutes * 60000,
+          );
+        }
+      })
+      .catch(console.error);
+  }, [sessionId]);
+
+  useEffect(() => {
+    if (!endsAt) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [endsAt]);
+
+  const secondsLeft = endsAt
+    ? Math.max(0, Math.round((endsAt - now) / 1000))
+    : null;
 
   // Used when the user resumes an interview, or the shown question is out of date.
   const loadSession = useCallback(async () => {
@@ -153,6 +180,17 @@ export default function Interview() {
           Question {question.questionNumber}
         </span>
       </div>
+
+      {secondsLeft !== null && (
+        <p
+          role="timer"
+          className="tabular-nums text-samurai-text dark:text-ninja-text"
+        >
+          {secondsLeft
+            ? `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, "0")} left`
+            : "Time is up. Submit this answer to finish."}
+        </p>
+      )}
 
       {/* QUESTION CARD */}
 

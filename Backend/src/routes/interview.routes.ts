@@ -1,4 +1,7 @@
-import express from "express";
+import express, { type Request, type Response } from "express";
+import mockService from "../services/mock.service.js";
+import { mockSchema } from "../validations/mock.validation.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
 import authenticate from "../middlewares/auth.middleware.js";
 import interviewController from "../controllers/interview.controller.js";
 
@@ -8,6 +11,18 @@ interviewRouter.post(
   "/start-interview",
   authenticate,
   interviewController.startInterview,
+);
+interviewRouter.post(
+  "/mocks",
+  authenticate,
+  asyncHandler(async (req: Request, res: Response) => {
+    const data = await mockService.start(
+      req.user!.id,
+      mockSchema.parse(req.body),
+      req.requestId,
+    );
+    res.status(201).json({ status: "SUCCESS", data });
+  }),
 );
 interviewRouter.post(
   "/answer",

@@ -14,6 +14,7 @@ import {
 import { useNavigate } from "react-router-dom";
 
 import Card from "../components/ui/Card";
+import MockStarter from "../components/MockStarter";
 import EmptyState from "../components/ui/EmptyState";
 
 import { Brain } from "lucide-react";
@@ -85,6 +86,10 @@ export default function InterviewSetup() {
           Start new interviews or continue previous sessions
         </p>
       </div>
+
+      <Card>
+        <MockStarter />
+      </Card>
 
       {/* EXISTING SESSIONS */}
 
@@ -158,7 +163,7 @@ export default function InterviewSetup() {
 
         <Card>
           <h2 className="text-lg font-semibold mb-4 text-samurai-text dark:text-ninja-text">
-            Start New Interview
+            Interview from a job description
           </h2>
 
           <div className="space-y-4">

@@ -210,7 +210,11 @@ const submit = async (
       userId,
       "PROBLEM_SOLVED",
       `${id}:${now.toISOString().slice(0, 10)}`,
-      { title: problem.title, problemId: id },
+      {
+        title: problem.title,
+        problemId: id,
+        durationSeconds: submission.timeTakenSeconds,
+      },
     );
   }
 

@@ -41,6 +41,7 @@ async def generate_next_question_endpoint(request_data: GenerateNextQuestionRequ
         skill_tags=request_data.skill_tags,
         skill_graph=request_data.skill_graph,
         interview_history=request_data.interview_history,
+        round_instructions=request_data.roundInstructions,
         request=request   # 🔥 pass it
     )
     return result

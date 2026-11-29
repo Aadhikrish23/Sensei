@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import problemApi, {
   type Mode,
   type Problem,
@@ -57,14 +57,23 @@ const clock = (seconds: number) =>
 
 const show = (value: unknown) => JSON.stringify(value);
 
-function Workspace({ problem }: { problem: Problem }) {
-  const [mode, setMode] = useState<Mode>("PRACTICE");
+function Workspace({
+  problem,
+  initialMode,
+}: {
+  problem: Problem;
+  initialMode: Mode;
+}) {
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [language, setLanguage] = useState<Language>("javascript");
   const [code, setCode] = useState(
     () =>
-      readDraft(problem.id, "javascript") ?? starter(problem, "javascript"),
+      (initialMode === "PRACTICE" && readDraft(problem.id, "javascript")) ||
+      starter(problem, "javascript"),
   );
-  const [startedAt, setStartedAt] = useState<number | null>(Date.now);
+  const [startedAt, setStartedAt] = useState<number | null>(() =>
+    initialMode === "INTERVIEW" ? null : Date.now(),
+  );
   const [now, setNow] = useState(Date.now);
   const [busy, setBusy] = useState<"run" | "submit" | null>(null);
   const [sampleRun, setSampleRun] = useState<RunOutput[] | null>(null);
@@ -440,6 +449,9 @@ function Workspace({ problem }: { problem: Problem }) {
 
 export default function CodingProblem() {
   const { problemId = "" } = useParams();
+  const location = useLocation();
+  const initialMode: Mode =
+    location.state?.mode === "INTERVIEW" ? "INTERVIEW" : "PRACTICE";
   const [problem, setProblem] = useState<Problem | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -463,7 +475,11 @@ export default function CodingProblem() {
 
   // The key resets the editor when the address changes to another problem.
   return problem && problem.id === problemId ? (
-    <Workspace key={problem.id} problem={problem} />
+    <Workspace
+      key={problem.id}
+      problem={problem}
+      initialMode={initialMode}
+    />
   ) : (
     <p role="status" className={muted}>
       Loading...

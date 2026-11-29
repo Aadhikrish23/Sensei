@@ -16,6 +16,7 @@ class GenerateQuestionRequest(BaseModel):
     jdData: Optional[Dict[str, Any]] = None
     matchAnalysis: MatchAnalysis
     questionNumber: int
+    roundInstructions: Optional[str] = None
 
 
 class Question(BaseModel):
@@ -38,6 +39,7 @@ class EvaluateAnswerRequest(BaseModel):
 
     resumeContext: Optional[Dict[str, Any]] = None
     jdContext: Optional[Dict[str, Any]] = None
+    roundInstructions: Optional[str] = None
 
 
 class EvaluationScore(BaseModel):
@@ -73,6 +75,8 @@ class GenerateNextQuestionRequest(BaseModel):
     skill_graph: Dict[str, Any]
 
     interview_history: List[Dict[str, Any]]
+
+    roundInstructions: Optional[str] = None
 
 
 class NextQuestion(BaseModel):

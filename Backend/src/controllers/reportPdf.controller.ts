@@ -2,11 +2,9 @@ import { Request, Response } from "express";
 import { getOwnedSession } from "../services/sessionAccess.js";
 import { generateInterviewReportPDF } from "../services/reportPdf.service.js";
 
-import { QuestionLogModel } from "../models/QuestionLog.js";
-import { AnswerLogModel } from "../models/AnswerLog.js";
-import { EvaluationLogModel } from "../models/EvaluationLog.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { AppError } from "../utils/AppError.js";
+import { getTranscript } from "../services/transcript.service.js";
 import sessionSummaryService from "../services/session-summary/sessionSummary.service.js";
 
  const downloadInterviewReportPDF = asyncHandler(async (
@@ -26,21 +24,10 @@ import sessionSummaryService from "../services/session-summary/sessionSummary.se
     throw new AppError("No answers were submitted in this interview", 400);
   }
 
-  const questions = await QuestionLogModel.find({ sessionId }).sort({
-    questionNumber: 1,
-  });
-  const answers = await AnswerLogModel.find({ sessionId });
-  const evaluations = await EvaluationLogModel.find({ sessionId });
-
-  // Match by question number: an unanswered question must not shift the rest.
-  const transcripts = questions.map((q) => ({
-    question: q.questionText,
-    answer:
-      answers.find((a) => a.questionNumber === q.questionNumber)?.answerText ??
-      "",
-    missing:
-      evaluations.find((e) => e.questionNumber === q.questionNumber)
-        ?.weaknesses ?? [],
+  const transcripts = (await getTranscript(sessionId)).map((entry) => ({
+    question: entry.question,
+    answer: entry.answer,
+    missing: entry.weaknesses,
   }));
 
   const pdf = await generateInterviewReportPDF(

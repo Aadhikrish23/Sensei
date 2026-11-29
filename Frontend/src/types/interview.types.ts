@@ -1,7 +1,9 @@
 export interface InterviewSession {
   id: string
-  resumeId: string
-  jdId: string
+  resumeId: string | null
+  jdId: string | null
+  type: string
+  durationMinutes: number | null
   roleCategory: string
   decision?: string | null
   completed: boolean
