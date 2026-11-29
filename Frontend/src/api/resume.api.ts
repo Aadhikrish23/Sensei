@@ -1,10 +1,10 @@
 import apiClient from "./axios";
 import {
-  UploadResumeResponse,
-  GetResumesResponse,
-  DeleteResumeResponse,
-  RenameResumeResponse,
-  AnalyzeResumeResponse,
+  type UploadResumeResponse,
+  type GetResumesResponse,
+  type DeleteResumeResponse,
+  type RenameResumeResponse,
+  type AnalyzeResumeResponse,
 } from "../types/resumes.types";
 
 const uploadResume = async (formData: FormData): Promise<UploadResumeResponse> => {

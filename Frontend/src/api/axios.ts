@@ -17,10 +17,19 @@ const apiClient = axios.create({
 // -----------------------------
 // 🔥 Error helper
 // -----------------------------
-const showError = (error: any) => {
+const showError = async (error: any) => {
+  let data = error?.response?.data;
+
+  if (data instanceof Blob) {
+    data = await data
+      .text()
+      .then(JSON.parse)
+      .catch(() => null);
+  }
+
   const message =
-    error?.response?.data?.message ||
-    error?.response?.data?.errors?.[0] ||
+    data?.message ||
+    data?.errors?.[0] ||
     error?.message ||
     "Something went wrong";
 

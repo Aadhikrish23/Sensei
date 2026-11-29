@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import resumeApi from "../api/resume.api";
-import { Resume, ResumeAnalysis } from "../types/resumes.types";
+import { type Resume, type ResumeAnalysis } from "../types/resumes.types";
 
 import { FileText, Trash2, Brain, UploadCloud } from "lucide-react";
 

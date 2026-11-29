@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import prisma from "../lib/prisma.js";
+import { getOwnedSession } from "../services/sessionAccess.js";
 import { generateInterviewReportPDF } from "../services/reportPdf.service.js";
 
 import { QuestionLogModel } from "../models/QuestionLog.js";
@@ -14,51 +14,39 @@ import sessionSummaryService from "../services/session-summary/sessionSummary.se
   res: Response,
 ) => {
   const sessionId = req.params.sessionId as string;
-  let session = await prisma.interviewSession.findUnique({
-    where: { id: sessionId },
-    include: { sessionSummary: true },
+  const session = await getOwnedSession(req.user!.id, sessionId);
+
+  if (!session.finalReport) {
+    throw new AppError("Report not found. Open the report first.", 400);
+  }
+
+  const summary = await sessionSummaryService.ensureSessionSummary(sessionId);
+
+  if (!summary) {
+    throw new AppError("No answers were submitted in this interview", 400);
+  }
+
+  const questions = await QuestionLogModel.find({ sessionId }).sort({
+    questionNumber: 1,
   });
-
-  if (!session || !session.finalReport) {
-    throw new AppError("Report not found" ,400);
-  }
-  if (!session.sessionSummary) {
-    try {
-      await sessionSummaryService.generateSessionSummary(sessionId);
-
-      // Re-fetch after generating
-      session = await prisma.interviewSession.findUnique({
-        where: { id: sessionId },
-        include: { sessionSummary: true },
-      });
-    } catch (err: any) {
-      // If it still fails (e.g. no eval logs), throw a clear error
-      throw new AppError(
-        `Cannot generate PDF: ${err.message}`,
-        400
-      );
-    }
-  }
-   if (!session?.sessionSummary) {
-    throw new AppError("Session summary not found. Please complete the interview first.", 400);
-  }
-  
-  const questions = await QuestionLogModel.find({ sessionId });
   const answers = await AnswerLogModel.find({ sessionId });
   const evaluations = await EvaluationLogModel.find({ sessionId });
 
-  const transcripts = questions.map((q, index) => ({
-    question: (q as any).questionText,
-
-    answer: (answers[index] as any)?.answerText || "",
-    missing: (evaluations[index] as any)?.weaknesses || [],
+  // Match by question number: an unanswered question must not shift the rest.
+  const transcripts = questions.map((q) => ({
+    question: q.questionText,
+    answer:
+      answers.find((a) => a.questionNumber === q.questionNumber)?.answerText ??
+      "",
+    missing:
+      evaluations.find((e) => e.questionNumber === q.questionNumber)
+        ?.weaknesses ?? [],
   }));
 
   const pdf = await generateInterviewReportPDF(
     session.finalReport,
-    session.sessionSummary,
+    summary,
     transcripts,
-    sessionId,
   );
 
   res.setHeader(

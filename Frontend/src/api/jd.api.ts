@@ -1,9 +1,9 @@
 import apiClient from "./axios";
 import {
-    AnalyzeJDResponse,
-  CreateJDRequest,
-  CreateJDResponse,
-  GetJDsResponse
+    type AnalyzeJDResponse,
+  type CreateJDRequest,
+  type CreateJDResponse,
+  type GetJDsResponse
 } from "../types/jd.types";
 
 const createJD = async (payload: CreateJDRequest): Promise<CreateJDResponse> => {

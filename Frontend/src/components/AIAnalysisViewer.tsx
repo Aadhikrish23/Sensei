@@ -1,4 +1,4 @@
-import { ResumeAnalysis } from "../types/resumes.types";
+import { type ResumeAnalysis } from "../types/resumes.types";
 
 interface AIAnalysisViewerProps {
   data: ResumeAnalysis;

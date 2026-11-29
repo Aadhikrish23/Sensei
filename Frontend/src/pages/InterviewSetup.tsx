@@ -3,16 +3,16 @@ import resumeApi from "../api/resume.api";
 import jdApi from "../api/jd.api";
 import interviewApi from "../api/interview.api";
 
-import { Resume } from "../types/resumes.types";
-import { JobDescription } from "../types/jd.types";
-import { MatchResult, InterviewSession } from "../types/interview.types";
+import { type Resume } from "../types/resumes.types";
+import { type JobDescription } from "../types/jd.types";
+import { type MatchResult, type InterviewSession } from "../types/interview.types";
 
 import { useNavigate } from "react-router-dom";
 
 import Card from "../components/ui/Card";
 import EmptyState from "../components/ui/EmptyState";
 
-import { FileText, Briefcase, Brain } from "lucide-react";
+import { Brain } from "lucide-react";
 import toast from "react-hot-toast";
 
 export default function InterviewSetup() {
@@ -72,18 +72,6 @@ export default function InterviewSetup() {
     navigate(`/interview/${session.sessionId}`, {
       state: session,
     });
-  };
-
-  const handleGenerateReport = async (sessionId: string) => {
-    try {
-      await interviewApi.completeSession(sessionId);
-      await interviewApi.generateFinalReport(sessionId);
-
-      // alert("Report generated successfully");
-      toast.success("Report generated successfully");
-    } catch (err) {
-      console.error(err);
-    }
   };
 
   return (

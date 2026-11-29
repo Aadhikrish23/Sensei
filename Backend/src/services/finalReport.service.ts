@@ -1,7 +1,36 @@
 import aiClient from "../lib/aiClient.js";
 import prisma from "../lib/prisma.js";
+import { AppError } from "../utils/AppError.js";
+import sessionSummaryService from "./session-summary/sessionSummary.service.js";
+import { getOwnedSession } from "./sessionAccess.js";
 
-const generateFinalReport = async (sessionId: string, requestId: string) => {
+const generateFinalReport = async (
+  userId: string,
+  sessionId: string,
+  requestId: string,
+) => {
+  const owned = await getOwnedSession(userId, sessionId);
+
+  if (owned.finalReport) {
+    return owned.finalReport;
+  }
+
+  if (!owned.completed) {
+    throw new AppError(
+      "Finish the interview before generating its report",
+      400,
+      "SESSION_ACTIVE",
+    );
+  }
+
+  if (!(await sessionSummaryService.ensureSessionSummary(sessionId))) {
+    throw new AppError(
+      "No answers were submitted in this interview, so there is nothing to report",
+      400,
+      "EVALUATION_MISSING",
+    );
+  }
+
   // Row-level lock so concurrent requests for the same session serialize
   // instead of racing: the second request blocks here until the first
   // commits its finalReport, then sees it already set below and returns it

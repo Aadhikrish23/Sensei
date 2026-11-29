@@ -8,6 +8,7 @@ import { EvaluationLogModel } from "../models/EvaluationLog.js";
 import { createAnswer } from "../repositories/answer.mongo.repo.js";
 import { createEvaluation } from "../repositories/evaluation.mongo.repo.js";
 import { AppError } from "../utils/AppError.js";
+import sessionSummaryService from "./session-summary/sessionSummary.service.js";
 
 async function createInterviewSession(
   userId: string,
@@ -181,6 +182,14 @@ async function submitAnswer(
     "SESSION_COMPLETED"
   );  }
 
+  if (questionNumber !== session.totalQuestions) {
+    throw new AppError(
+      "That question has already been answered. Reload the interview.",
+      409,
+      "STALE_QUESTION"
+    );
+  }
+
   const question = await questionMongoRepo.getQuestion({
     sessionId,
     questionNumber,
@@ -242,59 +251,75 @@ const response = await aiClient.post(
 
   const history = await questionMongoRepo.getSessionQuestions(sessionId);
 
-  if (session.totalQuestions >= INTERVIEW_CONFIG.MAX_QUESTIONS) {
-    await prisma.interviewSession.update({
-      where: { id: sessionId },
-      data: {
-        completed: true,
-      },
+  // Every path that ends or advances the interview stores this answer first.
+  const saveAnswer = async () => {
+    await createAnswer({
+      sessionId,
+      questionNumber,
+      answerText,
+      questionType: question.questionType,
     });
+
+    await createEvaluation({
+      sessionId,
+      questionNumber,
+
+      technical: evaluation.technical,
+      depth: evaluation.depth,
+      communication: evaluation.communication,
+      relevance: evaluation.relevance,
+
+      strengths: feedback.strengths,
+      weaknesses: feedback.weaknesses,
+      improvements: feedback.improvements,
+
+      skillTags: question.skillTags,
+    });
+  };
+
+  const finish = async (reason: string) => {
+    await saveAnswer();
+    await sessionSummaryService.finalizeSession(sessionId);
 
     return {
       evaluation,
       feedback,
       interviewComplete: true,
-      reason: "MAX_QUESTIONS_REACHED",
+      reason,
     };
+  };
+
+  if (session.totalQuestions >= INTERVIEW_CONFIG.MAX_QUESTIONS) {
+    return finish("MAX_QUESTIONS_REACHED");
   }
 
   /* ---------- LOW SCORE STREAK CHECK ---------- */
 
-  const recentEvaluations = await EvaluationLogModel.find({ sessionId })
+  const previousEvaluations = await EvaluationLogModel.find({
+    sessionId,
+    questionNumber: { $lt: questionNumber },
+  })
     .sort({ questionNumber: -1 })
-    .limit(INTERVIEW_CONFIG.LOW_SCORE_STREAK_LIMIT);
+    .limit(INTERVIEW_CONFIG.LOW_SCORE_STREAK_LIMIT - 1);
 
-  if (recentEvaluations.length === INTERVIEW_CONFIG.LOW_SCORE_STREAK_LIMIT) {
-    const lowScores = recentEvaluations.filter((e) => {
-      const avg = (e.technical + e.depth + e.relevance) / 3;
+  const streak = [evaluation, ...previousEvaluations];
 
-      return avg < INTERVIEW_CONFIG.LOW_SCORE_THRESHOLD;
-    });
-
-    if (lowScores.length === INTERVIEW_CONFIG.LOW_SCORE_STREAK_LIMIT) {
-      await prisma.interviewSession.update({
-        where: { id: sessionId },
-        data: {
-          completed: true,
-        },
-      });
-
-      return {
-        evaluation,
-        feedback,
-        interviewComplete: true,
-        reason: "LOW_SCORE_STREAK",
-      };
-    }
+  if (
+    streak.length === INTERVIEW_CONFIG.LOW_SCORE_STREAK_LIMIT &&
+    streak.every(
+      (e) =>
+        (e.technical + e.depth + e.relevance) / 3 <
+        INTERVIEW_CONFIG.LOW_SCORE_THRESHOLD
+    )
+  ) {
+    return finish("LOW_SCORE_STREAK");
   }
 
   /* ---------- SKILL COVERAGE CHECK ---------- */
 
-  const testedSkills = await questionMongoRepo.getSessionQuestions(sessionId);
-
   const skillSet = new Set<string>();
 
-  testedSkills.forEach((q: any) => {
+  history.forEach((q: any) => {
     q.skillTags.forEach((s: string) => skillSet.add(s));
   });
 
@@ -308,19 +333,7 @@ const response = await aiClient.post(
   }
 
   if (coverage >= INTERVIEW_CONFIG.TARGET_SKILL_COVERAGE) {
-    await prisma.interviewSession.update({
-      where: { id: sessionId },
-      data: {
-        completed: true,
-      },
-    });
-
-    return {
-      evaluation,
-      feedback,
-      interviewComplete: true,
-      reason: "SKILL_COVERAGE_COMPLETE",
-    };
+    return finish("SKILL_COVERAGE_COMPLETE");
   }
 
   const match = await prisma.resumeJDMatch.findUnique({
@@ -360,46 +373,19 @@ const response = await aiClient.post(
 
   /* ---------- NOW write to DB ---------- */
 
-  await createAnswer({
-    sessionId,
-    questionNumber,
-    answerText,
-    questionType: question.questionType,
-  });
-
-  await createEvaluation({
-    sessionId,
-    questionNumber,
-
-    technical: evaluation.technical,
-    depth: evaluation.depth,
-    communication: evaluation.communication,
-    relevance: evaluation.relevance,
-
-    strengths: feedback.strengths,
-    weaknesses: feedback.weaknesses,
-    improvements: feedback.improvements,
-
-    skillTags: question.skillTags,
-  });
-
   if (next.interview_complete) {
     await prisma.interviewSession.update({
       where: { id: sessionId },
       data: {
-        completed: true,
         decision: next.decision,
         skillGraph: next.skill_graph,
       },
     });
 
-    return {
-      evaluation,
-      feedback,
-      interviewComplete: true,
-      decision: next.decision,
-    };
+    return { ...(await finish("AI_DECISION")), decision: next.decision };
   }
+
+  await saveAnswer();
 
   const nextQuestion = next.question;
   const nextQuestionNumber = questionNumber + 1;
@@ -451,6 +437,7 @@ async function generateNextQuestion(payload: any, requestId: string) {
   return response.data;
 }
 
+// Safe to call more than once: an interview that ended on its own returns its summary.
 async function endInterviewSession(userId: string, sessionId: string) {
   const session = await prisma.interviewSession.findFirst({
     where: {
@@ -460,29 +447,10 @@ async function endInterviewSession(userId: string, sessionId: string) {
   });
 
   if (!session) {
- throw new AppError(
-    "Interview session not found",
-    404,
-    "SESSION_NOT_FOUND"
-  );  }
+    throw new AppError("Interview session not found", 404, "SESSION_NOT_FOUND");
+  }
 
-  if (session.completed) {
-throw new AppError(
-    "Interview already completed",
-    400,
-    "SESSION_COMPLETED"
-  );  }
-
-  await prisma.interviewSession.update({
-    where: { id: sessionId },
-    data: {
-      completed: true,
-    },
-  });
-
-  return {
-    message: "Interview ended successfully",
-  };
+  return sessionSummaryService.finalizeSession(sessionId);
 }
 
 async function getAllSession(userid: string) {

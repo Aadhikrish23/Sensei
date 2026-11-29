@@ -17,6 +17,10 @@ export type CreateEvaluationInput = {
 };
 
 export async function createEvaluation(data: CreateEvaluationInput) {
-  const evaluation = await EvaluationLogModel.create(data);
+  const evaluation = await EvaluationLogModel.findOneAndUpdate(
+    { sessionId: data.sessionId, questionNumber: data.questionNumber },
+    data,
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
+  );
   return evaluation;
 }
