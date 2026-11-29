@@ -16,7 +16,7 @@ function computeSessionSummary(
 
   const codingScores = evaluations
     .map(e => e.codingScore)
-    .filter(Boolean) as number[]
+    .filter(score => typeof score === "number") as number[]
 
   const codingAvg = codingScores.length ? avg(codingScores) : 0
 
@@ -67,14 +67,15 @@ function computeSessionSummary(
     .filter(s => s.confidence < 0.4)
     .map(s => s.skill)
 
+  const nonCoding =
+    technicalAvg * 0.3 +
+    depthAvg * 0.2 +
+    communicationAvg * 0.1 +
+    relevanceAvg * 0.2
+
+  // With no coding answers, the other weights (0.8) are rescaled to the full range.
   const overallScore =
-    (
-      technicalAvg * 0.3 +
-      depthAvg * 0.2 +
-      communicationAvg * 0.1 +
-      codingAvg * 0.2 +
-      relevanceAvg * 0.2
-    ) * 10
+    (codingScores.length ? nonCoding + codingAvg * 0.2 : nonCoding / 0.8) * 10
 
   return {
     technicalAvg,

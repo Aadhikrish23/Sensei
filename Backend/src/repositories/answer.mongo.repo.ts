@@ -10,11 +10,16 @@ export type CreateAnswerInput = {
 };
 
 export async function createAnswer(data: CreateAnswerInput) {
-  const answer = await AnswerLogModel.create({
-    ...data,
-    answerLength: data.answerText.length,
-    submittedAt: new Date(),
-  });
+  // Upsert so a retried submission overwrites instead of hitting the unique index.
+  const answer = await AnswerLogModel.findOneAndUpdate(
+    { sessionId: data.sessionId, questionNumber: data.questionNumber },
+    {
+      ...data,
+      answerLength: data.answerText.length,
+      submittedAt: new Date(),
+    },
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
+  );
 
   return answer;
 }

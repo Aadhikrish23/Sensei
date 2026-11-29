@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import jdApi from "../api/jd.api";
 import AIAnalysisViewer from "../components/AIAnalysisViewer";
 
-import { JobDescription, JDAnalysis } from "../types/jd.types";
+import { type JobDescription, type JDAnalysis } from "../types/jd.types";
 
 import Card from "../components/ui/Card";
 import Modal from "../components/ui/Modal";

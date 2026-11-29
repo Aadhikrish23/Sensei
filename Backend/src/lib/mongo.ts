@@ -11,7 +11,7 @@ const connectMongo = async () => {
     }
 
     await mongoose.connect(uri);
-    console.log("Mongo DB connected : and running in:" + uri);
+    console.log("Mongo DB connected");
   } catch (error) {
     console.error("MongoDB is failing" + error);
     process.exit(1);

@@ -10,8 +10,6 @@ function Signup() {
   const [password, setPassword] = useState<string>("");
   const [confirmpassword, setConfirmPassword] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
   const { theme, toggleTheme } = useTheme();
   const [show, setShow] = useState<boolean>(false);
   const [showConfirm, setShowConfirm] = useState<boolean>(false);
@@ -27,7 +25,6 @@ function Signup() {
     e.preventDefault();
     try {
       setLoading(true);
-      setError(null);
 
       if (!email.trim()) {
         throw new Error("Invalid email");
@@ -42,15 +39,12 @@ function Signup() {
         throw new Error("Passwords do not match");
       }
 
-      const userdata = await auth.userSignup(email, password);
-      setSuccess(userdata.Status);
+      await auth.userSignup(email, password);
        toast.success("Verification email sent. Check your inbox (and spam folder) for verification email");
-
-      console.log("loginsuccess");
-    } catch (error: any) {
-      const errormsg =
-        error instanceof Error ? error.message : error.toString();
-      setError(errormsg);
+    } catch (error) {
+      if (error instanceof Error && !("isAxiosError" in error)) {
+        toast.error(error.message);
+      }
     } finally {
       setLoading(false);
     }

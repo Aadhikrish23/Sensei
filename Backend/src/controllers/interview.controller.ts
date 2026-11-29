@@ -1,6 +1,5 @@
 import { Request, Response } from "express";
 import interviewService from "../services/interview.service.js";
-import sessionSummaryService from "../services/session-summary/sessionSummary.service.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { AppError } from "../utils/AppError.js";
 
@@ -44,7 +43,7 @@ const submitInterviewAnswer =asyncHandler (async (
     const { sessionId, questionNumber, answerText } = req.body;
 
     if (!sessionId || !questionNumber || !answerText) {
-     throw new AppError( "sessionId, questionNumber and answerText are required",401);
+     throw new AppError( "sessionId, questionNumber and answerText are required",400);
     }
 
     const result = await interviewService.submitAnswer(
@@ -74,10 +73,10 @@ const endInterview =asyncHandler( async (
     const userId = req.user.id;
     const sessionId = req.params.sessionId as string;
 
-    await interviewService.endInterviewSession(userId, sessionId);
-
-    const summary =
-      await sessionSummaryService.generateSessionSummary(sessionId);
+    const summary = await interviewService.endInterviewSession(
+      userId,
+      sessionId,
+    );
 
     return res.json({
       status: "SUCCESS",

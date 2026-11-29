@@ -1,64 +1,87 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import interviewApi from "../api/interview.api";
-import { InterviewSession } from "../types/interview.types";
+import type { InterviewSession } from "../types/interview.types";
 
 import Card from "../components/ui/Card";
 import EmptyState from "../components/ui/EmptyState";
 
-import { FileText, Download, ChevronDown, ChevronUp } from "lucide-react";
+import { FileText, Download, ChevronDown } from "lucide-react";
 import toast from "react-hot-toast";
 import Modal from "../components/ui/Modal";
 
 export default function Reports() {
   const [sessions, setSessions] = useState<InterviewSession[]>([]);
+  const [loadState, setLoadState] = useState<"loading" | "ready" | "failed">(
+    "loading",
+  );
   const [activeReport, setActiveReport] = useState<string | null>(null);
   const [reports, setReports] = useState<Record<string, any>>({});
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  const loadReports = useCallback(async () => {
+    setLoadState("loading");
+
+    try {
+      const data = await interviewApi.getSessions();
+      setSessions(data.filter((s) => s.completed));
+      setLoadState("ready");
+    } catch {
+      setLoadState("failed");
+    }
+  }, []);
 
   useEffect(() => {
     loadReports();
-  }, []);
+  }, [loadReports]);
 
-  const loadReports = async () => {
-    const data = await interviewApi.getSessions();
+  // The server generates a report once and returns the stored copy afterwards.
+  const ensureReport = async (sessionId: string) => {
+    if (reports[sessionId]) return;
 
-    const completed = data.filter((s) => s.completed);
+    const toastId = toast.loading("Generating report...");
 
-    setSessions(completed);
-  };
-
-  const openReportModal = async (sessionId: string) => {
-    if (!reports[sessionId]) {
-      const toastId = toast.loading("Generating Report...");
-
+    try {
       const report = await interviewApi.generateFinalReport(sessionId);
-
-      toast.success("Analysis completed", { id: toastId });
-
-      setReports((prev) => ({
-        ...prev,
-        [sessionId]: report.data,
-      }));
+      setReports((prev) => ({ ...prev, [sessionId]: report.data }));
+    } finally {
+      toast.dismiss(toastId);
     }
-
-    setActiveReport(sessionId);
   };
 
-  const handleDownload = async (sessionId: string) => {
-    const blob = await interviewApi.downloadReportPDF(sessionId);
+  // API errors are already shown by the client's interceptor.
+  const runFor = async (sessionId: string, action: () => Promise<void>) => {
+    setBusyId(sessionId);
 
-    const url = window.URL.createObjectURL(blob);
-
-    const link = document.createElement("a");
-
-    link.href = url;
-    link.download = `sensei-report-${sessionId}.pdf`;
-
-    document.body.appendChild(link);
-
-    link.click();
-
-    link.remove();
+    try {
+      await action();
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setBusyId(null);
+    }
   };
+
+  const openReportModal = (sessionId: string) =>
+    runFor(sessionId, async () => {
+      await ensureReport(sessionId);
+      setActiveReport(sessionId);
+    });
+
+  const handleDownload = (sessionId: string) =>
+    runFor(sessionId, async () => {
+      await ensureReport(sessionId);
+
+      const blob = await interviewApi.downloadReportPDF(sessionId);
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download = `sensei-report-${sessionId}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    });
 
   return (
     <div className="space-y-10 max-w-6xl mx-auto">
@@ -74,9 +97,18 @@ export default function Reports() {
         </p>
       </div>
 
-      {/* EMPTY STATE */}
-
-      {sessions.length === 0 ? (
+      {loadState === "loading" ? (
+        <p role="status" className="text-samurai-muted dark:text-ninja-muted">
+          Loading reports...
+        </p>
+      ) : loadState === "failed" ? (
+        <p role="alert" className="text-samurai-text dark:text-ninja-text">
+          We couldn't load your reports.{" "}
+          <button onClick={loadReports} className="underline">
+            Try again
+          </button>
+        </p>
+      ) : sessions.length === 0 ? (
         <EmptyState
           icon={FileText}
           title="No interview reports yet"
@@ -84,128 +116,126 @@ export default function Reports() {
         />
       ) : (
         <div className="grid md:grid-cols-2 gap-6">
-          {sessions.map((session) => {
-            const report = reports[session.id];
+          {sessions.map((session) => (
+            <Card key={session.id}>
+              {/* HEADER */}
 
-            return (
-              <Card key={session.id}>
-                {/* HEADER */}
+              <div className="flex flex-wrap gap-3 justify-between items-center">
+                <div className="min-w-0">
+                  <p className="font-semibold break-words text-samurai-text dark:text-white">
+                    {session.roleCategory} Interview
+                  </p>
 
-                <div className="flex justify-between items-center mb-4">
-                  <div>
-                    <p className="font-semibold text-samurai-text dark:text-white">
-                      {session.roleCategory} Interview
-                    </p>
-
-                    <p className="text-sm text-samurai-muted dark:text-ninja-muted">
-                      {new Date(session.createdAt).toLocaleDateString()}
-                    </p>
-                  </div>
-
-                  {/* BUTTONS */}
-
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => handleDownload(session.id)}
-                      className="
-                      flex items-center gap-1
-                      px-3 py-1
-                      text-sm
-                      bg-indigo-600
-                      hover:bg-indigo-700
-                      text-white
-                      rounded
-                      "
-                    >
-                      <Download size={14} />
-                      PDF
-                    </button>
-
-                    <button
-                      onClick={() => openReportModal(session.id)}
-                      className="
-  flex items-center gap-1
-  px-3 py-1
-  text-sm
-  bg-blue-600
-  hover:bg-blue-700
-  text-white
-  rounded
-  "
-                    >
-                      <ChevronDown size={14} />
-                      View
-                    </button>
-                  </div>
+                  <p className="text-sm text-samurai-muted dark:text-ninja-muted">
+                    {new Date(session.createdAt).toLocaleDateString()}
+                  </p>
                 </div>
 
-         
-              </Card>
+                {/* BUTTONS */}
 
-            );
-          })}
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => handleDownload(session.id)}
+                    disabled={busyId !== null}
+                    className="
+                    flex items-center gap-1
+                    px-3 py-1
+                    text-sm
+                    bg-indigo-600
+                    hover:bg-indigo-700
+                    text-white
+                    rounded
+                    disabled:opacity-50
+                    disabled:cursor-not-allowed
+                    "
+                  >
+                    <Download size={14} />
+                    PDF
+                  </button>
+
+                  <button
+                    onClick={() => openReportModal(session.id)}
+                    disabled={busyId !== null}
+                    className="
+                    flex items-center gap-1
+                    px-3 py-1
+                    text-sm
+                    bg-blue-600
+                    hover:bg-blue-700
+                    text-white
+                    rounded
+                    disabled:opacity-50
+                    disabled:cursor-not-allowed
+                    "
+                  >
+                    <ChevronDown size={14} />
+                    View
+                  </button>
+                </div>
+              </div>
+            </Card>
+          ))}
         </div>
       )}
+
       <Modal open={activeReport !== null} onClose={() => setActiveReport(null)}>
+        {activeReport && reports[activeReport] && (
+          <div className="space-y-6">
+            <h2 className="text-xl font-bold">Interview Report</h2>
 
-  {activeReport && reports[activeReport] && (
+            {/* SUMMARY */}
 
-    <div className="space-y-6">
+            <div>
+              <p className="font-semibold mb-1">Summary</p>
+              <p className="text-sm">
+                {reports[activeReport].candidate_summary}
+              </p>
+            </div>
 
-      <h2 className="text-xl font-bold">
-        Interview Report
-      </h2>
+            {/* STRENGTHS */}
 
-      {/* SUMMARY */}
+            <div>
+              <p className="font-semibold mb-2">Strengths</p>
 
-      <div>
-        <p className="font-semibold mb-1">Summary</p>
-        <p className="text-sm">
-          {reports[activeReport]?.candidate_summary}
-        </p>
-      </div>
+              {!reports[activeReport].strengths?.length && (
+                <p className="text-sm">None noted in this interview.</p>
+              )}
 
-      {/* STRENGTHS */}
+              <div className="flex flex-wrap gap-2">
+                {reports[activeReport].strengths?.map(
+                  (s: string, i: number) => (
+                    <span
+                      key={i}
+                      className="px-3 py-1 text-xs rounded bg-green-600/20 text-green-800 dark:text-green-400"
+                    >
+                      {s}
+                    </span>
+                  ),
+                )}
+              </div>
+            </div>
 
-      <div>
-        <p className="font-semibold mb-2">Strengths</p>
+            {/* WEAKNESSES */}
 
-        <div className="flex flex-wrap gap-2">
-          {reports[activeReport].strengths?.map((s: string, i: number) => (
-            <span
-              key={i}
-              className="px-3 py-1 text-xs rounded bg-green-600/20 text-green-400"
-            >
-              {s}
-            </span>
-          ))}
-        </div>
-      </div>
+            <div>
+              <p className="font-semibold mb-2">Weaknesses</p>
 
-      {/* WEAKNESSES */}
-
-      <div>
-        <p className="font-semibold mb-2">Weaknesses</p>
-
-        <div className="flex flex-wrap gap-2">
-          {reports[activeReport].weaknesses?.map((w: string, i: number) => (
-            <span
-              key={i}
-              className="px-3 py-1 text-xs rounded bg-red-600/20 text-red-400"
-            >
-              {w}
-            </span>
-          ))}
-        </div>
-      </div>
-
-    
-
-    </div>
-
-  )}
-
-</Modal>
+              <div className="flex flex-wrap gap-2">
+                {reports[activeReport].weaknesses?.map(
+                  (w: string, i: number) => (
+                    <span
+                      key={i}
+                      className="px-3 py-1 text-xs rounded bg-red-600/20 text-red-800 dark:text-red-400"
+                    >
+                      {w}
+                    </span>
+                  ),
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

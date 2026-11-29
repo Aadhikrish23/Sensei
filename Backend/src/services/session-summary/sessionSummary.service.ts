@@ -6,7 +6,9 @@ import { QuestionLogModel } from "../../models/QuestionLog.js";
 import sessionSummaryEngine from "./sessionSummary.engine.js";
 import { SessionSummaryInput } from "../../types/sessionSummary.types.js";
 import { AppError } from "../../utils/AppError.js";
- const generateSessionSummary = async (sessionId: string) => {
+// Returns the stored summary, creating it on first call.
+// null means no answer was ever evaluated, so there is nothing to score.
+const ensureSessionSummary = async (sessionId: string) => {
 
   const session = await prisma.interviewSession.findUnique({
     where: { id: sessionId },
@@ -17,14 +19,11 @@ import { AppError } from "../../utils/AppError.js";
   })
 
   if (!session) {
-throw new AppError(
-    "Interview session not found",
-    404,
-    "SESSION_NOT_FOUND"
-  );  }
+    throw new AppError("Interview session not found", 404, "SESSION_NOT_FOUND");
+  }
 
   if (session.sessionSummary) {
-    throw new AppError("Session summary already generated",400,"SESSION-EXIST")
+    return session.sessionSummary
   }
 
   // Fetch Mongo logs
@@ -32,11 +31,8 @@ throw new AppError(
   const questionLogs = await QuestionLogModel.find({ sessionId }).lean()
 
   if (!evaluationLogs.length) {
-throw new AppError(
-    "Interview not completed yet. No evaluation logs found",
-    400,
-    "EVALUATION_MISSING"
-  );  }
+    return null
+  }
 
   const evaluations = evaluationLogs.map((e: any) => ({
     technical: e.technical,
@@ -74,45 +70,56 @@ const jdSkills: string[] = jdParsed?.skills ?? []
 
   const summary = sessionSummaryEngine.computeSessionSummary(engineInput)
 
-  const savedSummary = await prisma.sessionSummary.create({
-    data: {
-      sessionId,
+  const data = {
+    sessionId,
 
-      technicalAvg: summary.technicalAvg,
-      depthAvg: summary.depthAvg,
-      communicationAvg: summary.communicationAvg,
-      relevanceAvg: summary.relevanceAvg,
-      codingAvg: summary.codingAvg,
+    technicalAvg: summary.technicalAvg,
+    depthAvg: summary.depthAvg,
+    communicationAvg: summary.communicationAvg,
+    relevanceAvg: summary.relevanceAvg,
+    codingAvg: summary.codingAvg,
 
-      topicCoverageScore: summary.topicCoverageScore,
-      consistencyScore: summary.consistencyScore,
-      confidenceScore: summary.confidenceScore,
+    topicCoverageScore: summary.topicCoverageScore,
+    consistencyScore: summary.consistencyScore,
+    confidenceScore: summary.confidenceScore,
 
-      overallScore: summary.overallScore,
+    overallScore: summary.overallScore,
 
-      strongSkillTags: summary.strongSkillTags,
-      weakSkillTags: summary.weakSkillTags,
+    strongSkillTags: summary.strongSkillTags,
+    weakSkillTags: summary.weakSkillTags,
 
-      theoryQuestionCount: summary.theoryQuestionCount,
-      codingQuestionCount: summary.codingQuestionCount
-    }
+    theoryQuestionCount: summary.theoryQuestionCount,
+    codingQuestionCount: summary.codingQuestionCount
+  }
+
+  // upsert: two requests may finalize the same session at once
+  return prisma.sessionSummary.upsert({
+    where: { sessionId },
+    create: data,
+    update: {}
   })
-
-  const durationSeconds =
-Math.floor((Date.now() - session.createdAt.getTime()) / 1000)
-
-  await prisma.interviewSession.update({
-    where: { id: sessionId },
-    data: {
-      completed: true,
-      endedAt: new Date(),
-      durationSeconds
-    }
-  })
-
-  return savedSummary
 }
 
+// Marks the interview over and scores it. Idempotent.
+const finalizeSession = async (sessionId: string) => {
+  const session = await prisma.interviewSession.findUniqueOrThrow({
+    where: { id: sessionId }
+  })
 
+  if (!session.endedAt) {
+    await prisma.interviewSession.update({
+      where: { id: sessionId },
+      data: {
+        completed: true,
+        endedAt: new Date(),
+        durationSeconds: Math.floor(
+          (Date.now() - session.createdAt.getTime()) / 1000
+        )
+      }
+    })
+  }
 
-export default {generateSessionSummary}
+  return ensureSessionSummary(sessionId)
+}
+
+export default { ensureSessionSummary, finalizeSession }

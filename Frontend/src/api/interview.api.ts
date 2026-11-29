@@ -1,11 +1,11 @@
 import apiClient from "./axios"
 import {
-  MatchResult,
-  StartInterviewRequest,
-  StartInterviewResponse,
-  SubmitAnswerRequest,
-  AnswerResponse,
-  InterviewSession
+  type MatchResult,
+  type StartInterviewRequest,
+  type StartInterviewResponse,
+  type SubmitAnswerRequest,
+  type AnswerResponse,
+  type InterviewSession
 } from "../types/interview.types"
 
 const matchResumeJD = async (

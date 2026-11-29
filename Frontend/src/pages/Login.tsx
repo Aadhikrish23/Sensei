@@ -9,7 +9,6 @@ export default function Login() {
   const [password, setPassword] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
   // const [error, setError] = useState<string | null>(null);
-  const [verifylink, setVerifylink] = useState<string | null>(null);
   const [show, setShow] = useState<boolean>(false);
   const navigate = useNavigate();
   const { login, accessToken } = useAuth();
@@ -39,10 +38,10 @@ export default function Login() {
       if (userdata === "SUCCESS") {
         navigate("/dashboard");
       }
-    } catch (error: any) {
-      const errormsg =
-        error instanceof Error ? error.message : error.toString();
-      // toast.error(errormsg);
+    } catch (error) {
+      if (error instanceof Error && !("isAxiosError" in error)) {
+        toast.error(error.message);
+      }
     } finally {
       setLoading(false);
     }

@@ -32,7 +32,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const login = async (email: string, password: string): Promise<string> => {
     const userdata = await auth.userlogin(email, password);
-    console.log("usedata:", userdata);
 
       if (!userdata || !userdata.Data) {
       throw new Error("Login failed");
@@ -50,27 +49,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setAccessToken(userdata.Data.accessToken);
     setUser({ userid: userdata.Data.id });
     tokenServices.setToken(userdata.Data.accessToken);
-    console.log("Setting token:", userdata.Data.accessToken);
-    console.log("After setting:", accessToken);
     return userdata.Status;
   };
   const logout = async () => {
-    const userdata = await auth.userLogout();
+    await auth.userLogout();
     setAccessToken(null);
     setUser(null);
     tokenServices.clearToken();
   };
   const verify = async (token: string): Promise<void> => {
     const userdata = await auth.userVerify(token);
-    console.log("usedata:", userdata);
     if (!userdata.Data.accessToken || !userdata.Data.id) {
       throw new Error("Access token missing");
     }
     setAccessToken(userdata.Data.accessToken);
     setUser({ userid: userdata.Data.id });
     tokenServices.setToken(userdata.Data.accessToken);
-    console.log("Setting token:", userdata.Data.accessToken);
-    console.log("After setting:", accessToken);
   };
   const refresh = async (): Promise<void> => {
     const storedToken = tokenServices.getToken();
@@ -128,9 +122,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     initialize();
   }, []);
-  console.log("Provider accessToken:", accessToken);
-  console.log("State variable accessToken:", accessToken);
-  console.log("Setter exists:", typeof setAccessToken);
   return (
     <AuthContext.Provider
       value={{

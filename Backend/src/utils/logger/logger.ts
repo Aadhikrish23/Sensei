@@ -2,7 +2,9 @@ import pino from "pino";
 
 const isProduction = process.env.NODE_ENV === "production";
 
-const transport = isProduction
+const isTest = process.env.NODE_ENV === "test";
+
+const transport = isProduction || isTest
   ? undefined
   : pino.transport({
       targets: [
@@ -51,7 +53,7 @@ const transport = isProduction
 
 const logger = pino(
   {
-    level: isProduction ? "info" : "debug",
+    level: isTest ? "silent" : isProduction ? "info" : "debug",
   },
   transport
 );
