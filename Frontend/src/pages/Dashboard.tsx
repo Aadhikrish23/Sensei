@@ -23,7 +23,8 @@ export default function Dashboard() {
   useEffect(() => {
     Promise.all([
       interviewApi.getSessions(),
-      activityApi.list(5),
+      // The dashboard still works if the API has no activity route yet.
+      activityApi.list(5).catch((): Activity[] => []),
       resumeApi.getAllResumes(),
       jdApi.getAllJDs(),
     ])
