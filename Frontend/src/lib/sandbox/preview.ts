@@ -17,6 +17,9 @@ const POLICY = [
   "form-action 'none'",
 ].join("; ");
 
+// Code that holds the page this long without a pause is stopped.
+const LIMIT_MS = 2000;
+
 // "<" is escaped so the user's code can never close the script element.
 const inline = (value: unknown) =>
   JSON.stringify(value).replace(/</g, "\\u003c");
@@ -31,10 +34,40 @@ button,input{font:inherit;margin:2px;padding:4px 8px}#error{color:#b91c1c;white-
 ${SCRIPTS.map((src) => `<script src="${src}"></script>`).join("\n")}
 <script>
 const fail = (message) => { document.getElementById("error").textContent = String(message); };
-addEventListener("error", (event) => fail(event.message));
+// Errors raised inside a library reach us masked; keep a clearer one if shown.
+addEventListener("error", (event) => {
+  if (event.message !== "Script error." || !document.getElementById("error").textContent) fail(event.message);
+});
 addEventListener("unhandledrejection", (event) => fail(event.reason));
+let busySince = 0;
+// A message, not a timer: background tabs delay timers.
+const idle = new MessageChannel();
+idle.port1.onmessage = () => { busySince = 0; };
+window.__guard = () => {
+  if (!busySince) {
+    busySince = Date.now();
+    // Runs only once the code lets go, which starts the next count afresh.
+    idle.port2.postMessage(0);
+  } else if (Date.now() - busySince > ${LIMIT_MS}) {
+    const message = "Stopped: a loop or recursion ran too long";
+    fail(message);
+    throw new Error(message);
+  }
+};
+// Calls the guard on every loop pass and function call in the user's code.
+const guard = ({ types: t }) => {
+  const add = (path) => {
+    const body = path.get("body");
+    const call = t.expressionStatement(t.callExpression(
+      t.memberExpression(t.identifier("window"), t.identifier("__guard")), []));
+    if (body.isBlockStatement()) body.unshiftContainer("body", call);
+    else if (body.isExpression()) body.replaceWith(t.blockStatement([call, t.returnStatement(body.node)]));
+    else body.replaceWith(t.blockStatement([call, body.node]));
+  };
+  return { visitor: { Loop: add, Function: add } };
+};
 try {
-  const compiled = Babel.transform(${inline(code)}, { presets: ["react"] }).code;
+  const compiled = Babel.transform(${inline(code)}, { presets: ["react"], plugins: [guard] }).code;
   const hooks = ["useState", "useEffect", "useMemo", "useRef", "useCallback", "useReducer", "useId", "useLayoutEffect"];
   const App = new Function("React", ...hooks, compiled + "\\n;return typeof App === 'function' ? App : null;")(
     React, ...hooks.map((name) => React[name]));

@@ -2,6 +2,13 @@ import axios, { type AxiosError } from "axios";
 import tokenServices from "../utils/tokenServices";
 import toast from "react-hot-toast";
 
+declare module "axios" {
+  export interface AxiosRequestConfig {
+    // A background request: failing it is not worth telling the user.
+    silent?: boolean;
+  }
+}
+
 type ErrorBody = { message?: string; errors?: string[] };
 
 const API_BASE_URL =
@@ -123,7 +130,7 @@ apiClient.interceptors.response.use(
     }
 
     // 🔥 Other errors
-    if (error.response?.status !== 401) {
+    if (error.response?.status !== 401 && !originalRequest?.silent) {
       showError(error);
     }
 

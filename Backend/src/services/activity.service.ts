@@ -23,11 +23,13 @@ const recordActivity = (
     skipDuplicates: true,
   });
 
-const listActivity = (userId: string, limit: number) =>
+const listActivity = (userId: string, limit: number, before?: string) =>
   prisma.activityLog.findMany({
     where: { userId },
-    orderBy: { createdAt: "desc" },
+    // The id breaks ties, so paging never skips or repeats an entry.
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: limit,
+    ...(before && { cursor: { id: before }, skip: 1 }),
     select: {
       id: true,
       type: true,

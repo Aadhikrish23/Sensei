@@ -36,7 +36,7 @@ const get = (id: string) => {
 const list = async (userId: string) => {
   const attempts = await prisma.attempt.findMany({
     where: { userId, problemId: { startsWith: "react:" } },
-    select: { problemId: true, testsPassed: true, testsTotal: true },
+    select: { problemId: true, testsPassed: true, testsTotal: true, solved: true },
   });
 
   return FRONTEND_TASKS.map(({ id, title, difficulty }) => {
@@ -46,7 +46,8 @@ const list = async (userId: string) => {
       title,
       difficulty,
       attempts: mine.length,
-      solved: mine.some((a) => a.testsPassed === a.testsTotal),
+      // Attempts stored before "solved" existed lowered the count instead.
+      solved: mine.some((a) => a.solved ?? a.testsPassed === a.testsTotal),
     };
   });
 };
@@ -103,7 +104,8 @@ const submit = async (
       problemId: keyOf(id),
       language: "jsx",
       // "Tests" here are the task's requirements, as judged by the review.
-      testsPassed: solved ? task.requirements.length : Math.min(met, task.requirements.length - 1),
+      testsPassed: met,
+      solved,
       testsTotal: task.requirements.length,
       hintsUsed: 0,
       solutionViewed: false,

@@ -8,7 +8,10 @@ const list = asyncHandler(async (req: Request, res: Response) => {
   const requested = Math.trunc(Number(req.query.limit)) || 50;
   const limit = Math.min(Math.max(requested, 1), MAX_LIMIT);
 
-  const data = await activityService.listActivity(req.user!.id, limit);
+  const before =
+    typeof req.query.before === "string" ? req.query.before : undefined;
+
+  const data = await activityService.listActivity(req.user!.id, limit, before);
 
   return res.json({ status: "SUCCESS", data });
 });

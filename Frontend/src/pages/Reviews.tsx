@@ -1,11 +1,12 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { CalendarCheck } from "lucide-react";
 import activityApi, { type Activity } from "../api/activity.api";
 import reviewApi, { type Overview } from "../api/review.api";
 import ActivityList from "../components/ActivityList";
 import EmptyState from "../components/ui/EmptyState";
-import { divider, muted, text } from "../components/ui/styles";
+import { button, divider, muted, text } from "../components/ui/styles";
 
+const PAGE = 50;
 const VIEWS = ["Today", "This week", "Overall"] as const;
 type View = (typeof VIEWS)[number];
 
@@ -124,7 +125,8 @@ function Week({ data: { week, language } }: { data: Overview }) {
           <p className={text}>No timed work this week.</p>
         )}
         <p className={`text-sm ${muted}`}>
-          Counts mock interviews and coding. Reading time is not tracked.
+          Counts mock interviews, coding and time using a course page. Time on
+          other sites is not counted.
         </p>
       </section>
     </div>
@@ -133,10 +135,26 @@ function Week({ data: { week, language } }: { data: Overview }) {
 
 function Overall({ data }: { data: Overview }) {
   const [history, setHistory] = useState<Activity[] | null>(null);
+  const [more, setMore] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  const load = useCallback(async (before?: string) => {
+    setLoading(true);
+    try {
+      const page = await activityApi.list(PAGE, before);
+      setHistory((shown) => (before ? [...(shown ?? []), ...page] : page));
+      setMore(page.length === PAGE);
+    } catch (error) {
+      // The API client shows the message.
+      console.error(error);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    activityApi.list(200).then(setHistory).catch(console.error);
-  }, []);
+    load();
+  }, [load]);
 
   return (
     <div className="space-y-8">
@@ -186,8 +204,16 @@ function Overall({ data }: { data: Overview }) {
 
       <section>
         <h2 className={`text-lg font-semibold ${text}`}>Recent history</h2>
-        {history && <ActivityList items={history} />}
-        <p className={`text-sm ${muted}`}>Shows up to the last 200 actions.</p>
+        {history && <ActivityList items={history} withDate />}
+        {history && more && (
+          <button
+            className={button}
+            disabled={loading}
+            onClick={() => load(history[history.length - 1]?.id)}
+          >
+            {loading ? "Loading..." : "Show older"}
+          </button>
+        )}
       </section>
     </div>
   );
@@ -205,7 +231,8 @@ export default function Reviews() {
       .catch(() => setFailed(true));
   }, []);
 
-  const empty = data && !data.total && !data.topics.length;
+  const empty =
+    data && !data.total && !data.topics.length && !data.week.minutes.length;
 
   return (
     <div className="max-w-3xl space-y-8">

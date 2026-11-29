@@ -2,6 +2,7 @@ import prisma from "../lib/prisma.js";
 import { EvaluationLogModel } from "../models/EvaluationLog.js";
 import { findProblem } from "../data/problems.js";
 import languageService from "./language.service.js";
+import studyTimeService from "./studyTime.service.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 // A topic is weak when mock answers average below this, or misses pile up.
@@ -184,13 +185,15 @@ const overview = async (userId: string, timeZone: string) => {
   const now = new Date();
   const today = dayKey(now);
 
-  const [activity, topics] = await Promise.all([
+  const [activity, topics, studied] = await Promise.all([
     prisma.activityLog.findMany({
       where: { userId },
       orderBy: { createdAt: "desc" },
       include: { course: { select: { id: true, name: true } } },
     }),
     topicStrength(userId),
+    // A day more than the week, to cover any time zone.
+    studyTimeService.since(userId, new Date(now.getTime() - 8 * DAY_MS)),
   ]);
 
   const days = Array.from({ length: 7 }, (_, i) =>
@@ -199,7 +202,7 @@ const overview = async (userId: string, timeZone: string) => {
   const week = activity.filter((a) => days.includes(dayKey(a.createdAt)));
   const count = (type: string) => week.filter((a) => a.type === type).length;
 
-  // Only mocks and coding are timed.
+  // Timed mocks and coding, plus time spent using a course page.
   const timeByGroup = new Map<string, number>();
   for (const a of week) {
     const seconds = (a.detail as Detail | null)?.durationSeconds ?? 0;
@@ -207,6 +210,11 @@ const overview = async (userId: string, timeZone: string) => {
     const group =
       a.course?.name ?? (a.type === "PROBLEM_SOLVED" ? "Coding" : "Mock interviews");
     timeByGroup.set(group, (timeByGroup.get(group) ?? 0) + seconds);
+  }
+
+  for (const { slot, seconds, course } of studied) {
+    if (!days.includes(dayKey(slot))) continue;
+    timeByGroup.set(course.name, (timeByGroup.get(course.name) ?? 0) + seconds);
   }
 
   // Everything done today, grouped by course.
@@ -240,7 +248,8 @@ const overview = async (userId: string, timeZone: string) => {
       problemsSolved: count("PROBLEM_SOLVED"),
       mocksTaken: count("MOCK_COMPLETED"),
       mockScores: week
-        .filter((a) => a.type === "MOCK_COMPLETED")
+        // An interview recorded after the fact may have no score.
+        .filter((a) => a.type === "MOCK_COMPLETED" && (a.detail as Detail).score !== undefined)
         .reverse()
         .map((a) => ({
           day: dayKey(a.createdAt),
