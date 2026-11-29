@@ -2,7 +2,13 @@ import { Link } from "react-router-dom";
 import type { Activity } from "../api/activity.api";
 
 const describe = ({ type, detail }: Activity) =>
-  type === "ITEM_COMPLETED"
+  type === "PROBLEM_SOLVED"
+    ? {
+        title: `Solved: ${detail?.title ?? "coding problem"}`,
+        context: "coding",
+        to: detail?.problemId ? `/coding/${detail.problemId}` : "/mocks/coding",
+      }
+    : type === "ITEM_COMPLETED"
     ? {
         title: `Finished: ${detail?.title ?? "course item"}`,
         context: detail?.courseName,

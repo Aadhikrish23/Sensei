@@ -1,0 +1,104 @@
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import problemApi, { type FollowUp } from "../../api/problem.api";
+import { button, field, muted, primaryButton, text } from "../ui/styles";
+
+// The interviewer's questions after a timed submission.
+export default function FollowUps({ attemptId }: { attemptId: string }) {
+  const [items, setItems] = useState<FollowUp[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [drafts, setDrafts] = useState<Record<number, string>>({});
+  const [busy, setBusy] = useState<number | null>(null);
+  const asked = useRef(false);
+
+  const load = useCallback(() => {
+    setFailed(false);
+    problemApi
+      .followUps(attemptId)
+      .then((data) => setItems(data.followUps))
+      .catch(() => setFailed(true));
+  }, [attemptId]);
+
+  useEffect(() => {
+    if (asked.current) return;
+    asked.current = true;
+    load();
+  }, [load]);
+
+  const answer = async (event: FormEvent, index: number) => {
+    event.preventDefault();
+    setBusy(index);
+    try {
+      const data = await problemApi.answerFollowUp(
+        attemptId,
+        index,
+        drafts[index],
+      );
+      setItems(data.followUps);
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <section className="space-y-4">
+      <h2 className={`text-xl font-semibold ${text}`}>Follow-up questions</h2>
+
+      {failed ? (
+        <p role="alert" className={text}>
+          The interviewer did not respond.{" "}
+          <button className={button} onClick={load}>
+            Try again
+          </button>
+        </p>
+      ) : !items ? (
+        <p role="status" className={muted}>
+          The interviewer is reading your code...
+        </p>
+      ) : (
+        items.map((item, index) => (
+          <form
+            key={index}
+            onSubmit={(e) => answer(e, index)}
+            className="space-y-2"
+          >
+            <label htmlFor={`follow-up-${index}`} className={`block ${text}`}>
+              {item.question}
+            </label>
+            {item.score === undefined ? (
+              <>
+                <textarea
+                  id={`follow-up-${index}`}
+                  required
+                  rows={4}
+                  maxLength={10000}
+                  value={drafts[index] ?? ""}
+                  onChange={(e) =>
+                    setDrafts((d) => ({ ...d, [index]: e.target.value }))
+                  }
+                  className={`${field} w-full`}
+                />
+                <button
+                  type="submit"
+                  disabled={busy !== null || !drafts[index]?.trim()}
+                  className={primaryButton}
+                >
+                  {busy === index ? "Scoring..." : "Answer"}
+                </button>
+              </>
+            ) : (
+              <div className={`space-y-1 ${text}`}>
+                <p className={muted}>{item.answer}</p>
+                <p className="font-medium tabular-nums">{item.score} / 10</p>
+                <ul className="list-disc pl-5 text-sm">
+                  {item.feedback?.map((point, i) => <li key={i}>{point}</li>)}
+                </ul>
+              </div>
+            )}
+          </form>
+        ))
+      )}
+    </section>
+  );
+}

@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import "./App.css";
 
@@ -18,10 +19,14 @@ import InterviewSetup from "./pages/InterviewSetup";
 import Courses from "./pages/Courses";
 import Course from "./pages/Course";
 import Backlog from "./pages/Backlog";
+import Coding from "./pages/Coding";
 import Reviews from "./pages/Reviews";
 
+const CodingProblem = lazy(() => import("./pages/CodingProblem"));
+
 const MOCK_TABS = [
-  { to: "/mocks", label: "Practice", end: true },
+  { to: "/mocks", label: "Interview", end: true },
+  { to: "/mocks/coding", label: "Coding" },
   { to: "/mocks/reports", label: "Reports" },
 ];
 
@@ -56,8 +61,17 @@ function App() {
           element={<SectionTabs label="Mock interviews" tabs={MOCK_TABS} />}
         >
           <Route index element={<InterviewSetup />} />
+          <Route path="coding" element={<Coding />} />
           <Route path="reports" element={<Reports />} />
         </Route>
+        <Route
+          path="coding/:problemId"
+          element={
+            <Suspense fallback={<p role="status">Loading editor...</p>}>
+              <CodingProblem />
+            </Suspense>
+          }
+        />
         <Route path="interview/:sessionId" element={<Interview />} />
         <Route path="backlog" element={<Backlog />} />
         <Route path="reviews" element={<Reviews />} />

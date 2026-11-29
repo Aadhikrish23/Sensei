@@ -59,8 +59,12 @@ function Entry({
       onChange();
     });
 
-  // A course item is revisited in its course; a question is answered here.
-  const canAnswer = entry.source !== "COURSE" && entry.status === "OPEN";
+  // Interview questions are answered here; the others are revisited at source.
+  const canAnswer = entry.source === "MOCK" && entry.status === "OPEN";
+  const problemId =
+    entry.source === "PRACTICE"
+      ? entry.sourceRef?.replace("problem:", "")
+      : undefined;
 
   return (
     <li className="space-y-3 py-4">
@@ -82,6 +86,11 @@ function Entry({
           >
             {open ? "Close" : "Try again"}
           </button>
+        )}
+        {problemId && (
+          <Link to={`/coding/${problemId}`} className={`text-sm ${link}`}>
+            Solve it again
+          </Link>
         )}
         {entry.course && (
           <Link to={`/courses/${entry.course.id}`} className={`text-sm ${link}`}>

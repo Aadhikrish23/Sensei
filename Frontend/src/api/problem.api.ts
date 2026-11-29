@@ -1,0 +1,112 @@
+import apiClient from "./axios";
+import type { Language, RunOutput } from "../lib/sandbox/runCode";
+
+export type Mode = "PRACTICE" | "INTERVIEW";
+
+export interface ProblemSummary {
+  id: string;
+  title: string;
+  difficulty: "easy" | "medium" | "hard";
+  topic: string;
+  attempts: number;
+  solved: boolean;
+  revisitAt: string | null;
+}
+
+export interface Problem {
+  id: string;
+  title: string;
+  difficulty: "easy" | "medium" | "hard";
+  topic: string;
+  statement: string;
+  entry: Record<Language, string>;
+  params: string[];
+  samples: { args: unknown[]; expected: unknown }[];
+  minutes: number;
+  hintCount: number;
+  hints: string[];
+  attempts: {
+    id: string;
+    mode: Mode;
+    language: Language;
+    testsPassed: number;
+    testsTotal: number;
+    timeTakenSeconds: number;
+    hintsUsed: number;
+    createdAt: string;
+  }[];
+}
+
+export interface Submission {
+  attemptId: string;
+  solved: boolean;
+  testsPassed: number;
+  testsTotal: number;
+  results: { passed: boolean; ms: number; error?: string }[];
+}
+
+export interface FollowUp {
+  question: string;
+  answer?: string;
+  score?: number;
+  feedback?: string[];
+}
+
+const unwrap = <T>(response: { data: { data: T } }) => response.data.data;
+
+export const isDue = (problem: { revisitAt: string | null }) =>
+  !!problem.revisitAt && new Date(problem.revisitAt) <= new Date();
+
+export default {
+  list: () =>
+    apiClient.get<{ data: ProblemSummary[] }>("/problems").then(unwrap),
+  get: (id: string) =>
+    apiClient.get<{ data: Problem }>(`/problems/${id}`).then(unwrap),
+  hint: (id: string, mode: Mode) =>
+    apiClient
+      .post<{ data: { hints: string[] } }>(`/problems/${id}/hints`, { mode })
+      .then(unwrap),
+  solution: (id: string) =>
+    apiClient
+      .post<{
+        data: { solution: Record<Language, string> };
+      }>(`/problems/${id}/solution`)
+      .then(unwrap),
+  hiddenInputs: (id: string) =>
+    apiClient
+      .get<{ data: { inputs: unknown[][] } }>(`/problems/${id}/hidden-inputs`)
+      .then(unwrap),
+  submit: (
+    id: string,
+    submission: {
+      mode: Mode;
+      language: Language;
+      code: string;
+      timeTakenSeconds: number;
+      outputs: RunOutput[];
+    },
+  ) =>
+    apiClient
+      .post<{ data: Submission }>(`/problems/${id}/attempts`, {
+        ...submission,
+        // Printed output stays in the browser.
+        outputs: submission.outputs.map(({ value, error, ms }) => ({
+          value,
+          error,
+          ms,
+        })),
+      })
+      .then(unwrap),
+  followUps: (attemptId: string) =>
+    apiClient
+      .post<{
+        data: { followUps: FollowUp[] };
+      }>(`/problems/attempts/${attemptId}/follow-ups`)
+      .then(unwrap),
+  answerFollowUp: (attemptId: string, index: number, answerText: string) =>
+    apiClient
+      .post<{
+        data: { followUps: FollowUp[] };
+      }>(`/problems/attempts/${attemptId}/follow-ups/${index}`, { answerText })
+      .then(unwrap),
+};

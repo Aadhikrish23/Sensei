@@ -5,6 +5,7 @@ import interviewApi from "../api/interview.api";
 import resumeApi from "../api/resume.api";
 import jdApi from "../api/jd.api";
 import courseApi, { type CourseSummary } from "../api/course.api";
+import problemApi, { isDue, type ProblemSummary } from "../api/problem.api";
 import ActivityList from "../components/ActivityList";
 import type { InterviewSession } from "../types/interview.types";
 
@@ -13,6 +14,7 @@ type Data = {
   activity: Activity[];
   hasDocuments: boolean;
   courses: CourseSummary[];
+  problems: ProblemSummary[];
 };
 
 const primaryAction =
@@ -30,12 +32,14 @@ export default function Dashboard() {
       resumeApi.getAllResumes(),
       jdApi.getAllJDs(),
       courseApi.list().catch((): CourseSummary[] => []),
+      problemApi.list().catch((): ProblemSummary[] => []),
     ])
-      .then(([sessions, activity, resumes, jobs, courses]) =>
+      .then(([sessions, activity, resumes, jobs, courses, problems]) =>
         setData({
           sessions,
           activity,
           courses,
+          problems,
           hasDocuments: resumes.data.length > 0 && jobs.data.length > 0,
         }),
       )
@@ -46,6 +50,8 @@ export default function Dashboard() {
   const completed = data?.sessions.filter((s) => s.completed).length ?? 0;
 
   const studying = data?.courses.filter((c) => c.nextItem).slice(0, 3) ?? [];
+
+  const due = data?.problems.filter(isDue) ?? [];
 
   // One suggested next step, chosen from where the user actually is.
   const next = !data
@@ -125,6 +131,26 @@ export default function Dashboard() {
                   {course.name}, {course.progress.done} of{" "}
                   {course.progress.total} done
                 </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {due.length > 0 && (
+        <section>
+          <h2 className="text-xl font-semibold text-samurai-text dark:text-ninja-text">
+            Due for revisit
+          </h2>
+          <ul className="divide-y divide-samurai-border dark:divide-ninja-border">
+            {due.map((problem) => (
+              <li key={problem.id} className="py-3">
+                <Link
+                  to={`/coding/${problem.id}`}
+                  className="font-medium text-samurai-text underline-offset-4 hover:underline dark:text-ninja-text"
+                >
+                  {problem.title}
+                </Link>
               </li>
             ))}
           </ul>
