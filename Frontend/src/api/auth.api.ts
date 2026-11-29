@@ -58,4 +58,7 @@ const userLogout = async():Promise<string>=>{
   const usedata = await apiClient.post<string>("/auth/logout");
   return usedata.data;
 }
-export default { userlogin, userRefresh, userSignup,userVerify,userLogout };
+const deleteAccount = async (password: string): Promise<void> => {
+  await apiClient.delete("/auth/account", { data: { password } });
+};
+export default { userlogin, userRefresh, userSignup,userVerify,userLogout, deleteAccount };

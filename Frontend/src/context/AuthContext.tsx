@@ -19,6 +19,8 @@ type AuthContextType = {
   hasAttemptedRefresh: boolean;
   verify: (token: string) => Promise<void>;
   logout: () => void;
+  // Forget the session without calling the server, which no longer knows it.
+  clearSession: () => void;
 };
 interface User {
   userid: string;
@@ -51,11 +53,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     tokenServices.setToken(userdata.Data.accessToken);
     return userdata.Status;
   };
-  const logout = async () => {
-    await auth.userLogout();
+  const clearSession = () => {
     setAccessToken(null);
     setUser(null);
     tokenServices.clearToken();
+  };
+  const logout = async () => {
+    await auth.userLogout();
+    clearSession();
   };
   const verify = async (token: string): Promise<void> => {
     const userdata = await auth.userVerify(token);
@@ -88,6 +93,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return () => {
       tokenServices.registerLogout(null);
     };
+    // Registered once; logout only touches state setters and the API.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const hasInitialized = useRef(false);
   const [hasAttemptedRefresh, setHasAttemptedRefresh] = useState(false);
@@ -132,6 +139,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         hasAttemptedRefresh,
         verify,
         logout,
+        clearSession,
       }}
     >
       {children}

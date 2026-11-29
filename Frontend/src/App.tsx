@@ -17,6 +17,7 @@ import Resumes from "./pages/Resumes";
 import NotFound from "./pages/NotFound";
 import InterviewSetup from "./pages/InterviewSetup";
 import Courses from "./pages/Courses";
+import Account from "./pages/Account";
 import Course from "./pages/Course";
 import Backlog from "./pages/Backlog";
 import Coding from "./pages/Coding";
@@ -34,6 +35,7 @@ const MOCK_TABS = [
 const PROFILE_TABS = [
   { to: "/profile", label: "Resume", end: true },
   { to: "/profile/jobs", label: "Job descriptions" },
+  { to: "/profile/account", label: "Account" },
 ];
 
 function App() {
@@ -90,6 +92,7 @@ function App() {
         >
           <Route index element={<Resumes />} />
           <Route path="jobs" element={<Jobs />} />
+          <Route path="account" element={<Account />} />
         </Route>
 
         {/* Addresses used before the sidebar was reorganised */}

@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import authServices from "../services/auth.services.js";
 import authValidation from "../validations/auth.validation.js";
+import accountService from "../services/account.service.js";
 
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { AppError } from "../utils/AppError.js";
@@ -111,6 +112,20 @@ const verifyEmail = asyncHandler(async (req: Request, res: Response) => {
   });
 });
 
+const deleteAccount = asyncHandler(async (req: Request, res: Response) => {
+  const { password } = authValidation.deleteAccountSchema.parse(req.body ?? {});
+
+  await accountService.deleteAccount(req.user!.id, password);
+
+  res.clearCookie("refreshToken", {
+    httpOnly: true,
+    secure: true,
+    sameSite: "none",
+  });
+
+  return res.status(200).json({ Status: "SUCCESS", Data: "Account deleted" });
+});
+
 const logout = asyncHandler(async (req: Request, res: Response) => {
   const token = req.cookies.refreshToken;
 
@@ -136,4 +151,5 @@ export default {
   verifyEmail,
   refresh,
   logout,
+  deleteAccount,
 };

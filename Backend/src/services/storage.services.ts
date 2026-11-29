@@ -1,4 +1,9 @@
-import { PutObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
+import {
+  PutObjectCommand,
+  GetObjectCommand,
+  DeleteObjectCommand,
+  ListObjectsV2Command,
+} from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import storage from "../lib/storage.js";
 
@@ -38,6 +43,43 @@ export async function uploadResumeFile(
   );
 
   return key;
+}
+
+// Every file a user uploaded is named "<userId>-<uuid>.pdf", including ones
+// whose database row has already been deleted.
+export async function deleteUserResumeFiles(userId: string) {
+  const prefix = `${userId}-`;
+
+  if (isDev) {
+    const uploadDir = path.join(process.cwd(), "uploads/resumes");
+    const names = await fs.readdir(uploadDir).catch((error) => {
+      if (error.code === "ENOENT") return [] as string[];
+      throw error;
+    });
+    await Promise.all(
+      names
+        .filter((name) => name.startsWith(prefix))
+        .map((name) => fs.rm(path.join(uploadDir, name), { force: true })),
+    );
+    return;
+  }
+
+  let token: string | undefined;
+  do {
+    const page = await storage.send(
+      new ListObjectsV2Command({
+        Bucket: bucket,
+        Prefix: `resumes/${prefix}`,
+        ContinuationToken: token,
+      }),
+    );
+    for (const object of page.Contents ?? []) {
+      await storage.send(
+        new DeleteObjectCommand({ Bucket: bucket, Key: object.Key! }),
+      );
+    }
+    token = page.NextContinuationToken;
+  } while (token);
 }
 
 export async function generateSignedUrl(key: string) {

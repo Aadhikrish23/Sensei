@@ -29,4 +29,8 @@ const loginSchema = z.object({
 
 })
 
-export default  {signupSchema,loginSchema}
+const deleteAccountSchema = z.object({
+  password: z.string().min(1, "Enter your password"),
+});
+
+export default  {signupSchema,loginSchema,deleteAccountSchema}

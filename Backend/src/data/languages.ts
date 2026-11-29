@@ -30,6 +30,20 @@ export const LANGUAGES: Language[] = [
     guidance:
       "Japanese. Cover the script (hiragana, katakana, then kanji), vocabulary, grammar and listening, in JLPT level order. Write Japanese in Japanese script and give readings in kana.",
   },
+  {
+    code: "fr",
+    name: "French",
+    script: "Latin alphabet with accents",
+    levels: ["Beginner", "A1", "A2", "B1", "B2", "C1", "C2"],
+    cardKinds: [
+      { id: "vocab", label: "Vocabulary" },
+      { id: "grammar", label: "Grammar" },
+    ],
+    readingLabel: "Pronunciation",
+    speechLocale: "fr-FR",
+    guidance:
+      "French. Cover spelling and pronunciation (including accents and silent letters), vocabulary, grammar and listening, in CEFR level order. Give nouns with their article. For a reading, give a simple pronunciation guide in IPA.",
+  },
 ];
 
 export const findLanguage = (code: string | null | undefined) =>
