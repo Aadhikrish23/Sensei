@@ -26,7 +26,10 @@ export const isPublicAddress = (address: string) => {
   if (family === 4) return !blocked.check(address, "ipv4");
   // IPv6: allow only global unicast (2000::/3), which excludes loopback,
   // link-local, unique-local and IPv4-mapped forms.
-  if (family === 6) return /^[23][0-9a-f]{3}:/i.test(address);
+  // 2002::/16 (6to4) is refused too, as it can wrap a private IPv4 address.
+  if (family === 6) {
+    return /^[23][0-9a-f]{3}:/i.test(address) && !/^2002:/i.test(address);
+  }
   return false;
 };
 

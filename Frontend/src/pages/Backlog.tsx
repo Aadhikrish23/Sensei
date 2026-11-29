@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { ListTodo } from "lucide-react";
 import backlogApi, {
@@ -163,14 +163,22 @@ export default function Backlog() {
   const [courses, setCourses] = useState<CourseSummary[]>([]);
   const [failed, setFailed] = useState(false);
 
+  // Only the newest request may update the list.
+  const latest = useRef(0);
+
   const load = useCallback(() => {
+    const request = ++latest.current;
+
     backlogApi
       .list(filter)
       .then((loaded) => {
+        if (request !== latest.current) return;
         setData(loaded);
         setFailed(false);
       })
-      .catch(() => setFailed(true));
+      .catch(() => {
+        if (request === latest.current) setFailed(true);
+      });
   }, [filter]);
 
   useEffect(load, [load]);

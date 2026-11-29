@@ -167,15 +167,20 @@ const regenerateModule = async (
     requestId,
   );
 
-  await prisma.$transaction([
-    prisma.item.deleteMany({ where: { moduleId, status: "NOT_STARTED" } }),
-    ...kept.map((item, order) =>
-      prisma.item.update({ where: { id: item.id }, data: { order } }),
-    ),
-    prisma.item.createMany({
-      data: toItems(items, kept.length).map((i) => ({ ...i, moduleId })),
-    }),
-  ]);
+  await prisma.$transaction(async (tx) => {
+    await tx.item.deleteMany({ where: { moduleId, status: "NOT_STARTED" } });
+    // Read again: an item may have been started while the AI was working.
+    const remaining = await tx.item.findMany({
+      where: { moduleId },
+      ...ordered,
+    });
+    for (const [order, item] of remaining.entries()) {
+      await tx.item.update({ where: { id: item.id }, data: { order } });
+    }
+    await tx.item.createMany({
+      data: toItems(items, remaining.length).map((i) => ({ ...i, moduleId })),
+    });
+  });
 
   return getCourse(userId, course.id);
 };

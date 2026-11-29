@@ -19,7 +19,12 @@ const add = (userId: string, entry: NewEntry) =>
       userId_sourceRef: { userId, sourceRef: entry.sourceRef },
     },
     create: { ...entry, userId },
-    update: { status: "OPEN", clearedAt: null },
+    update: {
+      topic: entry.topic,
+      question: entry.question,
+      status: "OPEN",
+      clearedAt: null,
+    },
   });
 
 const isPoorAnswer = (scores: {

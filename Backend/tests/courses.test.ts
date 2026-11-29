@@ -281,6 +281,7 @@ describe("link check", () => {
       "fe80::1",
       "fd00::1",
       "::ffff:127.0.0.1",
+      "2002:7f00:1::",
     ]) {
       expect(isPublicAddress(address), address).toBe(false);
     }
