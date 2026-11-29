@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import problemApi, { isDue, type ProblemSummary } from "../api/problem.api";
+import frontendApi, { type TaskSummary } from "../api/frontendRound.api";
 import { divider, link, muted, text } from "../components/ui/styles";
 
 const status = (problem: ProblemSummary) => {
@@ -15,8 +16,11 @@ const status = (problem: ProblemSummary) => {
 export default function Coding() {
   const [problems, setProblems] = useState<ProblemSummary[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [tasks, setTasks] = useState<TaskSummary[]>([]);
 
   useEffect(() => {
+    // The API client reports a failure; the problem list still shows.
+    frontendApi.list().then(setTasks).catch(console.error);
     problemApi
       .list()
       .then(setProblems)
@@ -65,6 +69,38 @@ export default function Coding() {
             </li>
           ))}
         </ul>
+      )}
+
+      {tasks.length > 0 && (
+        <section>
+          <h2 className={`text-xl font-semibold ${text}`}>React tasks</h2>
+          <p className={`text-sm ${muted}`}>
+            Build a component with a live preview, then get an AI review.
+          </p>
+          <ul className={`divide-y ${divider}`}>
+            {tasks.map((task) => (
+              <li
+                key={task.id}
+                className={`flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3 ${divider}`}
+              >
+                <div className="min-w-0">
+                  <Link
+                    to={`/frontend/${task.id}`}
+                    className={`${link} break-words font-medium`}
+                  >
+                    {task.title}
+                  </Link>
+                  <p className={`text-sm capitalize ${muted}`}>
+                    {task.difficulty}
+                  </p>
+                </div>
+                <span className={`text-sm ${muted}`}>
+                  {task.solved ? "Passed" : task.attempts ? "Tried" : "New"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   );

@@ -23,6 +23,7 @@ import Coding from "./pages/Coding";
 import Reviews from "./pages/Reviews";
 
 const CodingProblem = lazy(() => import("./pages/CodingProblem"));
+const FrontendTask = lazy(() => import("./pages/FrontendTask"));
 
 const MOCK_TABS = [
   { to: "/mocks", label: "Interview", end: true },
@@ -73,6 +74,14 @@ function App() {
           }
         />
         <Route path="interview/:sessionId" element={<Interview />} />
+        <Route
+          path="frontend/:taskId"
+          element={
+            <Suspense fallback={<p role="status">Loading editor...</p>}>
+              <FrontendTask />
+            </Suspense>
+          }
+        />
         <Route path="backlog" element={<Backlog />} />
         <Route path="reviews" element={<Reviews />} />
         <Route
