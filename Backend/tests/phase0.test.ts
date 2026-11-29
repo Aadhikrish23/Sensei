@@ -221,6 +221,16 @@ describe("answer and end validation", () => {
     await answer(s, 1).expect(409);
   });
 
+  it("still accepts the newest question if the question count lagged", async () => {
+    const s = await startInterview();
+    await answer(s, 1).expect(200);
+    await prisma.interviewSession.update({
+      where: { id: s.sessionId },
+      data: { totalQuestions: 1 },
+    });
+    await answer(s, 2).expect(200);
+  });
+
   it("answers an empty submission with 400, not 401", async () => {
     const s = await startInterview();
     await answer(s, 1, "").expect(400);

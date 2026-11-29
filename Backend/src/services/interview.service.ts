@@ -182,7 +182,10 @@ async function submitAnswer(
     "SESSION_COMPLETED"
   );  }
 
-  if (questionNumber !== session.totalQuestions) {
+  // Compare with the stored question, which is also what a resumed client shows.
+  const latest = await questionMongoRepo.getLatestQuestion(sessionId);
+
+  if (latest && questionNumber < latest.questionNumber) {
     throw new AppError(
       "That question has already been answered. Reload the interview.",
       409,

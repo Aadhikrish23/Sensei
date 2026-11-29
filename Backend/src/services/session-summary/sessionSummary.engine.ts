@@ -16,7 +16,7 @@ function computeSessionSummary(
 
   const codingScores = evaluations
     .map(e => e.codingScore)
-    .filter(Boolean) as number[]
+    .filter(score => typeof score === "number") as number[]
 
   const codingAvg = codingScores.length ? avg(codingScores) : 0
 

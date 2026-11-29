@@ -34,7 +34,13 @@ export default function Interview() {
       if (session.completed) {
         navigate("/reports", { replace: true });
       } else if (question) {
-        setQuestion(question);
+        // Never carry a typed answer over to a different question.
+        setQuestion((shown) => {
+          if (shown && shown.questionNumber !== question.questionNumber) {
+            setAnswer("");
+          }
+          return question;
+        });
       } else {
         setLoadFailed(true);
       }
