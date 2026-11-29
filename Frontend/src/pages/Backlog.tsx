@@ -64,8 +64,11 @@ function Entry({
   // "problem:<id>" or "react:<id>"
   const [kind, taskId] =
     entry.source === "PRACTICE" ? (entry.sourceRef?.split(":") ?? []) : [];
+  // Flashcard misses ("card:<id>") link to their course instead.
   const practiceLink =
-    taskId && `/${kind === "react" ? "frontend" : "coding"}/${taskId}`;
+    taskId && kind !== "card"
+      ? `/${kind === "react" ? "frontend" : "coding"}/${taskId}`
+      : undefined;
 
   return (
     <li className="space-y-3 py-4">

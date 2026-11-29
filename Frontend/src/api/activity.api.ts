@@ -2,7 +2,13 @@ import apiClient from "./axios";
 
 export interface Activity {
   id: string;
-  type: "MOCK_COMPLETED" | "ITEM_COMPLETED" | "PROBLEM_SOLVED";
+  type:
+    | "MOCK_COMPLETED"
+    | "ITEM_COMPLETED"
+    | "PROBLEM_SOLVED"
+    | "CARDS_REVIEWED"
+    | "QUIZ_COMPLETED"
+    | "CONVERSATION";
   referenceId: string;
   detail: {
     roleCategory?: string;

@@ -1,6 +1,7 @@
 import prisma from "../lib/prisma.js";
 import { EvaluationLogModel } from "../models/EvaluationLog.js";
 import { findProblem } from "../data/problems.js";
+import languageService from "./language.service.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 // A topic is weak when mock answers average below this, or misses pile up.
@@ -92,7 +93,7 @@ const topicStrength = async (userId: string) => {
     );
 };
 
-type Step = { kind: "revisit" | "backlog" | "course" | "mock"; text: string; to: string };
+type Step = { kind: "revisit" | "backlog" | "course" | "mock" | "cards"; text: string; to: string };
 
 // A short list drawn from what is due, missed, unfinished and weak.
 const todaysPlan = async (
@@ -128,6 +129,14 @@ const todaysPlan = async (
   ]);
 
   const steps: Step[] = [];
+
+  const { due: dueCards } = await languageService.progress(userId);
+  for (const { courseId, cards } of dueCards.slice(0, 2)) {
+    const course = courses.find((c) => c.id === courseId);
+    if (course) {
+      steps.push({ kind: "cards", text: `${course.name}: review ${cards} flashcards`, to: `/courses/${courseId}` });
+    }
+  }
 
   for (const state of due) {
     const problem = findProblem(state.problemId);
@@ -244,6 +253,17 @@ const overview = async (userId: string, timeZone: string) => {
       })),
     },
     topics,
+    language: {
+      ...(await languageService.progress(userId).then(({ wordsKnown, kanjiKnown }) => ({ wordsKnown, kanjiKnown }))),
+      quizScores: week
+        .filter((a) => a.type === "QUIZ_COMPLETED")
+        .reverse()
+        .map((a) => ({
+          day: dayKey(a.createdAt),
+          title: (a.detail as Detail).title ?? "Quiz",
+          score: (a.detail as Detail).score ?? 0,
+        })),
+    },
     plan: await todaysPlan(userId, topics),
   };
 };

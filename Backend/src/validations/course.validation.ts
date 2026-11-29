@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { toWebUrl } from "../utils/url.js";
+import { findLanguage } from "../data/languages.js";
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 const move = z.enum(["up", "down"]);
@@ -17,14 +18,26 @@ const webUrl = z
     return url;
   });
 
-export const createCourseSchema = z.object({
+const courseFields = z.object({
   name: text(120),
   track: z.enum(["TECH", "LANGUAGE"]),
   goal: text(300),
   level: text(60),
 });
 
-export const updateCourseSchema = createCourseSchema.partial();
+export const createCourseSchema = courseFields
+  .extend({ language: z.string().optional() })
+  .refine(
+    (c) => c.track !== "LANGUAGE" || findLanguage(c.language),
+    "Choose a supported language",
+  )
+  .transform((c) => ({
+    ...c,
+    language: c.track === "LANGUAGE" ? c.language : undefined,
+  }));
+
+// The track and language are fixed once a course exists.
+export const updateCourseSchema = courseFields.omit({ track: true }).partial();
 
 export const createModuleSchema = z.object({ title: text(200) });
 

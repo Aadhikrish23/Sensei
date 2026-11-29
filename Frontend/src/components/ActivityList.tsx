@@ -1,8 +1,16 @@
 import { Link } from "react-router-dom";
 import type { Activity } from "../api/activity.api";
 
+const LANGUAGE_TYPES = ["CARDS_REVIEWED", "QUIZ_COMPLETED", "CONVERSATION"];
+
 const describe = ({ type, detail }: Activity) =>
-  type === "PROBLEM_SOLVED"
+  LANGUAGE_TYPES.includes(type)
+    ? {
+        title: detail?.title ?? "Language practice",
+        context: "language",
+        to: "/courses",
+      }
+    : type === "PROBLEM_SOLVED"
     ? {
         title: `Solved: ${detail?.title ?? "coding problem"}`,
         context: "coding",

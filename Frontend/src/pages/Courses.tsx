@@ -5,6 +5,7 @@ import courseApi, {
   type NewCourse,
   type Track,
 } from "../api/course.api";
+import languageApi, { type Language } from "../api/language.api";
 import ProgressBar from "../components/ui/ProgressBar";
 import {
   button,
@@ -44,6 +45,11 @@ export default function Courses() {
   const [form, setForm] = useState<NewCourse>(EMPTY);
   const [creating, setCreating] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [languages, setLanguages] = useState<Language[]>([]);
+
+  useEffect(() => {
+    languageApi.languages().then(setLanguages).catch(console.error);
+  }, []);
 
   useEffect(() => {
     courseApi
@@ -70,6 +76,27 @@ export default function Courses() {
   };
 
   const showForm = adding || courses?.length === 0;
+
+  const language =
+    form.track === "LANGUAGE"
+      ? languages.find((l) => l.code === form.language)
+      : undefined;
+  const levels = language?.levels ?? LEVELS;
+
+  // Switching track also switches what the level and topic mean.
+  const setTrack = (track: Track) => {
+    const first = languages[0];
+    set(
+      track === "LANGUAGE" && first
+        ? {
+            track,
+            language: first.code,
+            name: first.name,
+            level: first.levels[0],
+          }
+        : { track, language: undefined, name: "", level: LEVELS[0] },
+    );
+  };
 
   return (
     <div className="max-w-3xl space-y-8">
@@ -106,7 +133,14 @@ export default function Courses() {
                 type="button"
                 key={name}
                 className={button}
-                onClick={() => set({ name, track: "TECH" })}
+                onClick={() =>
+                  set({
+                    name,
+                    track: "TECH",
+                    language: undefined,
+                    level: LEVELS[0],
+                  })
+                }
               >
                 {name}
               </button>
@@ -144,7 +178,7 @@ export default function Courses() {
                 onChange={(e) => set({ level: e.target.value })}
                 className={field}
               >
-                {LEVELS.map((level) => (
+                {levels.map((level) => (
                   <option key={level}>{level}</option>
                 ))}
               </select>
@@ -154,7 +188,7 @@ export default function Courses() {
               <span className="block font-medium">Track</span>
               <select
                 value={form.track}
-                onChange={(e) => set({ track: e.target.value as Track })}
+                onChange={(e) => setTrack(e.target.value as Track)}
                 className={field}
               >
                 {TRACKS.map((track) => (
@@ -165,6 +199,30 @@ export default function Courses() {
               </select>
             </label>
           </div>
+
+          {form.track === "LANGUAGE" && (
+            <label className={`block space-y-1 ${text}`}>
+              <span className="block font-medium">Language</span>
+              <select
+                value={form.language}
+                onChange={(e) => {
+                  const next = languages.find((l) => l.code === e.target.value)!;
+                  set({
+                    language: next.code,
+                    name: next.name,
+                    level: next.levels[0],
+                  });
+                }}
+                className={field}
+              >
+                {languages.map((l) => (
+                  <option key={l.code} value={l.code}>
+                    {l.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
 
           <div className="flex gap-3">
             <button type="submit" disabled={creating} className={primaryButton}>
