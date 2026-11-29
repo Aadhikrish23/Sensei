@@ -9,6 +9,7 @@ import { createAnswer } from "../repositories/answer.mongo.repo.js";
 import { createEvaluation } from "../repositories/evaluation.mongo.repo.js";
 import { AppError } from "../utils/AppError.js";
 import backlogService from "./backlog.service.js";
+import type { MockContext } from "./mock.service.js";
 import sessionSummaryService from "./session-summary/sessionSummary.service.js";
 
 async function createInterviewSession(
@@ -206,21 +207,21 @@ throw new AppError(
     "QUESTION_NOT_FOUND"
   );  }
 
-  const resume = await prisma.resume.findUnique({
-    where: { id: session.resumeId },
-  });
+  // Mocks without documents carry their own scope.
+  const mock = session.type === "JD" ? null : (session.context as MockContext);
 
-  const jd = await prisma.jobDescription.findUnique({
-    where: { id: session.jdId },
-  });
+  const resume = session.resumeId
+    ? await prisma.resume.findUnique({ where: { id: session.resumeId } })
+    : null;
 
-  if (!resume?.parsedData || !jd?.parsedData) {
-  throw new AppError(
-    "Resume or JD not parsed yet",
-    400,
-    "DATA_NOT_READY"
-  );
-}
+  const jd = session.jdId
+    ? await prisma.jobDescription.findUnique({ where: { id: session.jdId } })
+    : null;
+
+  if (!mock && (!resume?.parsedData || !jd?.parsedData)) {
+    throw new AppError("Resume or JD not parsed yet", 400, "DATA_NOT_READY");
+  }
+
   const aiPayload = {
     questionText: question.questionText,
     answerText: answerText,
@@ -229,6 +230,7 @@ throw new AppError(
     skillTags: question.skillTags,
     resumeContext: resume?.parsedData || {},
     jdContext: jd?.parsedData || {},
+    roundInstructions: mock?.instructions,
   };
 
   /* ---------- AI Evaluation ---------- */
@@ -286,6 +288,7 @@ const response = await aiClient.post(
         topic: question.skillTags[0] || session.roleCategory,
         question: question.questionText,
         sourceRef: `mock:${sessionId}:${questionNumber}`,
+        courseId: session.courseId ?? undefined,
       });
     }
   };
@@ -302,8 +305,18 @@ const response = await aiClient.post(
     };
   };
 
-  if (session.totalQuestions >= INTERVIEW_CONFIG.MAX_QUESTIONS) {
+  if (
+    session.totalQuestions >=
+    (mock?.maxQuestions ?? INTERVIEW_CONFIG.MAX_QUESTIONS)
+  ) {
     return finish("MAX_QUESTIONS_REACHED");
+  }
+
+  if (
+    session.durationMinutes &&
+    Date.now() - session.createdAt.getTime() >= session.durationMinutes * 60000
+  ) {
+    return finish("TIME_UP");
   }
 
   /* ---------- LOW SCORE STREAK CHECK ---------- */
@@ -349,14 +362,14 @@ const response = await aiClient.post(
     return finish("SKILL_COVERAGE_COMPLETE");
   }
 
-  const match = await prisma.resumeJDMatch.findUnique({
-    where: {
-      resumeId_jdId: {
-        resumeId: session.resumeId,
-        jdId: session.jdId,
-      },
-    },
-  });
+  const match =
+    session.resumeId && session.jdId
+      ? await prisma.resumeJDMatch.findUnique({
+          where: {
+            resumeId_jdId: { resumeId: session.resumeId, jdId: session.jdId },
+          },
+        })
+      : null;
 
   const nextPayload = {
     resume_data: resume?.parsedData || {},
@@ -364,8 +377,10 @@ const response = await aiClient.post(
 
     match_result: {
       strongSkills: match?.strongSkills || [],
-      missingSkills: match?.missingSkills || [],
+      missingSkills: mock?.topics ?? match?.missingSkills ?? [],
     },
+
+    roundInstructions: mock?.instructions,
 
     previous_question: question.questionText,
 
@@ -476,6 +491,9 @@ async function getAllSession(userid: string) {
       userId: true,
       resumeId: true,
       jdId: true,
+      type: true,
+      courseId: true,
+      durationMinutes: true,
       roleCategory: true,
       decision: true,
       completed: true,
@@ -504,6 +522,9 @@ async function getSessionById(userid: string, sessionId: string) {
       userId: true,
       resumeId: true,
       jdId: true,
+      type: true,
+      courseId: true,
+      durationMinutes: true,
       roleCategory: true,
       decision: true,
       completed: true,

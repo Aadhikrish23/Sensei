@@ -8,6 +8,8 @@ import EmptyState from "../components/ui/EmptyState";
 import { FileText, Download, ChevronDown } from "lucide-react";
 import toast from "react-hot-toast";
 import Modal from "../components/ui/Modal";
+import Transcript from "../components/Transcript";
+import mockApi, { type TranscriptEntry } from "../api/mock.api";
 
 type Report = {
   candidate_summary?: string;
@@ -23,6 +25,9 @@ export default function Reports() {
   const [activeReport, setActiveReport] = useState<string | null>(null);
   const [reports, setReports] = useState<Record<string, Report>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [transcripts, setTranscripts] = useState<
+    Record<string, TranscriptEntry[]>
+  >({});
 
   const loadReports = useCallback(async () => {
     setLoadState("loading");
@@ -70,6 +75,8 @@ export default function Reports() {
   const openReportModal = (sessionId: string) =>
     runFor(sessionId, async () => {
       await ensureReport(sessionId);
+      const entries = await mockApi.transcript(sessionId);
+      setTranscripts((prev) => ({ ...prev, [sessionId]: entries }));
       setActiveReport(sessionId);
     });
 
@@ -226,6 +233,10 @@ export default function Reports() {
             <div>
               <p className="font-semibold mb-2">Weaknesses</p>
 
+              {!reports[activeReport].weaknesses?.length && (
+                <p className="text-sm">None noted in this interview.</p>
+              )}
+
               <div className="flex flex-wrap gap-2">
                 {reports[activeReport].weaknesses?.map(
                   (w, i) => (
@@ -239,6 +250,10 @@ export default function Reports() {
                 )}
               </div>
             </div>
+
+            {transcripts[activeReport] && (
+              <Transcript entries={transcripts[activeReport]} />
+            )}
           </div>
         )}
       </Modal>

@@ -70,7 +70,9 @@ const generateFinalReport = async (
           ? { ...withoutCoding, codingAvg, codingQuestionCount }
           : withoutCoding,
         resumeSkills: (session.resume?.parsedData as any)?.skills || [],
-        jdSkills: (session.jobDescription?.parsedData as any)?.skills || [],
+        jdSkills:
+          (session.jobDescription?.parsedData as any)?.skills ||
+          Object.keys(session.skillGraph ?? {}),
       };
       const response = await aiClient.post("/final-report", payload, {
         headers: {

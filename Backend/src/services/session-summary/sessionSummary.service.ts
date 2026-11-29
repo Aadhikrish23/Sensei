@@ -58,7 +58,10 @@ const ensureSessionSummary = async (sessionId: string) => {
     })
   )
 
-  const jdParsed = session.jobDescription.parsedData as any
+  // A mock without a job description is measured against its own topics.
+  const jdParsed = (session.jobDescription?.parsedData ?? {
+    skills: Object.keys(session.skillGraph ?? {})
+  }) as any
 
 const jdSkills: string[] = jdParsed?.skills ?? []
 
@@ -107,15 +110,17 @@ const finalizeSession = async (sessionId: string) => {
     where: { id: sessionId }
   })
 
+  const durationSeconds =
+    session.durationSeconds ??
+    Math.floor((Date.now() - session.createdAt.getTime()) / 1000)
+
   if (!session.endedAt) {
     await prisma.interviewSession.update({
       where: { id: sessionId },
       data: {
         completed: true,
         endedAt: new Date(),
-        durationSeconds: Math.floor(
-          (Date.now() - session.createdAt.getTime()) / 1000
-        )
+        durationSeconds
       }
     })
   }
@@ -131,8 +136,11 @@ const finalizeSession = async (sessionId: string) => {
       {
         roleCategory: session.roleCategory,
         difficulty: session.difficulty,
-        score: Math.round(summary.overallScore)
-      }
+        score: Math.round(summary.overallScore),
+        // An interview left open overnight did not take all night.
+        durationSeconds: Math.min(durationSeconds, 2 * 60 * 60)
+      },
+      session.courseId ?? undefined
     )
   }
 

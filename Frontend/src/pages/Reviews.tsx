@@ -1,71 +1,239 @@
 import { useEffect, useState } from "react";
 import { CalendarCheck } from "lucide-react";
 import activityApi, { type Activity } from "../api/activity.api";
+import reviewApi, { type Overview } from "../api/review.api";
 import ActivityList from "../components/ActivityList";
 import EmptyState from "../components/ui/EmptyState";
+import { divider, muted, text } from "../components/ui/styles";
 
-const groupByDay = (items: Activity[]) => {
-  const days = new Map<string, Activity[]>();
+const VIEWS = ["Today", "This week", "Overall"] as const;
+type View = (typeof VIEWS)[number];
 
-  for (const item of items) {
-    // The viewer's own calendar day.
-    const day = new Date(item.createdAt).toLocaleDateString([], {
-      weekday: "long",
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    });
-    days.set(day, [...(days.get(day) ?? []), item]);
+const weekday = (day: string) =>
+  new Date(`${day}T12:00:00`).toLocaleDateString([], {
+    weekday: "short",
+    day: "numeric",
+  });
+
+const plural = (n: number, one: string, many = `${one}s`) =>
+  `${n} ${n === 1 ? one : many}`;
+
+function Today({ data }: { data: Overview }) {
+  if (!data.today.length) {
+    return <p className={text}>Nothing recorded today yet.</p>;
   }
+  return (
+    <div className="space-y-6">
+      {data.today.map((group) => (
+        <section key={group.name}>
+          <h2 className={`text-lg font-semibold ${text}`}>{group.name}</h2>
+          <ActivityList items={group.entries} />
+        </section>
+      ))}
+    </div>
+  );
+}
 
-  return [...days];
-};
+function Week({ data: { week } }: { data: Overview }) {
+  return (
+    <div className="space-y-8">
+      <p className={text}>
+        {plural(week.itemsCompleted, "course item")} completed,{" "}
+        {plural(week.problemsSolved, "problem")} solved and{" "}
+        {plural(week.mocksTaken, "mock interview")} taken in the last seven
+        days.
+      </p>
 
-export default function Reviews() {
-  const [items, setItems] = useState<Activity[] | null>(null);
-  const [failed, setFailed] = useState(false);
+      <section>
+        <h2 className={`mb-2 text-lg font-semibold ${text}`}>Day by day</h2>
+        <ul className="grid grid-cols-4 gap-2 sm:grid-cols-7">
+          {week.days.map(({ day, actions }) => (
+            <li key={day} className={`rounded-lg border p-2 ${divider}`}>
+              <p className={`text-sm ${muted}`}>{weekday(day)}</p>
+              <p className={`text-lg tabular-nums ${text}`}>
+                {actions}
+                <span className="sr-only"> actions</span>
+              </p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {week.mockScores.length > 0 && (
+        <section>
+          <h2 className={`text-lg font-semibold ${text}`}>
+            Mock scores, oldest first
+          </h2>
+          <ul className={`divide-y ${divider}`}>
+            {week.mockScores.map((mock, i) => (
+              <li
+                key={i}
+                className={`flex justify-between gap-4 py-2 ${divider} ${text}`}
+              >
+                <span>
+                  {weekday(mock.day)}, {mock.title}
+                </span>
+                <span className="tabular-nums">{mock.score} / 100</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section>
+        <h2 className={`text-lg font-semibold ${text}`}>Time spent</h2>
+        {week.minutes.length ? (
+          <ul className={`divide-y ${divider}`}>
+            {week.minutes.map((group) => (
+              <li
+                key={group.name}
+                className={`flex justify-between gap-4 py-2 ${divider} ${text}`}
+              >
+                <span>{group.name}</span>
+                <span className="tabular-nums">{group.minutes} min</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className={text}>No timed work this week.</p>
+        )}
+        <p className={`text-sm ${muted}`}>
+          Counts mock interviews and coding. Reading time is not tracked.
+        </p>
+      </section>
+    </div>
+  );
+}
+
+function Overall({ data }: { data: Overview }) {
+  const [history, setHistory] = useState<Activity[] | null>(null);
 
   useEffect(() => {
-    activityApi
-      .list(200)
-      .then(setItems)
+    activityApi.list(200).then(setHistory).catch(console.error);
+  }, []);
+
+  return (
+    <div className="space-y-8">
+      <section>
+        <h2 className={`text-lg font-semibold ${text}`}>Strength by topic</h2>
+        {data.topics.length ? (
+          <div className="overflow-x-auto">
+            <table className={`w-full text-left ${text}`}>
+              <thead>
+                <tr className={`border-b text-sm ${divider}`}>
+                  <th className="py-2 pr-4">Topic</th>
+                  <th className="py-2 pr-4">Mock average</th>
+                  <th className="py-2 pr-4">Open</th>
+                  <th className="py-2 pr-4">Cleared</th>
+                  <th className="py-2">Verdict</th>
+                </tr>
+              </thead>
+              <tbody className="tabular-nums">
+                {data.topics.map((topic) => (
+                  <tr key={topic.topic} className={`border-b ${divider}`}>
+                    <td className="py-2 pr-4">{topic.topic}</td>
+                    <td className="py-2 pr-4">
+                      {topic.average === null
+                        ? "No answers"
+                        : `${topic.average} / 10`}
+                    </td>
+                    <td className="py-2 pr-4">{topic.open}</td>
+                    <td className="py-2 pr-4">{topic.cleared}</td>
+                    <td className="py-2">
+                      {topic.weak ? (
+                        <span className="font-semibold text-red-700 dark:text-red-400">
+                          Weak
+                        </span>
+                      ) : (
+                        "OK"
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className={text}>Take a mock interview to see this.</p>
+        )}
+      </section>
+
+      <section>
+        <h2 className={`text-lg font-semibold ${text}`}>Recent history</h2>
+        {history && <ActivityList items={history} />}
+        <p className={`text-sm ${muted}`}>Shows up to the last 200 actions.</p>
+      </section>
+    </div>
+  );
+}
+
+export default function Reviews() {
+  const [data, setData] = useState<Overview | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [view, setView] = useState<View>("Today");
+
+  useEffect(() => {
+    reviewApi
+      .overview()
+      .then(setData)
       .catch(() => setFailed(true));
   }, []);
+
+  const empty = data && !data.streak && !data.topics.length &&
+    !data.week.days.some((d) => d.actions);
 
   return (
     <div className="max-w-3xl space-y-8">
       <div className="space-y-2">
-        <h1 className="text-3xl font-bold text-samurai-text dark:text-ninja-text">
-          Reviews
-        </h1>
-        <p className="text-samurai-muted dark:text-ninja-muted">
-          What you did, day by day. It is recorded automatically.
+        <h1 className={`text-3xl font-bold ${text}`}>Reviews</h1>
+        <p className={muted}>
+          Recorded automatically.
+          {data && data.streak > 0 &&
+            ` Current streak: ${plural(data.streak, "day")}.`}
         </p>
       </div>
 
       {failed ? (
-        <p role="alert" className="text-samurai-text dark:text-ninja-text">
-          We couldn't load your activity. Reload the page to try again.
+        <p role="alert" className={text}>
+          We couldn't load your reviews. Reload the page to try again.
         </p>
-      ) : items === null ? (
-        <p role="status" className="text-samurai-muted dark:text-ninja-muted">
+      ) : !data ? (
+        <p role="status" className={muted}>
           Loading...
         </p>
-      ) : items.length === 0 ? (
+      ) : empty ? (
         <EmptyState
           icon={CalendarCheck}
           title="Nothing to review yet"
-          description="Finish a mock interview and it will appear here."
+          description="Finish a course item, a coding problem or a mock interview and it will appear here."
         />
       ) : (
-        groupByDay(items).map(([day, entries]) => (
-          <section key={day}>
-            <h2 className="text-lg font-semibold text-samurai-text dark:text-ninja-text">
-              {day}
-            </h2>
-            <ActivityList items={entries} />
-          </section>
-        ))
+        <>
+          <div
+            role="group"
+            aria-label="Period"
+            className={`flex gap-6 border-b ${divider}`}
+          >
+            {VIEWS.map((name) => (
+              <button
+                key={name}
+                aria-pressed={view === name}
+                onClick={() => setView(name)}
+                className={`-mb-px border-b-2 pb-2 font-medium ${
+                  view === name
+                    ? `border-samurai-primary dark:border-ninja-accent ${text}`
+                    : `border-transparent ${muted}`
+                }`}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+
+          {view === "Today" && <Today data={data} />}
+          {view === "This week" && <Week data={data} />}
+          {view === "Overall" && <Overall data={data} />}
+        </>
       )}
     </div>
   );
