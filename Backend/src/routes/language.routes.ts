@@ -7,7 +7,8 @@ import languageService from "../services/language.service.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 
 const text = (max: number) => z.string().trim().min(1).max(max);
-const kind = z.enum(["vocab", "kanji", "grammar"]);
+// Which kinds exist depends on the language; the service checks.
+const kind = text(30);
 
 const cardSchema = z.object({
   kind,

@@ -89,12 +89,19 @@ const cards = async (userId: string, courseId: string) => {
   return { cards: list, due: list.filter((c) => c.dueAt <= now).length };
 };
 
+const checkKind = (language: { cardKinds: { id: string }[] }, kind: string) => {
+  if (!language.cardKinds.some((k) => k.id === kind)) {
+    throw new AppError("Unknown kind of card", 400, "BAD_KIND");
+  }
+};
+
 const addCard = async (
   userId: string,
   courseId: string,
   card: { kind: string; front: string; back: string; reading?: string },
 ) => {
-  await languageCourse(userId, courseId);
+  const { language } = await languageCourse(userId, courseId);
+  checkKind(language, card.kind);
   await prisma.flashcard.createMany({
     data: [{ ...card, userId, courseId }],
     skipDuplicates: true,
@@ -108,6 +115,7 @@ const generateCards = async (
   requestId: string,
 ) => {
   const { course, language } = await languageCourse(userId, courseId);
+  checkKind(language, kind);
   const existing = await prisma.flashcard.findMany({
     where: { courseId, kind },
     select: { front: true },
@@ -182,7 +190,10 @@ const quiz = async (userId: string, courseId: string) => {
   await languageCourse(userId, courseId);
   const all = await prisma.flashcard.findMany({ where: { courseId, userId } });
   // Only what has been studied is tested.
-  const studied = all.filter((c) => c.reps > 0 || c.intervalDays > 0);
+  // A new card is due the moment it is made; any review moves that date.
+  const studied = all.filter(
+    (c) => c.dueAt.getTime() - c.createdAt.getTime() > 60000,
+  );
 
   if (studied.length < 1 || new Set(all.map((c) => c.back)).size < MIN_QUIZ_CARDS) {
     throw new AppError(
@@ -314,7 +325,7 @@ const finishPlacement = async (
 ) => {
   const { course, language } = await languageCourse(userId, courseId);
   const questions = course.placement as PlacementQuestion[] | null;
-  if (!questions) {
+  if (!questions?.length) {
     throw new AppError("Start the placement check first", 400, "NO_PLACEMENT");
   }
 

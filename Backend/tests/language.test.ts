@@ -150,6 +150,11 @@ describe("language courses", () => {
     expect(review.body.data.language).toMatchObject({ wordsKnown: 0 });
     expect(review.body.data.language.quizScores).toEqual([expect.objectContaining({ score: 0 })]);
     expect(review.body.data.plan.some((s: { kind: string }) => s.kind === "cards")).toBe(true);
+
+    // A missed card is still a studied card.
+    const again = await request(app).get(`${base(id)}/quiz`).set(user.auth).expect(200);
+    expect(again.body.data.questions).toHaveLength(1);
+    await request(app).post(`${base(id)}/cards`).set(user.auth).send({ kind: "nonsense", front: "a", back: "b" }).expect(400);
   });
 
   it("keeps placement answers on the server and updates the level", async () => {
@@ -162,6 +167,7 @@ describe("language courses", () => {
 
     const done = await request(app).post(`${base(id)}/placement/answers`).set(auth).send({ answers: [0, 0] }).expect(200);
     expect(done.body.data).toEqual({ level: "N5", correct: 1, total: 2 });
+    await request(app).post(`${base(id)}/placement/answers`).set(auth).send({ answers: [] }).expect(400);
     const course = await request(app).get(`/api/courses/${id}`).set(auth).expect(200);
     expect(course.body.data.level).toBe("N5");
     expect(course.body.data).not.toHaveProperty("placement");
