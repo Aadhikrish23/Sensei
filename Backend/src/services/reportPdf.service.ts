@@ -12,9 +12,9 @@ const escapeHtml = (value: unknown) =>
     .replace(/'/g, "&#39;");
 
 const list = (items: unknown) =>
-  `<ul>${(Array.isArray(items) ? items : [])
-    .map((item) => `<li>${escapeHtml(item)}</li>`)
-    .join("")}</ul>`;
+  Array.isArray(items) && items.length
+    ? `<ul>${items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`
+    : "<p><em>None noted</em></p>";
 
 const score = (value: unknown) => (Number(value) || 0).toFixed(1);
 

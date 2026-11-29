@@ -62,8 +62,13 @@ const generateFinalReport = async (
         return session.finalReport;
       }
       // 2️⃣ Extract required data
+      // A coding average of 0 with no coding questions reads to the AI as a fail.
+      const { codingAvg, codingQuestionCount, ...withoutCoding } =
+        session.sessionSummary!;
       const payload = {
-        sessionSummary: session.sessionSummary,
+        sessionSummary: codingQuestionCount
+          ? { ...withoutCoding, codingAvg, codingQuestionCount }
+          : withoutCoding,
         resumeSkills: (session.resume?.parsedData as any)?.skills || [],
         jdSkills: (session.jobDescription?.parsedData as any)?.skills || [],
       };

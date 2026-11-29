@@ -295,6 +295,7 @@ describe("reports", () => {
 
     const call = aiPost.mock.calls.find(([url]) => url === "/final-report")!;
     expect(call[1].sessionSummary).toMatchObject({ sessionId: s.sessionId });
+    expect(call[1].sessionSummary).not.toHaveProperty("codingAvg");
   });
 
   it("escapes user and model text in the PDF HTML", () => {

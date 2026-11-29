@@ -197,6 +197,10 @@ export default function Reports() {
             <div>
               <p className="font-semibold mb-2">Strengths</p>
 
+              {!reports[activeReport].strengths?.length && (
+                <p className="text-sm">None noted in this interview.</p>
+              )}
+
               <div className="flex flex-wrap gap-2">
                 {reports[activeReport].strengths?.map(
                   (s: string, i: number) => (
