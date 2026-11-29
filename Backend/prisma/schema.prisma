@@ -247,6 +247,8 @@ model Item {
   title       String
   type        String     @default("learn")
   resourceUrl String?
+  // Result of the last link check; null when never checked.
+  linkOk      Boolean?
   status      ItemStatus @default(NOT_STARTED)
   order       Int
   completedAt DateTime?
@@ -263,6 +265,8 @@ model BacklogEntry {
   courseId  String?
   topic     String
   question  String        @db.Text
+  // What produced the entry, so the same miss is not listed twice.
+  sourceRef String?
   status    BacklogStatus @default(OPEN)
   createdAt DateTime      @default(now())
   clearedAt DateTime?
@@ -270,6 +274,7 @@ model BacklogEntry {
   user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   course Course? @relation(fields: [courseId], references: [id], onDelete: SetNull)
 
+  @@unique([userId, sourceRef])
   @@index([userId, status])
 }
 

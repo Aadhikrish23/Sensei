@@ -17,7 +17,12 @@ client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 USE_MOCK = os.getenv("MOCK_FLAG", "false").lower() == "true"
 
 
-def call_openai(prompt: str, request: Request):
+def call_openai(
+    prompt: str,
+    request: Request,
+    max_tokens: int = 1200,
+    system: str = "You are an expert HR analyst. Always return valid JSON. Return ONLY JSON.",
+):
     request_id = getattr(request.state, "request_id", "unknown")
 
     start = time.time()
@@ -28,12 +33,12 @@ def call_openai(prompt: str, request: Request):
         response = client.chat.completions.create(
             model="gpt-4.1-mini",
             messages=[
-                {"role": "system", "content": "You are an expert HR analyst. Always return valid JSON. Return ONLY JSON."},
+                {"role": "system", "content": system},
                 {"role": "user", "content": prompt}
             ],
             response_format={"type": "json_object"},
             temperature=0.2,
-            max_tokens=1200
+            max_tokens=max_tokens
         )
 
         duration = round((time.time() - start) * 1000, 2)

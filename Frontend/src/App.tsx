@@ -16,6 +16,7 @@ import Resumes from "./pages/Resumes";
 import NotFound from "./pages/NotFound";
 import InterviewSetup from "./pages/InterviewSetup";
 import Courses from "./pages/Courses";
+import Course from "./pages/Course";
 import Backlog from "./pages/Backlog";
 import Reviews from "./pages/Reviews";
 
@@ -49,6 +50,7 @@ function App() {
       >
         <Route path="dashboard" element={<Dashboard />} />
         <Route path="courses" element={<Courses />} />
+        <Route path="courses/:courseId" element={<Course />} />
         <Route
           path="mocks"
           element={<SectionTabs label="Mock interviews" tabs={MOCK_TABS} />}

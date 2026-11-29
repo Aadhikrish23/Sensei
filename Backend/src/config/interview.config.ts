@@ -6,6 +6,9 @@ export const INTERVIEW_CONFIG = {
 
   LOW_SCORE_STREAK_LIMIT: 3,
 
-  TARGET_SKILL_COVERAGE: 0.8
+  TARGET_SKILL_COVERAGE: 0.8,
+
+  // Answers scoring below this go to the backlog
+  BACKLOG_THRESHOLD: 5
 
 }
