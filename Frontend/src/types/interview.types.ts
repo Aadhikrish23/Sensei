@@ -59,6 +59,15 @@ export interface Evaluation {
   relevance: number
 }
 
+// One scored answer, as shown during the interview.
+export interface AnswerRecord extends Evaluation {
+  questionNumber: number
+  strengths: string[]
+  weaknesses: string[]
+  improvements: string[]
+  skillTags: string[]
+}
+
 export interface AnswerResponse {
   evaluation: Evaluation
   feedback: {

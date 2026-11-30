@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
+import speechRouter from "./routes/speech.routes.js";
 import rateLimit from "express-rate-limit";
 
 import authRouter from "./routes/auth.routes.js";
@@ -168,6 +169,8 @@ const aiLimiter = makeAiLimiter("AI");
 const interviewLimiter = makeAiLimiter("INTERVIEW");
 const reportLimiter = makeAiLimiter("REPORT");
 
+
+app.use("/api/speech", speechRouter);
 
 app.use(globalLimiter); 
 
