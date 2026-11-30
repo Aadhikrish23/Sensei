@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { desktop } from "../lib/desktop";
 import { DesktopRecognition } from "../lib/desktopRecognition";
+import { mobile } from "../lib/mobile";
+import { MobileRecognition } from "../lib/mobileRecognition";
 
 // The browser's speech recognition, which TypeScript has no types for.
 type Recognition = {
@@ -24,6 +26,8 @@ const engine = (): (new () => Recognition) | undefined => {
   // The desktop app writes speech down itself; the browser's service is
   // not available inside it.
   if (desktop) return DesktopRecognition as unknown as new () => Recognition;
+  // The Android web view has none, so the phone's own is used.
+  if (mobile) return MobileRecognition as unknown as new () => Recognition;
 
   const scope = window as unknown as Record<string, new () => Recognition>;
   return scope.SpeechRecognition ?? scope.webkitSpeechRecognition;

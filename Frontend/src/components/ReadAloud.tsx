@@ -1,5 +1,6 @@
 import { useEffect, useId, useSyncExternalStore } from "react";
 import { canSpeak, speaker } from "../lib/tts/speaker";
+import { mobile } from "../lib/mobile";
 import {
   SPEEDS,
   VOICES,
@@ -37,6 +38,19 @@ export default function ReadAloud({
 
   if (!canSpeak()) return null;
 
+  // The phone speaks in its own voice, so there only the accent can be chosen.
+  const choices = mobile
+    ? [
+        { id: "af_heart", label: "American" },
+        { id: "bf_emma", label: "British" },
+      ]
+    : VOICES;
+  const shownVoice = !mobile
+    ? settings.voice
+    : settings.voice.startsWith("b")
+      ? "bf_emma"
+      : "af_heart";
+
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-3">
@@ -54,7 +68,7 @@ export default function ReadAloud({
               ? "Preparing the audio..."
               : `Downloading the voice, ${state.download}%. This happens once.`
             : mine && state.browserVoice
-              ? "Using your browser's voice."
+              ? `Using your ${mobile ? "phone" : "browser"}'s voice.`
               : ""}
         </span>
       </div>
@@ -72,16 +86,16 @@ export default function ReadAloud({
           </summary>
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <label className="flex items-center gap-2">
-              Voice
+              {mobile ? "Accent" : "Voice"}
               <select
                 className={field}
-                value={settings.voice}
+                value={shownVoice}
                 onChange={(e) => {
                   speaker.stop();
                   voiceSettings.set({ voice: e.target.value as VoiceId });
                 }}
               >
-                {VOICES.map((voice) => (
+                {choices.map((voice) => (
                   <option key={voice.id} value={voice.id}>
                     {voice.label}
                   </option>

@@ -1,9 +1,10 @@
 // One voice for the whole app: starting something new stops what was playing.
 // Audio comes a sentence at a time: from the desktop app's own voice when there
 // is one, otherwise from the AI service. When neither works, the browser's own
-// voice reads instead.
+// voice reads instead. The Android app always uses the phone's voice.
 import apiClient from "../../api/axios";
 import { desktop } from "../desktop";
+import { mobile } from "../mobile";
 import { speechPieces } from "./text";
 import { voiceSettings } from "./voices";
 
@@ -59,7 +60,7 @@ const fetchAudio = async (text: string, signal: AbortSignal) => {
   const key = `${voice}|${speed}|${text}`;
   const kept = heard.get(key);
   if (kept) return kept;
-  if (Date.now() < serverBackAt) return null;
+  if (mobile || Date.now() < serverBackAt) return null;
 
   let data: ArrayBuffer;
   try {
@@ -95,6 +96,23 @@ const end = (outcome: Outcome) => {
   done?.(outcome);
 };
 
+const accent = () =>
+  voiceSettings.get().voice.startsWith("b") ? "en-GB" : "en-US";
+
+// The Android web view has no voice of its own, so the phone is asked.
+const phoneSays = async (text: string, signal: AbortSignal) => {
+  update({ phase: "speaking", browserVoice: true });
+  const stopped = new Promise<void>((resolve) =>
+    signal.addEventListener("abort", () => resolve(), { once: true }),
+  );
+  const said = mobile!.TextToSpeech.speak({
+    text,
+    lang: accent(),
+    rate: voiceSettings.get().speed,
+  });
+  await Promise.race([said, stopped]);
+};
+
 // Reads one piece with the browser's own voice.
 const browserSays = (text: string, signal: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
@@ -102,10 +120,9 @@ const browserSays = (text: string, signal: AbortSignal) =>
       reject(new Error("This browser has no voice"));
       return;
     }
-    const { voice, speed } = voiceSettings.get();
     utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = voice.startsWith("b") ? "en-GB" : "en-US";
-    utterance.rate = speed;
+    utterance.lang = accent();
+    utterance.rate = voiceSettings.get().speed;
     utterance.onend = () => resolve();
     utterance.onerror = (event) =>
       signal.aborted ? resolve() : reject(new Error(event.error));
@@ -117,6 +134,7 @@ const browserSays = (text: string, signal: AbortSignal) =>
 const silence = () => {
   request.abort();
   if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  mobile?.TextToSpeech.stop().catch(console.error);
   playing.forEach((source) => {
     source.onended = null;
     source.stop();
@@ -143,7 +161,7 @@ const read = async (pieces: string[], signal: AbortSignal) => {
       await last;
       for (const rest of pieces.slice(index)) {
         if (signal.aborted) return;
-        await browserSays(rest, signal);
+        await (mobile ? phoneSays : browserSays)(rest, signal);
       }
       break;
     }

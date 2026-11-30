@@ -53,8 +53,15 @@ app.use(helmet());
 | CORS Configuration
 |--------------------------------------------------------------------------
 */
-// The desktop app is always allowed: no website can claim an app:// origin.
-const APP_ORIGINS = ["app://sensei"];
+// The desktop and Android apps are always allowed. Websites cannot claim these:
+// app:// belongs to the desktop app, and https://localhost to programs on the
+// visitor's own device.
+const APP_ORIGINS = [
+  "app://sensei",
+  "https://localhost",
+  // A local Android build, used only while developing.
+  ...(process.env.NODE_ENV === "production" ? [] : ["http://localhost"]),
+];
 const allowedOrigins = [
   ...(process.env.CORS_ALLOWED_ORIGIN?.split(",") ?? ["http://localhost:5173"]),
   ...APP_ORIGINS,

@@ -12,6 +12,7 @@ import {
   text,
 } from "../components/ui/styles";
 import { interviewName } from "../utils/interviewName";
+import { mobile } from "../lib/mobile";
 import EmptyState from "../components/ui/EmptyState";
 
 import { FileText, Download } from "lucide-react";
@@ -168,15 +169,18 @@ export default function Reports() {
                 >
                   View report
                 </button>
-                <button
-                  type="button"
-                  onClick={() => handleDownload(session.id)}
-                  disabled={busyId !== null}
-                  className={`${button} flex items-center gap-1`}
-                >
-                  <Download size={16} aria-hidden="true" />
-                  PDF
-                </button>
+                {/* The Android app can't save files yet. */}
+                {!mobile && (
+                  <button
+                    type="button"
+                    onClick={() => handleDownload(session.id)}
+                    disabled={busyId !== null}
+                    className={`${button} flex items-center gap-1`}
+                  >
+                    <Download size={16} aria-hidden="true" />
+                    PDF
+                  </button>
+                )}
               </div>
             </li>
           ))}

@@ -55,9 +55,11 @@ describe("origins", () => {
   const preflight = (origin: string) =>
     request(app).options("/api/auth/login").set("Origin", origin).set("Access-Control-Request-Method", "POST");
 
-  it("lets the desktop app in, and no stranger", async () => {
-    const mine = await preflight("app://sensei");
-    expect(mine.headers["access-control-allow-origin"]).toBe("app://sensei");
+  it("lets the desktop and Android apps in, and no stranger", async () => {
+    for (const origin of ["app://sensei", "https://localhost"]) {
+      const mine = await preflight(origin);
+      expect(mine.headers["access-control-allow-origin"]).toBe(origin);
+    }
     const other = await preflight("https://elsewhere.example");
     expect(other.headers["access-control-allow-origin"]).toBeUndefined();
   });
