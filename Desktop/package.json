@@ -11,13 +11,50 @@
     "renderer": "npm run build --prefix ../Frontend && node scripts/copy-renderer.js",
     "start": "electron .",
     "smoke": "electron . --smoke",
-    "check": "node --check src/main.js && node --check src/worker.js && node --check src/voice.js && node --check src/listen.js && node --check src/preload.cjs && node --check src/smoke.js"
+    "check": "node --check src/main.js && node --check src/worker.js && node --check src/voice.js && node --check src/listen.js && node --check src/preload.cjs && node --check src/smoke.js",
+    "dist": "npm run renderer && electron-builder --win --publish never"
   },
   "dependencies": {
     "@huggingface/transformers": "^3.8.1",
     "kokoro-js": "^1.2.1"
   },
   "devDependencies": {
-    "electron": "^45.5.0"
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "author": "Aadhinarayanan Krishnamoorthy",
+  "build": {
+    "appId": "site.senseiai.desktop",
+    "productName": "Sensei",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**",
+      "renderer/**",
+      "package.json",
+      "!node_modules/onnxruntime-node/bin/napi-v3/{darwin,linux}/**",
+      "!node_modules/onnxruntime-node/bin/napi-v3/win32/arm64/**",
+      "!node_modules/onnxruntime-web/dist/*.wasm",
+      "!node_modules/**/*.map"
+    ],
+    "asarUnpack": [
+      "node_modules/onnxruntime-node/**",
+      "node_modules/@img/**",
+      "node_modules/sharp/**"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Sensei-Setup-${version}.${ext}"
+    }
   }
 }
