@@ -75,8 +75,8 @@ function Workspace({ task, initialMode }: { task: Task; initialMode: Mode }) {
   const [result, setResult] = useState<TaskReview | null>(null);
   const autoSubmitted = useRef(false);
 
-  // A saved draft is not run until asked: an endless loop in it would freeze
-  // the tab on every visit.
+  // A saved draft is not run until asked: the preview stops runaway loops, but
+  // other heavy code in it could still freeze the tab on every visit.
   const [previewOn, setPreviewOn] = useState(() => code === task.starter);
 
   const interview = mode === "INTERVIEW";

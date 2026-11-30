@@ -45,6 +45,14 @@ problemRouter.post(
   ),
 );
 problemRouter.post(
+  "/:id/complexity",
+  aiPerUserLimiter,
+  handle((req, _userId, id) => {
+    const { language, code } = schema.complexitySchema.parse(req.body);
+    return problemService.complexity(id, language, code, req.requestId);
+  }),
+);
+problemRouter.post(
   "/attempts/:id/follow-ups",
   aiPerUserLimiter,
   handle((req, userId, id) =>

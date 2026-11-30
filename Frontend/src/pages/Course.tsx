@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import courseApi, { type Course as CourseData } from "../api/course.api";
 import mockApi from "../api/mock.api";
+import useStudyTime from "../hooks/useStudyTime";
 import ModuleSection from "../components/course/ModuleSection";
 import LanguagePanel from "../components/language/LanguagePanel";
 import ProgressBar from "../components/ui/ProgressBar";
@@ -44,6 +45,7 @@ export default function Course() {
   const [drafting, setDrafting] = useState(false);
   const [newModule, setNewModule] = useState("");
   const autoStarted = useRef(false);
+  useStudyTime(courseId);
 
   const generate = useCallback(async () => {
     setDrafting(true);

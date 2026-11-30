@@ -45,6 +45,15 @@ export async function uploadResumeFile(
   return key;
 }
 
+export async function deleteResumeFile(key: string) {
+  if (isDev) {
+    const file = path.join(process.cwd(), "uploads/resumes", path.basename(key));
+    await fs.rm(file, { force: true });
+    return;
+  }
+  await storage.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
+}
+
 // Every file a user uploaded is named "<userId>-<uuid>.pdf", including ones
 // whose database row has already been deleted.
 export async function deleteUserResumeFiles(userId: string) {

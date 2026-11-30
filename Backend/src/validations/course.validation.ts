@@ -70,3 +70,7 @@ export const backlogStatusSchema = z.object({
 });
 
 export const retrySchema = z.object({ answerText: text(20000) });
+
+export const studyTimeSchema = z.object({
+  seconds: z.number().int().min(1).max(60),
+});

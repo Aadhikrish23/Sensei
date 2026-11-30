@@ -79,6 +79,9 @@ async function makeFullUser() {
       modules: { create: { title: "m", order: 0, items: { create: { title: "i", order: 0 } } } },
     },
   });
+  await prisma.studyTime.create({
+    data: { courseId: course.id, slot: new Date(), seconds: 60 },
+  });
   await prisma.flashcard.create({
     data: { userId, courseId: course.id, kind: "vocab", front: "a", back: "b" },
   });
@@ -164,6 +167,7 @@ async function remaining({ userId, sessionId, file }: FullUser) {
     prisma.courseModule.count({ where: { course: { userId } } }),
     prisma.item.count({ where: { module: { course: { userId } } } }),
     prisma.flashcard.count(where),
+    prisma.studyTime.count({ where: { course: { userId } } }),
     prisma.backlogEntry.count(where),
     prisma.activityLog.count(where),
     prisma.attempt.count(where),

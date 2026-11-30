@@ -11,8 +11,6 @@ import {
 } from "../components/ui/styles";
 import type { InterviewSession } from "../types/interview.types";
 
-type Data = { sessions: InterviewSession[]; overview: Overview };
-
 const SHORTCUTS = [
   { to: "/courses", label: "Courses" },
   { to: "/mocks", label: "Mock interview" },
@@ -24,26 +22,33 @@ const SHORTCUTS = [
 const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
 
 export default function Dashboard() {
-  const [data, setData] = useState<Data | null>(null);
+  const [sessions, setSessions] = useState<InterviewSession[] | null>(null);
+  const [overview, setOverview] = useState<Overview | null>(null);
   const [failed, setFailed] = useState(false);
 
+  // Each part shows as soon as it can, whatever happens to the other.
   useEffect(() => {
-    Promise.all([interviewApi.getSessions(), reviewApi.overview()])
-      .then(([sessions, overview]) => setData({ sessions, overview }))
+    interviewApi
+      .getSessions()
+      .then(setSessions)
+      .catch(() => setFailed(true));
+    reviewApi
+      .overview()
+      .then(setOverview)
       .catch(() => setFailed(true));
   }, []);
 
-  const unfinished = data?.sessions.find((s) => !s.completed);
-  const week = data?.overview.week;
+  const unfinished = sessions?.find((s) => !s.completed);
+  const week = overview?.week;
 
   return (
     <div className="max-w-3xl space-y-10">
       <div className="space-y-2">
         <h1 className={`text-3xl font-bold ${text}`}>Dashboard</h1>
-        {data && week && (
+        {overview && week && (
           <p className={muted}>
-            {data.overview.streak > 0
-              ? `${data.overview.streak}-day streak.`
+            {overview.streak > 0
+              ? `${overview.streak}-day streak.`
               : "No streak yet. One finished item starts it."}{" "}
             This week: {plural(week.itemsCompleted, "course item")},{" "}
             {plural(week.problemsSolved, "problem")},{" "}
@@ -54,11 +59,11 @@ export default function Dashboard() {
 
       {failed && (
         <p role="alert" className={text}>
-          We couldn't load your dashboard. Reload the page to try again.
+          Some of your dashboard didn't load. Reload the page to try again.
         </p>
       )}
 
-      {!data && !failed && (
+      {!overview && !failed && (
         <p role="status" className={muted}>
           Loading...
         </p>
@@ -76,12 +81,12 @@ export default function Dashboard() {
         </section>
       )}
 
-      {data && (
+      {overview && (
         <section>
           <h2 className={`text-xl font-semibold ${text}`}>Today's plan</h2>
-          {data.overview.plan.length ? (
+          {overview.plan.length ? (
             <ol className={`divide-y ${divider}`}>
-              {data.overview.plan.map((step, i) => (
+              {overview.plan.map((step, i) => (
                 <li key={i} className={`py-3 ${divider}`}>
                   <Link
                     to={step.to}

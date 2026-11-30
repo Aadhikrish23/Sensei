@@ -32,7 +32,13 @@ const describe = ({ type, detail }: Activity) =>
         to: "/mocks/reports",
       };
 
-export default function ActivityList({ items }: { items: Activity[] }) {
+export default function ActivityList({
+  items,
+  withDate,
+}: {
+  items: Activity[];
+  withDate?: boolean;
+}) {
   return (
     <ul className="divide-y divide-samurai-border dark:divide-ninja-border">
       {items.map((item) => {
@@ -51,6 +57,8 @@ export default function ActivityList({ items }: { items: Activity[] }) {
                 {title}
               </Link>
               <p className="text-sm text-samurai-muted dark:text-ninja-muted">
+                {withDate &&
+                  `${new Date(item.createdAt).toLocaleDateString([], { dateStyle: "medium" })}, `}
                 {new Date(item.createdAt).toLocaleTimeString([], {
                   hour: "2-digit",
                   minute: "2-digit",

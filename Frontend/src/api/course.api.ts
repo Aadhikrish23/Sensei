@@ -94,4 +94,6 @@ export default {
       .post<Body<Course>>(`/courses/items/${id}/check-link`)
       .then(unwrap),
   flagItem: (id: string) => apiClient.post(`/courses/items/${id}/flag`),
+  recordTime: (id: string, seconds: number) =>
+    apiClient.post(`/courses/${id}/time`, { seconds }, { silent: true }),
 };

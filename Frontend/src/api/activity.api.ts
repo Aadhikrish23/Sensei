@@ -21,8 +21,11 @@ export interface Activity {
   createdAt: string;
 }
 
-const list = async (limit = 50): Promise<Activity[]> => {
-  const response = await apiClient.get("/activity", { params: { limit } });
+// "before" is the id of the oldest entry already shown.
+const list = async (limit = 50, before?: string): Promise<Activity[]> => {
+  const response = await apiClient.get("/activity", {
+    params: { limit, before },
+  });
   return response.data.data;
 };
 

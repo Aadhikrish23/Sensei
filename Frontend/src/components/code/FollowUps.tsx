@@ -3,7 +3,13 @@ import problemApi, { type FollowUp } from "../../api/problem.api";
 import { button, field, muted, primaryButton, text } from "../ui/styles";
 
 // The interviewer's questions after a timed submission.
-export default function FollowUps({ attemptId }: { attemptId: string }) {
+export default function FollowUps({
+  attemptId,
+  onAllAnswered,
+}: {
+  attemptId: string;
+  onAllAnswered: () => void;
+}) {
   const [items, setItems] = useState<FollowUp[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [drafts, setDrafts] = useState<Record<number, string>>({});
@@ -23,6 +29,11 @@ export default function FollowUps({ attemptId }: { attemptId: string }) {
     asked.current = true;
     load();
   }, [load]);
+
+  const done = !!items?.every((item) => item.score !== undefined);
+  useEffect(() => {
+    if (done) onAllAnswered();
+  }, [done, onAllAnswered]);
 
   const answer = async (event: FormEvent, index: number) => {
     event.preventDefault();

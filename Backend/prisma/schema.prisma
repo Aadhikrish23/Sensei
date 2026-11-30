@@ -242,6 +242,7 @@ model Course {
   activity       ActivityLog[]
   mocks          InterviewSession[]
   flashcards     Flashcard[]
+  studyTime      StudyTime[]
 
   @@index([userId])
 }
@@ -331,6 +332,8 @@ model Attempt {
   hintsUsed        Int
   solutionViewed   Boolean
   followUps        Json?
+  // Set for React tasks, where meeting every requirement is not enough to pass
+  solved           Boolean?
   createdAt        DateTime    @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -371,4 +374,15 @@ model Flashcard {
 
   @@unique([courseId, kind, front])
   @@index([userId, dueAt])
+}
+
+// Time spent using a course page, in 15-minute slots.
+model StudyTime {
+  courseId String
+  slot     DateTime
+  seconds  Int
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@id([courseId, slot])
 }

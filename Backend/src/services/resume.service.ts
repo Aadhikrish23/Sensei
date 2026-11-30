@@ -3,6 +3,7 @@ import fs from "fs/promises";
 import prisma from "../lib/prisma.js";
 import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.mjs";
 import { AppError } from "../utils/AppError.js";
+import { deleteResumeFile } from "./storage.services.js";
 
 interface UploadResumeParams {
   userId: string;
@@ -85,6 +86,10 @@ async function deleteResumeService(resumeId: string, userId: string) {
   });
 
   // 3️⃣ Attempt file deletion safely
+  // The resume is already gone; a leftover file is removed with the account.
+  await deleteResumeFile(resumeRecord.filePath).catch((error) => {
+    console.error("Resume file not deleted", resumeId, error);
+  });
 
   return resumeRecord;
 }

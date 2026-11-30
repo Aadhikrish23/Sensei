@@ -15,6 +15,8 @@ export type Problem = {
   // From a nudge to nearly the whole approach.
   hints: [string, string, string];
   solution: Record<Language, string>;
+  // Of both reference solutions: worst case, not counting input or result.
+  complexity: { time: string; space: string };
   samples: TestCase[];
   hidden: TestCase[];
 };
@@ -36,6 +38,7 @@ export const PROBLEMS: Problem[] = [
       "Remember the numbers you have already seen and where they were.",
       "Walk once, keeping a map from value to index. Before storing a number, check whether target minus it is in the map.",
     ],
+    complexity: { time: "O(n)", space: "O(n)" },
     solution: {
       javascript: `function twoSum(nums, target) {
   const seen = new Map();
@@ -76,6 +79,7 @@ export const PROBLEMS: Problem[] = [
       "Which structure answers 'have I seen this?' quickly?",
       "Add values to a set and stop when one is already there.",
     ],
+    complexity: { time: "O(n)", space: "O(n)" },
     solution: {
       javascript: `function containsDuplicate(nums) {
   return new Set(nums).size !== nums.length;
@@ -106,6 +110,7 @@ export const PROBLEMS: Problem[] = [
       "That is last in, first out.",
       "Push openers on a stack; on a closer, the top must be its partner. At the end the stack must be empty.",
     ],
+    complexity: { time: "O(n)", space: "O(n)" },
     solution: {
       javascript: `function isValid(s) {
   const pair = { ")": "(", "]": "[", "}": "{" };
@@ -150,6 +155,7 @@ export const PROBLEMS: Problem[] = [
       "It is the cheapest day before it.",
       "Keep the lowest price so far and the best difference seen.",
     ],
+    complexity: { time: "O(n)", space: "O(1)" },
     solution: {
       javascript: `function maxProfit(prices) {
   let low = Infinity;
@@ -191,6 +197,7 @@ export const PROBLEMS: Problem[] = [
       "Track the left and right edges of the range that could hold the target.",
       "While left <= right, look at the middle and move one edge past it.",
     ],
+    complexity: { time: "O(log n)", space: "O(1)" },
     solution: {
       javascript: `function search(nums, target) {
   let lo = 0;
@@ -237,6 +244,7 @@ export const PROBLEMS: Problem[] = [
       "A running sum that has gone negative only hurts what follows.",
       "At each number, either extend the running sum or start again from this number; keep the best.",
     ],
+    complexity: { time: "O(n)", space: "O(1)" },
     solution: {
       javascript: `function maxSubArray(nums) {
   let run = nums[0];
@@ -249,8 +257,8 @@ export const PROBLEMS: Problem[] = [
 }`,
       python: `def max_sub_array(nums):
     run = best = nums[0]
-    for n in nums[1:]:
-        run = max(n, run + n)
+    for i in range(1, len(nums)):
+        run = max(nums[i], run + nums[i])
         best = max(best, run)
     return best`,
     },
@@ -277,6 +285,7 @@ export const PROBLEMS: Problem[] = [
       "Sort by start.",
       "Compare each interval with the last merged one: extend its end if they overlap, otherwise append.",
     ],
+    complexity: { time: "O(n log n)", space: "O(n)" },
     solution: {
       javascript: `function merge(intervals) {
   const sorted = [...intervals].sort((a, b) => a[0] - b[0]);
@@ -322,6 +331,7 @@ export const PROBLEMS: Problem[] = [
       "When a character repeats, the window's left edge must move past its earlier copy.",
       "Store each character's last index and jump the left edge forward, never backward.",
     ],
+    complexity: { time: "O(n)", space: "O(n)" },
     solution: {
       javascript: `function lengthOfLongestSubstring(s) {
   const last = new Map();
@@ -361,6 +371,7 @@ export const PROBLEMS: Problem[] = [
       "You can build running products from both ends.",
       "Fill the result with prefix products, then walk backwards multiplying in a running suffix product.",
     ],
+    complexity: { time: "O(n)", space: "O(1)" },
     solution: {
       javascript: `function productExceptSelf(nums) {
   const out = new Array(nums.length).fill(1);
@@ -405,6 +416,7 @@ export const PROBLEMS: Problem[] = [
       "When you find unvisited land, explore everything connected to it before moving on.",
       "Count a new island on each unvisited land cell, then flood-fill it with DFS or BFS.",
     ],
+    complexity: { time: "O(rows × cols)", space: "O(rows × cols)" },
     solution: {
       javascript: `function numIslands(grid) {
   const seen = new Set();
@@ -469,6 +481,7 @@ export const PROBLEMS: Problem[] = [
       "The best way to make an amount builds on the best way to make smaller amounts.",
       "Fill best[a] for a from 1 to amount as 1 + the minimum of best[a - coin].",
     ],
+    complexity: { time: "O(amount × coins)", space: "O(amount)" },
     solution: {
       javascript: `function coinChange(coins, amount) {
   const best = new Array(amount + 1).fill(Infinity);
@@ -511,6 +524,7 @@ export const PROBLEMS: Problem[] = [
       "It is the smaller of those two maxima, minus the bar's own height.",
       "Move two pointers inward from the ends, always advancing the side with the smaller maximum.",
     ],
+    complexity: { time: "O(n)", space: "O(1)" },
     solution: {
       javascript: `function trap(heights) {
   let left = 0;

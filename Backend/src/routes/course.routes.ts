@@ -2,6 +2,7 @@ import express, { type Request, type Response } from "express";
 import authenticate from "../middlewares/auth.middleware.js";
 import { aiPerUserLimiter } from "../middlewares/aiLimit.middleware.js";
 import courseService from "../services/course.service.js";
+import studyTimeService from "../services/studyTime.service.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import * as schema from "../validations/course.validation.js";
 
@@ -97,6 +98,12 @@ courseRouter.post(
     (req, userId, id) =>
       courseService.generateRoadmap(userId, id, req.requestId),
     201,
+  ),
+);
+courseRouter.post(
+  "/:id/time",
+  handle((req, userId, id) =>
+    studyTimeService.record(userId, id, schema.studyTimeSchema.parse(req.body).seconds),
   ),
 );
 courseRouter.post(
