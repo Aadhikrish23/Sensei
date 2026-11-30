@@ -2,6 +2,7 @@ import { useEffect, useImperativeHandle, useState, type Ref } from "react";
 import { canDictate, useDictation } from "../hooks/useDictation";
 import { speaker } from "../lib/tts/speaker";
 import { desktop } from "../lib/desktop";
+import { mobile } from "../lib/mobile";
 import { button, field, muted, text } from "./ui/styles";
 
 const ACCENTS = [
@@ -137,7 +138,9 @@ export default function SpeakAnswer({
       <p className={`text-sm ${muted}`}>
         {desktop
           ? "Your speech is turned into text on this computer, after each pause. The first use downloads about 200 MB."
-          : "Your browser turns the speech into text, and may send the audio to its maker (Chrome uses Google)."}{" "}
+          : mobile
+            ? "Your phone turns the speech into text, and may send the audio to Google."
+            : "Your browser turns the speech into text, and may send the audio to its maker (Chrome uses Google)."}{" "}
         Check the text before you submit.
       </p>
     </div>
