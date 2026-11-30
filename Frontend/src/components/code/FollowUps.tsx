@@ -1,6 +1,53 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type FormEvent,
+  type SetStateAction,
+} from "react";
 import problemApi, { type FollowUp } from "../../api/problem.api";
+import ReadAloud from "../ReadAloud";
+import SpeakAnswer from "../SpeakAnswer";
+import { addPhrase } from "../../lib/addPhrase";
 import { button, field, muted, primaryButton, text } from "../ui/styles";
+
+function VoiceAnswer({
+  index,
+  busy,
+  setDrafts,
+  setRecording,
+}: {
+  index: number;
+  busy: boolean;
+  setDrafts: Dispatch<SetStateAction<Record<number, string>>>;
+  setRecording: Dispatch<SetStateAction<number | null>>;
+}) {
+  const onPhrase = useCallback(
+    (phrase: string) =>
+      setDrafts((d) => ({
+        ...d,
+        [index]: addPhrase(d[index] ?? "", phrase, 10000),
+      })),
+    [index, setDrafts],
+  );
+  const onRecording = useCallback(
+    (on: boolean) =>
+      setRecording((current) =>
+        on ? index : current === index ? null : current,
+      ),
+    [index, setRecording],
+  );
+
+  return (
+    <SpeakAnswer
+      onPhrase={onPhrase}
+      onRecording={onRecording}
+      disabled={busy}
+    />
+  );
+}
 
 // The interviewer's questions after a timed submission.
 export default function FollowUps({
@@ -14,6 +61,8 @@ export default function FollowUps({
   const [failed, setFailed] = useState(false);
   const [drafts, setDrafts] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState<number | null>(null);
+  // One microphone, so one question records at a time.
+  const [recording, setRecording] = useState<number | null>(null);
   const asked = useRef(false);
 
   const load = useCallback(() => {
@@ -77,6 +126,7 @@ export default function FollowUps({
             <label htmlFor={`follow-up-${index}`} className={`block ${text}`}>
               {item.question}
             </label>
+            <ReadAloud value={item.question} />
             {item.score === undefined ? (
               <>
                 <textarea
@@ -90,9 +140,17 @@ export default function FollowUps({
                   }
                   className={`${field} w-full`}
                 />
+                <VoiceAnswer
+                  index={index}
+                  busy={busy !== null || (recording !== null && recording !== index)}
+                  setDrafts={setDrafts}
+                  setRecording={setRecording}
+                />
                 <button
                   type="submit"
-                  disabled={busy !== null || !drafts[index]?.trim()}
+                  disabled={
+                    busy !== null || recording !== null || !drafts[index]?.trim()
+                  }
                   className={primaryButton}
                 >
                   {busy === index ? "Scoring..." : "Answer"}

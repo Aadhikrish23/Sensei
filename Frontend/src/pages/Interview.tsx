@@ -2,6 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import interviewApi from "../api/interview.api";
+import ReadAloud from "../components/ReadAloud";
+import SpeakAnswer from "../components/SpeakAnswer";
+import { addPhrase } from "../lib/addPhrase";
+import { speaker } from "../lib/tts/speaker";
 import type { InterviewQuestion } from "../types/interview.types";
 
 // Keeps a pasted answer inside the API's request size limit.
@@ -20,6 +24,7 @@ export default function Interview() {
   const [answer, setAnswer] = useState("");
   const [busy, setBusy] = useState<"submit" | "end" | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [recording, setRecording] = useState(false);
   const [endsAt, setEndsAt] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now);
 
@@ -84,9 +89,16 @@ export default function Interview() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const hearAnswer = useCallback(
+    (phrase: string) =>
+      setAnswer((current) => addPhrase(current, phrase, MAX_ANSWER_LENGTH)),
+    [],
+  );
+
   const handleSubmit = async () => {
     if (!sessionId || !question || !answer.trim()) return;
 
+    speaker.stop();
     setBusy("submit");
 
     try {
@@ -119,6 +131,7 @@ export default function Interview() {
   const handleFinishInterview = async () => {
     if (!sessionId) return;
 
+    speaker.stop();
     setBusy("end");
 
     try {
@@ -213,6 +226,10 @@ export default function Interview() {
         <p className="text-lg break-words text-samurai-text dark:text-gray-200 leading-relaxed">
           {question.questionText}
         </p>
+
+        <div className="mt-4">
+          <ReadAloud value={question.questionText} withSettings />
+        </div>
       </div>
 
       {/* ANSWER SECTION */}
@@ -261,12 +278,20 @@ export default function Interview() {
           placeholder="Explain your answer clearly..."
         />
 
+        {/* A new question starts a new recording */}
+        <SpeakAnswer
+          key={question.questionNumber}
+          onPhrase={hearAnswer}
+          onRecording={setRecording}
+          disabled={busy !== null}
+        />
+
         {/* ACTION BUTTONS */}
 
         <div className="flex flex-wrap gap-4">
           <button
             onClick={handleSubmit}
-            disabled={busy !== null || !answer.trim()}
+            disabled={busy !== null || recording || !answer.trim()}
             className="
             px-6 py-2
             rounded-lg

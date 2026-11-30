@@ -9,6 +9,9 @@ import backlogApi, {
 } from "../api/backlog.api";
 import courseApi, { type CourseSummary } from "../api/course.api";
 import ConfirmButton from "../components/ui/ConfirmButton";
+import ReadAloud from "../components/ReadAloud";
+import SpeakAnswer from "../components/SpeakAnswer";
+import { addPhrase } from "../lib/addPhrase";
 import EmptyState from "../components/ui/EmptyState";
 import {
   button,
@@ -35,6 +38,12 @@ function Entry({
   const [answer, setAnswer] = useState("");
   const [result, setResult] = useState<RetryResult | null>(null);
   const [busy, setBusy] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const hearAnswer = useCallback(
+    (phrase: string) =>
+      setAnswer((current) => addPhrase(current, phrase, 20000)),
+    [],
+  );
 
   const run = async (change: () => Promise<unknown>) => {
     setBusy(true);
@@ -125,6 +134,7 @@ function Entry({
 
       {open && canAnswer && (
         <form onSubmit={retry} className="space-y-3">
+          <ReadAloud value={entry.question} />
           <textarea
             required
             rows={5}
@@ -135,9 +145,14 @@ function Entry({
             onChange={(e) => setAnswer(e.target.value)}
             className={`${field} w-full`}
           />
+          <SpeakAnswer
+            onPhrase={hearAnswer}
+            onRecording={setRecording}
+            disabled={busy}
+          />
           <button
             type="submit"
-            disabled={busy || !answer.trim()}
+            disabled={busy || recording || !answer.trim()}
             className={primaryButton}
           >
             {busy ? "Scoring..." : "Score my answer"}
