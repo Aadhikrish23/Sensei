@@ -11,7 +11,7 @@
     "renderer": "npm run build --prefix ../Frontend && node scripts/copy-renderer.js",
     "start": "electron .",
     "smoke": "electron . --smoke",
-    "check": "node --check src/main.js && node --check src/voice.js && node --check src/preload.cjs"
+    "check": "node --check src/main.js && node --check src/worker.js && node --check src/voice.js && node --check src/listen.js && node --check src/preload.cjs && node --check src/smoke.js"
   },
   "dependencies": {
     "@huggingface/transformers": "^3.8.1",

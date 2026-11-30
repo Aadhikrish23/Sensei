@@ -25,7 +25,12 @@ from the computer.
 The first reading downloads the model (about 310 MB) into the app's data folder.
 It is Kokoro-82M (Apache-2.0); its pronunciation step uses eSpeak NG (GPL-3.0).
 
+## Spoken answers
+
+Whisper `base.en` (MIT) writes your speech down on this computer, after each
+pause. The first use downloads about 200 MB, and the process is stopped after five
+quiet minutes to free its memory.
+
 ## Not here yet
 
-Spoken answers (browser speech recognition does not work inside Electron) and an
-installer.
+An installer.
