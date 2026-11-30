@@ -44,7 +44,7 @@ const showError = async (error: unknown) => {
     failure?.message ||
     "Something went wrong";
 
-  toast.error(message);
+  toast.error(message, { id: message });
 };
 
 // -----------------------------

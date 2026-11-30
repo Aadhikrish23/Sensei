@@ -4,7 +4,7 @@ import toast from "react-hot-toast";
 import mockApi, { type Difficulty, type Round } from "../api/mock.api";
 import problemApi from "../api/problem.api";
 import frontendApi from "../api/frontendRound.api";
-import { field, muted, primaryButton, text } from "./ui/styles";
+import { field, muted, primaryButton, sectionTitle, text } from "./ui/styles";
 
 type Choice = Exclude<Round, "TOPIC"> | "CODING" | "REACT";
 
@@ -69,7 +69,7 @@ export default function MockStarter() {
 
   return (
     <form onSubmit={start} className="space-y-4">
-      <h2 className={`text-xl font-semibold ${text}`}>General mock interview</h2>
+      <h2 className={sectionTitle}>General mock interview</h2>
 
       <div className="flex flex-wrap items-end gap-4">
         <label className={`block text-sm ${text}`}>
@@ -129,7 +129,7 @@ export default function MockStarter() {
         )}
 
         <button type="submit" disabled={busy} className={primaryButton}>
-          {busy ? "Starting..." : "Start mock"}
+          {busy ? "Starting..." : "Start interview"}
         </button>
       </div>
 

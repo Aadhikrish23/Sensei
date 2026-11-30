@@ -146,7 +146,8 @@ const makeAiLimiter = (type: string) =>
   rateLimit({
     windowMs: 1 * 60 * 1000,
     max: 10,
-    skip: skipLimit,
+    // Only requests that do AI work count; loading a screen does not.
+    skip: (req) => skipLimit(req) || req.method === "GET",
 
     handler: (req, res) => {
       req.logger?.warn({

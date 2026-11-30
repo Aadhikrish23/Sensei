@@ -1,34 +1,48 @@
 import { type ResumeAnalysis } from "../types/resumes.types";
+import { muted } from "./ui/styles";
 
-interface AIAnalysisViewerProps {
+// "work_experience" reads as "Work experience".
+const heading = (key: string) => {
+  const words = key.replace(/_/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2");
+  return words.charAt(0).toUpperCase() + words.slice(1).toLowerCase();
+};
+
+const line = (item: unknown): string =>
+  Array.isArray(item)
+    ? item.map(line).filter(Boolean).join(", ")
+    : item && typeof item === "object"
+      ? Object.values(item).map(line).filter(Boolean).join(". ")
+      : String(item ?? "");
+
+export default function AIAnalysisViewer({
+  title,
+  data,
+}: {
+  title: string;
   data: ResumeAnalysis;
-}
+}) {
+  // Fields the document didn't mention are left out.
+  const filled = Object.entries(data).filter(([, value]) => line(value));
 
-export default function AIAnalysisViewer({ data }: AIAnalysisViewerProps) {
   return (
-    <div className="mt-3 p-4 rounded bg-gray-100 dark:bg-gray-800 space-y-4">
-      {Object.entries(data).map(([key, value]) => (
-        <div key={key}>
-          <h4 className="font-semibold mb-2 capitalize">{key}</h4>
-
-          {Array.isArray(value) ? (
-            <div className="flex flex-wrap gap-2">
-              {value.map((item, index: number) => (
-                <span
-                  key={index}
-                  className="px-2 py-1 text-sm rounded bg-samurai-primary text-white"
-                >
-                  {typeof item === "object"
-                    ? Object.values(item).join(" - ")
-                    : String(item)}
-                </span>
-              ))}
-            </div>
-          ) : (
-            <p>{String(value)}</p>
-          )}
-        </div>
-      ))}
+    <div className="space-y-5">
+      <h2 className="pr-10 text-xl font-bold">{title}</h2>
+      <dl className="space-y-4">
+        {filled.map(([key, value]) => (
+          <div key={key} className="space-y-1">
+            <dt className={`text-sm font-semibold ${muted}`}>{heading(key)}</dt>
+            {Array.isArray(value) && typeof value[0] === "object" ? (
+              value.map((item, i) => (
+                <dd key={i} className="break-words">
+                  {line(item)}
+                </dd>
+              ))
+            ) : (
+              <dd className="break-words">{line(value)}</dd>
+            )}
+          </div>
+        ))}
+      </dl>
     </div>
   );
 }

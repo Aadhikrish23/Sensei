@@ -1,25 +1,24 @@
+import { Moon, Sun } from "lucide-react";
 import { useTheme } from "../hooks/useTheme";
+import { button } from "./ui/styles";
 
 export default function ThemeToggle() {
   const { theme, toggleTheme } = useTheme();
+  const label =
+    theme === "samurai" ? "Switch to dark mode" : "Switch to light mode";
 
   return (
     <button
-      title={theme === "samurai" ? "Switch to Ninja Mode" : "Switch to Samurai Mode"}
+      type="button"
+      title={label}
+      aria-label={label}
       onClick={toggleTheme}
-      className="
-        p-2 rounded-md
-    
-        hover:scale-105
-        transition
-      "
+      className={`${button} !px-2`}
     >
       {theme === "samurai" ? (
-        // <Moon size={18} />
-        <span>🌙</span>
+        <Moon size={18} aria-hidden="true" />
       ) : (
-        // <Sun size={18} />
-        <span>☀️</span>
+        <Sun size={18} aria-hidden="true" />
       )}
     </button>
   );

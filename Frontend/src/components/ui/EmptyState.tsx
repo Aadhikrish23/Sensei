@@ -1,4 +1,5 @@
 import { type LucideIcon } from "lucide-react";
+import { muted, text } from "./styles";
 
 type EmptyStateProps = {
   icon: LucideIcon;
@@ -14,17 +15,10 @@ export default function EmptyState({
   action,
 }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center text-center py-16 space-y-4">
-      <div className="p-4 rounded-full bg-samurai-border dark:bg-ninja-border">
-        <Icon size={28} />
-      </div>
-
-      <h3 className="text-lg font-semibold text-samurai-text dark:text-ninja-text">{title}</h3>
-
-      <p className="text-sm text-samurai-muted dark:text-ninja-muted max-w-sm">
-        {description}
-      </p>
-
+    <div className="flex flex-col items-start gap-2 py-6">
+      <Icon size={24} className={muted} aria-hidden="true" />
+      <h3 className={`font-semibold ${text}`}>{title}</h3>
+      <p className={`max-w-sm text-sm ${muted}`}>{description}</p>
       {action}
     </div>
   );

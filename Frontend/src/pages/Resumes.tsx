@@ -2,9 +2,19 @@ import { useEffect, useState } from "react";
 import resumeApi from "../api/resume.api";
 import { type Resume, type ResumeAnalysis } from "../types/resumes.types";
 
-import { FileText, Trash2, Brain, UploadCloud } from "lucide-react";
+import { FileText, UploadCloud } from "lucide-react";
 
-import Card from "../components/ui/Card";
+import ConfirmButton from "../components/ui/ConfirmButton";
+import {
+  button,
+  divider,
+  link,
+  muted,
+  pageTitle,
+  primaryButton,
+  sectionTitle,
+  text,
+} from "../components/ui/styles";
 import EmptyState from "../components/ui/EmptyState";
 import Modal from "../components/ui/Modal";
 import AIAnalysisViewer from "../components/AIAnalysisViewer";
@@ -17,9 +27,6 @@ export default function Resumes() {
   const [file, setFile] = useState<File | null>(null);
   const [dragging, setDragging] = useState(false);
   const [activeAnalysis, setActiveAnalysis] = useState<string | null>(null);
-
-  // const [error, setError] = useState<string | null>(null);
-  // const [success, setSuccess] = useState<string | null>(null);
 
   /* ---------------- FETCH ---------------- */
 
@@ -116,163 +123,93 @@ export default function Resumes() {
   /* ---------------- UI ---------------- */
 
   return (
-    <div className="space-y-10">
-      {/* TITLE */}
-
-      <div>
-        <h1 className="text-3xl font-bold text-samurai-text dark:text-ninja-text">
-          Resumes
-        </h1>
-
-        <p className="text-samurai-muted dark:text-ninja-muted">
-          Upload and analyze your resumes for interview preparation
-        </p>
+    <div className="max-w-3xl space-y-8">
+      <div className="space-y-2">
+        <h1 className={pageTitle}>Resumes</h1>
+        <p className={muted}>Upload a PDF, then analyze it to use it in interviews.</p>
       </div>
 
-      {/* UPLOAD AREA */}
-
-      <Card>
-        <div
-          className={`
-          border-2
-          border-dashed
-          rounded-xl
-          p-10
-          flex flex-col items-center justify-center
-          text-center
-          cursor-pointer
-          transition
-          ${
-            dragging
-              ? "border-samurai-primary bg-samurai-primary/10"
-              : "border-samurai-border dark:border-ninja-border"
-          }
-          `}
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDragging(true);
-          }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={handleDrop}
-        >
-          <UploadCloud size={36} className="mb-4 text-samurai-primary" />
-
-          <p className="font-medium text-samurai-text dark:text-ninja-text">
-            Drag your resume here
-          </p>
-
-          <p className="text-sm text-samurai-muted dark:text-ninja-muted">or</p>
-
-          <label className="mt-3 cursor-pointer text-samurai-primary dark:text-ninja-accent font-medium">
-            Browse File
-            <input
-              type="file"
-              hidden
-              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            />
-          </label>
-
-          {file && (
-            <p className="mt-3 text-sm text-green-500">Selected: {file.name}</p>
-          )}
-          {file && (
-            <button
-              onClick={handleUpload}
-              className="
-            mt-5
-            px-6
-            py-2
-            rounded-lg
-            bg-samurai-primary
-            hover:bg-samurai-primaryHover
-            text-white
-            transition
-            "
-            >
-              Upload Resume
+      <div
+        className={`flex flex-col items-center rounded-xl border-2 border-dashed p-8 text-center ${
+          dragging ? "border-samurai-primary bg-samurai-primary/10" : divider
+        }`}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={handleDrop}
+      >
+        <UploadCloud size={32} className="mb-3 text-samurai-primary dark:text-ninja-accent" aria-hidden="true" />
+        <p className={`font-medium ${text}`}>Drag your resume here</p>
+        {/* The input stays focusable, only out of sight. */}
+        <label className={`mt-1 cursor-pointer ${link} focus-within:underline`}>
+          or choose a file
+          <input
+            type="file"
+            accept="application/pdf"
+            className="sr-only"
+            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+          />
+        </label>
+        {file && (
+          <>
+            <p className={`mt-3 break-all text-sm ${text}`}>Selected: {file.name}</p>
+            <button type="button" onClick={handleUpload} className={`mt-3 ${primaryButton}`}>
+              Upload resume
             </button>
-          )}
-        </div>
-      </Card>
+          </>
+        )}
+      </div>
 
-      {/* RESUME LIST */}
-
-      <Card>
-        <h2 className="text-lg font-semibold mb-6 text-samurai-text dark:text-ninja-text">
-          Your Resumes
-        </h2>
-
+      <section className="space-y-3">
+        <h2 className={sectionTitle}>Your resumes</h2>
         {resumes.length === 0 ? (
           <EmptyState
             icon={FileText}
-            title="No resumes uploaded"
-            description="Upload your first resume to start analysis."
+            title="No resumes yet"
+            description="Upload one above to start."
           />
         ) : (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <ul className={`divide-y ${divider}`}>
             {resumes.map((resume) => (
-              <div
+              <li
                 key={resume.id}
-                className="
-                p-5
-                rounded-lg
-                border
-                border-samurai-border dark:border-ninja-border
-                bg-white dark:bg-[#1e1e26]
-                hover:border-samurai-primary
-                hover:shadow-lg
-                transition
-                "
+                className="flex flex-wrap items-center justify-between gap-3 py-3"
               >
-                {!resume.parsedData ? (
-                  <div className="text-xs px-3 py-2 rounded-md bg-yellow-500/10 text-yellow-400 border border-yellow-500/20">
-                    ⚠️ Resume not analyzed yet. Click "Analyze" to continue.
-                  </div>
-                ) : (
-                  <div className="text-xs px-3 py-2 rounded-md bg-green-500/10 text-green-400 border border-green-500/20">
-                    ✅ Resume analysis completed. Next: Upload JD & start
-                    interview.
-                  </div>
-                )}
-                <div className="flex items-center gap-2 font-medium text-samurai-text dark:text-white mb-3">
-                  <FileText
-                    size={18}
-                    className="text-samurai-primary dark:text-ninja-accent"
-                  />
-                  {resume.title}
+                <div className="min-w-0">
+                  <p className={`break-words font-medium ${text}`}>{resume.title}</p>
+                  <p className={`text-sm ${muted}`}>
+                    {resume.parsedData ? "Analyzed" : "Not analyzed yet"}
+                  </p>
                 </div>
-
-                <div className="flex gap-4 text-sm">
+                <div className="flex gap-2">
                   <button
+                    type="button"
                     onClick={() => handleAnalyze(resume.id)}
-                    className="flex items-center gap-1 text-green-500 hover:text-green-400 transition"
+                    className={resume.parsedData ? button : primaryButton}
                   >
-                    <Brain size={16} />
-                    Analyze
+                    {resume.parsedData ? "View analysis" : "Analyze"}
                   </button>
-
-                  <button
-                    onClick={() => handleDelete(resume.id)}
-                    className="flex items-center gap-1 text-red-500 hover:text-red-400 transition"
-                  >
-                    <Trash2 size={16} />
-                    Delete
-                  </button>
+                  <ConfirmButton
+                    label="Delete"
+                    confirmLabel="Press again to delete"
+                    onConfirm={() => handleDelete(resume.id)}
+                  />
                 </div>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
-      </Card>
-
-      {/* MODAL */}
+      </section>
 
       <Modal
+        label="Resume analysis"
         open={activeAnalysis !== null}
         onClose={() => setActiveAnalysis(null)}
       >
         {activeAnalysis && analysis[activeAnalysis] && (
-          <AIAnalysisViewer data={analysis[activeAnalysis]} />
+          <AIAnalysisViewer title="Resume analysis" data={analysis[activeAnalysis]} />
         )}
       </Modal>
     </div>

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import AuthShell from "../components/AuthShell";
+import { link, text } from "../components/ui/styles";
 import { useAuth } from "../context/AuthContext";
 
 export default function VerifyEmail() {
@@ -46,10 +48,19 @@ export default function VerifyEmail() {
   }, [accessToken, navigate]);
 
   return (
-    <div>
-      {error && <p>{error}</p>}
-      {loading && <p>loading...</p>}
-      {success && <p>{success}</p>}
-    </div>
+    <AuthShell title="Verify your email">
+      <div className={`space-y-3 ${text}`} aria-live="polite">
+        {loading && <p>Checking your link...</p>}
+        {success && <p>{success}</p>}
+        {error && (
+          <>
+            <p role="alert">{error}</p>
+            <Link to="/login" className={link}>
+              Go to sign in
+            </Link>
+          </>
+        )}
+      </div>
+    </AuthShell>
   );
 }

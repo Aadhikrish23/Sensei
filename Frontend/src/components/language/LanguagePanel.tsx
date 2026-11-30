@@ -47,7 +47,7 @@ export default function LanguagePanel({
       <div
         role="group"
         aria-label="Practice"
-        className={`flex gap-5 overflow-x-auto overflow-y-hidden border-b ${divider}`}
+        className={`flex gap-5 overflow-x-auto overflow-y-hidden border-b [scrollbar-width:none] ${divider}`}
       >
         {TOOLS.map((name) => (
           <button

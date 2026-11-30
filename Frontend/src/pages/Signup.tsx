@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 import auth from "../api/auth.api";
-import { useTheme } from "../hooks/useTheme";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import AuthShell, { PasswordField } from "../components/AuthShell";
+import { field, link, primaryButton, text } from "../components/ui/styles";
 import { useAuth } from "../context/AuthContext";
 import toast from "react-hot-toast";
 
@@ -10,17 +11,8 @@ function Signup() {
   const [password, setPassword] = useState<string>("");
   const [confirmpassword, setConfirmPassword] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
-  const { theme, toggleTheme } = useTheme();
-  const [show, setShow] = useState<boolean>(false);
-  const [showConfirm, setShowConfirm] = useState<boolean>(false);
   const {accessToken} = useAuth();
   const navigate = useNavigate();
-  const showpassword = () => {
-    setShow(!show);
-  };
-  const showConfirmpassword = () => {
-    setShowConfirm(!showConfirm);
-  };
   const submithandler = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -56,137 +48,44 @@ function Signup() {
     }, [accessToken,navigate]);
 
   return (
-    <div
-      className="min-h-screen flex items-center justify-center 
-                  bg-samurai-bg dark:bg-ninja-bg 
-                  transition-colors duration-300"
-    >
-      <button
-        onClick={toggleTheme}
-        className="absolute top-6 right-6 flex items-center gap-2
-             px-4 py-2 rounded-full
-             bg-samurai-card dark:bg-ninja-card
-             border border-samurai-border dark:border-ninja-border
-             shadow-md
-             hover:scale-105 transition-all duration-300"
-      >
-        <span className="text-lg">{theme === "samurai" ? "🌙" : "☀️"}</span>
-      </button>
-
-      <div
-        className=" w-[90%] sm:w-[400px] md:w-[450px] 
-                    bg-samurai-card dark:bg-ninja-card 
-                    p-8 rounded-2xl
-                    shadow-[0_15px_40px_rgba(0,0,0,0.08)]"
-      >
-        <h1
-          className="text-3xl font-bold text-center mb-8 
-                     text-samurai-text dark:text-ninja-text"
-        >
-          SignUp
-        </h1>
-
-        <form onSubmit={submithandler} className="space-y-5">
+    <AuthShell title="Create your account">
+      <form onSubmit={submithandler} className="space-y-4">
+        <label className={`block space-y-1 text-sm ${text}`}>
+          <span className="block">Email</span>
           <input
             type="email"
             id="email"
+            autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="Enter email"
-            className="w-full px-4 py-3 rounded-lg border
-                     border-samurai-border dark:border-ninja-border
-                     bg-transparent
-                     text-samurai-text dark:text-ninja-text
-                     placeholder:text-samurai-muted dark:placeholder:text-ninja-muted
-                     focus:outline-none focus:ring-2
-                     focus:ring-samurai-accent dark:focus:ring-ninja-accent
-                     transition"
+            className={`${field} w-full`}
           />
+        </label>
 
-          <div
-            className=" flex items-center w-full px-4 py-3 rounded-lg border 
-                     border-samurai-border dark:border-ninja-border
-                     bg-transparent
-                     text-samurai-text dark:text-ninja-text
-                     placeholder:text-samurai-muted dark:placeholder:text-ninja-muted
-                     focus:outline-none focus:ring-2
-                     focus:ring-samurai-accent dark:focus:ring-ninja-accent"
-          >
-            <input
-              type={show ? "text" : "password"}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter password"
-              className="flex-1 bg-transparent outline-none placeholder:text-samurai-muted dark:placeholder:text-ninja-muted"
-            />
-            <button
-              type="button"
-              onClick={() => showpassword()}
-              className="ml-2 text-lg"
-            >
-              {show ? "🫣" : "😌"}
-            </button>
-          </div>
+        <PasswordField
+          label="Password"
+          autoComplete="new-password"
+          value={password}
+          onChange={setPassword}
+        />
+        <PasswordField
+          label="Confirm password"
+          autoComplete="new-password"
+          value={confirmpassword}
+          onChange={setConfirmPassword}
+        />
 
-          <div
-            className=" flex items-center w-full px-4 py-3 rounded-lg border 
-                     border-samurai-border dark:border-ninja-border
-                     bg-transparent
-                     text-samurai-text dark:text-ninja-text
-                     placeholder:text-samurai-muted dark:placeholder:text-ninja-muted
-                     focus:outline-none focus:ring-2
-                     focus:ring-samurai-accent dark:focus:ring-ninja-accent"
-          >
-            <input
-              type={showConfirm ? "text" : "password"}
-              id="confirmPassword"
-              value={confirmpassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="Confirm password"
-              className="flex-1 bg-transparent outline-none placeholder:text-samurai-muted dark:placeholder:text-ninja-muted"
-            />
-            <button
-              type="button"
-              onClick={showConfirmpassword}
-              className="ml-2 text-lg"
-            >
-              {showConfirm ? "🫣" : "😌"}
-            </button>
-          </div>
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-3 rounded-lg font-semibold
-                     bg-samurai-primary hover:bg-samurai-primaryHover
-                     dark:bg-ninja-primary dark:hover:bg-ninja-primaryHover
-                     text-white transition duration-200
-                     disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            {loading ? "Creating account..." : "Sign Up"}
-          </button>
-
-          <div
-            className="text-sm text-center mt-4 
-                        text-samurai-text dark:text-ninja-text"
-          >
-            Existing user?{" "}
-            <span
-              className="text-center text-sm font-bold 
-                       text-samurai-primary dark:text-ninja-accent 
-                       hover:underline"
-              onClick={() => navigate("/")}
-            >
-              Login
-            </span>
-          </div>
-
-         
-
-
-         
-        </form>
-      </div>
-    </div>
+        <button type="submit" disabled={loading} className={`${primaryButton} w-full`}>
+          {loading ? "Creating account..." : "Create account"}
+        </button>
+      </form>
+      <p className={`text-sm ${text}`}>
+        Already have an account?{" "}
+        <Link to="/login" className={link}>
+          Sign in
+        </Link>
+      </p>
+    </AuthShell>
   );
 }
 

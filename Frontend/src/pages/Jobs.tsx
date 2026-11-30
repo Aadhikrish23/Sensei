@@ -4,11 +4,22 @@ import AIAnalysisViewer from "../components/AIAnalysisViewer";
 
 import { type JobDescription, type JDAnalysis } from "../types/jd.types";
 
-import Card from "../components/ui/Card";
+import ConfirmButton from "../components/ui/ConfirmButton";
+import {
+  button,
+  divider,
+  field,
+  muted,
+  pageTitle,
+  panel,
+  primaryButton,
+  sectionTitle,
+  text,
+} from "../components/ui/styles";
 import Modal from "../components/ui/Modal";
 import EmptyState from "../components/ui/EmptyState";
 
-import { Briefcase, Trash2, Brain } from "lucide-react";
+import { Briefcase } from "lucide-react";
 import toast from "react-hot-toast";
 import { errorMessage } from "../utils/errorMessage";
 
@@ -20,9 +31,6 @@ export default function Jobs() {
   const [title, setTitle] = useState("");
   const [roleCategory, setRoleCategory] = useState("");
   const [rawText, setRawText] = useState("");
-
-  // const [error, setError] = useState<string | null>(null);
-  // const [success, setSuccess] = useState<string | null>(null);
 
   /* ---------- FETCH ---------- */
 
@@ -47,7 +55,7 @@ export default function Jobs() {
 
   const handleCreateJD = async () => {
     if (!title || !rawText) {
-      toast.error("Title and JD text are required");
+      toast.error("Add a title and the job description text");
       return;
     }
 
@@ -117,186 +125,96 @@ export default function Jobs() {
   /* ---------- UI ---------- */
 
   return (
-    <div className="space-y-10">
-      {/* PAGE TITLE */}
-
-      <div>
-        <h1 className="text-3xl font-bold text-samurai-text dark:text-ninja-text">
-          Job Descriptions
-        </h1>
-
-        <p className="text-samurai-muted dark:text-ninja-muted">
-          Manage and analyze job descriptions for interview preparation
-        </p>
+    <div className="max-w-3xl space-y-8">
+      <div className="space-y-2">
+        <h1 className={pageTitle}>Job descriptions</h1>
+        <p className={muted}>Save the jobs you want to practise for.</p>
       </div>
 
-      {/* CREATE JD CARD */}
-
-      <Card>
-        <h2 className="text-lg font-semibold mb-4 text-samurai-text dark:text-ninja-text">
-          Create Job Description
-        </h2>
-
-        <div className="space-y-4">
+      <section className={`space-y-4 ${panel}`}>
+        <h2 className={sectionTitle}>Add a job</h2>
+        <label className={`block space-y-1 text-sm ${text}`}>
+          <span className="block">Title</span>
           <input
             type="text"
-            placeholder="JD Title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="
-            w-full
-            p-2
-            rounded-md
-            border
-            border-samurai-border
-            dark:border-ninja-border
-            bg-white
-            dark:bg-[#1e1e26]
-            text-samurai-text
-            dark:text-white
-            "
+            className={`${field} w-full`}
           />
-
+        </label>
+        <label className={`block space-y-1 text-sm ${text}`}>
+          <span className="block">Role category (optional)</span>
           <input
             type="text"
-            placeholder="Role Category (optional)"
             value={roleCategory}
             onChange={(e) => setRoleCategory(e.target.value)}
-            className="
-            w-full
-            p-2
-            rounded-md
-            border
-            border-samurai-border
-            dark:border-ninja-border
-            bg-white
-            dark:bg-[#1e1e26]
-            text-samurai-text
-            dark:text-white
-            "
+            className={`${field} w-full`}
           />
-
+        </label>
+        <label className={`block space-y-1 text-sm ${text}`}>
+          <span className="block">Job description</span>
           <textarea
-            placeholder="Paste Job Description text here..."
             value={rawText}
             onChange={(e) => setRawText(e.target.value)}
             rows={6}
-            className="
-            w-full
-            p-2
-            rounded-md
-            border
-            border-samurai-border
-            dark:border-ninja-border
-            bg-white
-            dark:bg-[#1e1e26]
-            text-samurai-text
-            dark:text-white
-            "
+            className={`${field} w-full`}
           />
+        </label>
+        <button type="button" onClick={handleCreateJD} className={primaryButton}>
+          Save job
+        </button>
+      </section>
 
-          <button
-            onClick={handleCreateJD}
-            className="
-            px-6
-            py-2
-            rounded-lg
-            bg-samurai-primary
-            hover:bg-samurai-primaryHover
-            text-white
-            transition
-            "
-          >
-            Create JD
-          </button>
-        </div>
-      </Card>
-
-      {/* JD LIST */}
-
-      <Card>
-        <h2 className="text-lg font-semibold mb-6 text-samurai-text dark:text-ninja-text">
-          Your Job Descriptions
-        </h2>
-
+      <section className="space-y-3">
+        <h2 className={sectionTitle}>Your jobs</h2>
         {jobs.length === 0 ? (
           <EmptyState
             icon={Briefcase}
-            title="No job descriptions yet"
-            description="Create your first job description to start interview preparation."
+            title="No jobs yet"
+            description="Add one above to practise for it."
           />
         ) : (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <ul className={`divide-y ${divider}`}>
             {jobs.map((job) => (
-              <div
+              <li
                 key={job.id}
-                className="
-                p-5
-                rounded-lg
-                border
-                border-samurai-border
-                dark:border-ninja-border
-                bg-white
-                dark:bg-[#1e1e26]
-                hover:border-samurai-primary
-                hover:shadow-lg
-                transition
-                "
+                className="flex flex-wrap items-center justify-between gap-3 py-3"
               >
-                 {!job.parsedData ? (
-                  <div className="text-xs px-3 py-2 rounded-md bg-yellow-500/10 text-yellow-400 border border-yellow-500/20">
-                    ⚠️ JD not analyzed yet. Click "Analyze" to continue.
-                  </div>
-                ) : (
-                  <div className="text-xs px-3 py-2 rounded-md bg-green-500/10 text-green-400 border border-green-500/20">
-                    ✅ JD analysis completed. Next: Start
-                    interview.
-                  </div>
-                )}
-                <div className="flex items-center gap-2 font-medium text-samurai-text dark:text-white mb-3">
-                  <Briefcase
-                    size={18}
-                    className="text-samurai-primary dark:text-ninja-accent"
-                  />
-
-                  {job.title}
+                <div className="min-w-0">
+                  <p className={`break-words font-medium ${text}`}>{job.title}</p>
+                  <p className={`text-sm ${muted}`}>
+                    {job.parsedData ? "Analyzed" : "Not analyzed yet"}
+                  </p>
                 </div>
-
-                <div className="flex gap-4 text-sm">
+                <div className="flex gap-2">
                   <button
+                    type="button"
                     onClick={() => handleAnalyze(job.id)}
-                    className="flex items-center gap-1 text-green-500 hover:text-green-400 transition"
+                    className={job.parsedData ? button : primaryButton}
                   >
-                    <Brain size={16} />
-                    Analyze
+                    {job.parsedData ? "View analysis" : "Analyze"}
                   </button>
-
-                  <button
-                    onClick={() => handleDelete(job.id)}
-                    className="flex items-center gap-1 text-red-500 hover:text-red-400 transition"
-                  >
-                    <Trash2 size={16} />
-                    Delete
-                  </button>
+                  <ConfirmButton
+                    label="Delete"
+                    confirmLabel="Press again to delete"
+                    onConfirm={() => handleDelete(job.id)}
+                  />
                 </div>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
-      </Card>
-
-      {/* MODAL ANALYSIS */}
+      </section>
 
       <Modal
+        label="Job analysis"
         open={activeAnalysis !== null}
         onClose={() => setActiveAnalysis(null)}
       >
         {activeAnalysis && analysis[activeAnalysis] && (
-          <AIAnalysisViewer data={analysis[activeAnalysis]} />
+          <AIAnalysisViewer title="Job analysis" data={analysis[activeAnalysis]} />
         )}
       </Modal>
-
-      {/* FEEDBACK */}
     </div>
   );
 }

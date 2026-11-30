@@ -8,6 +8,16 @@ import {
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import interviewApi from "../api/interview.api";
+import ConfirmButton from "../components/ui/ConfirmButton";
+import {
+  divider,
+  field,
+  link,
+  muted,
+  pageTitle,
+  primaryButton,
+  text,
+} from "../components/ui/styles";
 import ReadAloud from "../components/ReadAloud";
 import SpeakAnswer, { type Recorder } from "../components/SpeakAnswer";
 import LiveScores from "../components/LiveScores";
@@ -212,95 +222,51 @@ export default function Interview() {
 
   if (!question) {
     return loadFailed ? (
-      <div
-        role="alert"
-        className="space-y-3 text-samurai-text dark:text-ninja-text"
-      >
+      <div role="alert" className={`space-y-3 ${text}`}>
         <p>We couldn't load this interview.</p>
         <div className="flex gap-4">
-          <button onClick={loadSession} className="underline">
+          <button onClick={loadSession} className={link}>
             Try again
           </button>
-          <Link to="/mocks" className="underline">
+          <Link to="/mocks" className={link}>
             Back to interviews
           </Link>
         </div>
       </div>
     ) : (
-      <p role="status" className="text-samurai-text dark:text-ninja-text">
+      <p role="status" className={muted}>
         Loading interview...
       </p>
     );
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8">
-      {/* HEADER */}
-
-      <div className="flex flex-wrap gap-3 justify-between items-center">
-        <h1 className="text-3xl font-bold text-samurai-text dark:text-ninja-text">
-          Sensei AI Interview
-        </h1>
-
-        <span
-          className="
-        text-sm
-        px-3 py-1
-        rounded-md
-        bg-blue-600
-        text-white
-        "
-        >
-          Question {question.questionNumber}
-        </span>
+    <div className="mx-auto max-w-3xl space-y-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <h1 className={pageTitle}>Question {question.questionNumber}</h1>
+        {secondsLeft !== null && (
+          <p role="timer" className={`tabular-nums ${text}`}>
+            {secondsLeft
+              ? `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, "0")} left`
+              : "Time is up. Submit this answer to finish."}
+          </p>
+        )}
       </div>
 
-      {secondsLeft !== null && (
-        <p
-          role="timer"
-          className="tabular-nums text-samurai-text dark:text-ninja-text"
-        >
-          {secondsLeft
-            ? `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, "0")} left`
-            : "Time is up. Submit this answer to finish."}
-        </p>
-      )}
-
-      {/* QUESTION CARD */}
-
-      <div
-        className="
-      p-6
-      rounded-xl
-      border
-      border-samurai-border
-      dark:border-ninja-border
-      bg-white
-      dark:bg-[#1e1e26]
-      shadow
-      "
-      >
-        <h2 className="text-lg font-semibold mb-3 text-samurai-text dark:text-white">
-          Interview Question
-        </h2>
-
-        <p className="text-lg break-words text-samurai-text dark:text-gray-200 leading-relaxed">
+      <div className="space-y-4">
+        <p className={`break-words text-xl leading-relaxed ${text}`}>
           {question.questionText}
         </p>
-
-        <div className="mt-4">
-          <ReadAloud
-            value={question.questionText}
-            owner={QUESTION_VOICE}
-            withSettings
-          />
-        </div>
-
+        <ReadAloud
+          value={question.questionText}
+          owner={QUESTION_VOICE}
+          withSettings
+        />
         {voiceAvailable && (
-          <label className="mt-4 flex items-start gap-2 text-sm text-samurai-text dark:text-ninja-text">
+          <label className={`flex items-start gap-2 text-sm ${text}`}>
             <input
               type="checkbox"
-              className="mt-1"
+              className="mt-0.5"
               checked={handsFree}
               onChange={(e) => {
                 if (!e.target.checked) {
@@ -315,27 +281,10 @@ export default function Interview() {
         )}
       </div>
 
-      {/* ANSWER SECTION */}
-
-      <div
-        className="
-        p-6
-        rounded-xl
-        border
-        border-samurai-border
-        dark:border-ninja-border
-        bg-white
-        dark:bg-[#1e1e26]
-        space-y-4
-        "
-      >
-        <label
-          htmlFor="answer"
-          className="block font-semibold text-samurai-text dark:text-white"
-        >
-          Your Answer
+      <div className={`space-y-4 border-t pt-6 ${divider}`}>
+        <label htmlFor="answer" className={`block font-semibold ${text}`}>
+          Your answer
         </label>
-
         <textarea
           id="answer"
           value={answer}
@@ -343,22 +292,7 @@ export default function Interview() {
           rows={8}
           maxLength={MAX_ANSWER_LENGTH}
           readOnly={busy !== null}
-          className="
-          w-full
-          p-4
-          rounded-lg
-          border
-          border-samurai-border
-          dark:border-ninja-border
-          bg-white
-          dark:bg-[#111116]
-          text-samurai-text
-          dark:text-white
-          focus:outline-none
-          focus:ring-2
-          focus:ring-samurai-primary
-          "
-          placeholder="Explain your answer clearly..."
+          className={`${field} w-full`}
         />
 
         {/* A new question starts a new recording */}
@@ -370,9 +304,7 @@ export default function Interview() {
           disabled={busy !== null}
         />
 
-        {/* ACTION BUTTONS */}
-
-        <div className="flex flex-wrap gap-4">
+        <div className="flex flex-wrap items-center gap-3">
           {handsFree && recording && (
             <button
               type="button"
@@ -380,51 +312,24 @@ export default function Interview() {
                 setSendWhenHeard(true);
                 recorder.current?.stop();
               }}
-              className="px-6 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition"
+              className={primaryButton}
             >
               Done, submit my answer
             </button>
           )}
-
           <button
             onClick={handleSubmit}
             disabled={busy !== null || recording || !answer.trim()}
-            className="
-            px-6 py-2
-            rounded-lg
-            bg-blue-600
-            hover:bg-blue-700
-            text-white
-            transition
-            disabled:opacity-50
-            disabled:cursor-not-allowed
-            "
+            className={primaryButton}
           >
-            {busy === "submit" ? (
-              <span className="animate-pulse">
-                Sensei is analyzing your answer...
-              </span>
-            ) : (
-              "Submit Answer"
-            )}
+            {busy === "submit" ? "Scoring your answer..." : "Submit answer"}
           </button>
-
-          <button
-            onClick={handleFinishInterview}
+          <ConfirmButton
+            label={busy === "end" ? "Ending..." : "End interview"}
+            confirmLabel="Press again to end it"
             disabled={busy !== null}
-            className="
-            px-6 py-2
-            rounded-lg
-            bg-red-600
-            hover:bg-red-700
-            text-white
-            transition
-            disabled:opacity-50
-            disabled:cursor-not-allowed
-            "
-          >
-            {busy === "end" ? "Ending..." : "End Interview"}
-          </button>
+            onConfirm={handleFinishInterview}
+          />
         </div>
       </div>
 
