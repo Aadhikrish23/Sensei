@@ -8,41 +8,32 @@ import {
 } from "../lib/tts/voices";
 import { button, field, link, muted, text } from "./ui/styles";
 
-// Reads the given text in a voice made on this device.
+// Reads the given text aloud.
 export default function ReadAloud({
   value,
+  owner,
   withSettings = false,
 }: {
   value: string;
-  // Voice, speed and automatic reading, for the main interview screen.
+  // Given when the page can also start the reading itself.
+  owner?: string;
+  // Voice and speed, for the main interview screen.
   withSettings?: boolean;
 }) {
-  const owner = useId();
+  const own = useId();
+  const id = owner ?? own;
   const state = useSyncExternalStore(speaker.subscribe, speaker.get);
   const settings = useSyncExternalStore(
     voiceSettings.subscribe,
     voiceSettings.get,
   );
 
-  const mine = state.owner === owner;
+  const mine = state.owner === id;
   const failed = mine && state.phase === "failed";
   const active = mine && !failed;
 
   // A new question or leaving the page ends the reading.
-  useEffect(() => {
-    const { auto, downloaded } = voiceSettings.get();
-    // Never starts a download or plays on a page nobody has clicked.
-    if (
-      withSettings &&
-      auto &&
-      downloaded &&
-      canSpeak() &&
-      navigator.userActivation?.hasBeenActive
-    ) {
-      speaker.speak(owner, value);
-    }
-    return () => speaker.release(owner);
-  }, [owner, value, withSettings]);
+  useEffect(() => () => speaker.release(id), [id, value]);
 
   if (!canSpeak()) return null;
 
@@ -52,33 +43,19 @@ export default function ReadAloud({
         <button
           type="button"
           className={button}
-          onClick={() =>
-            active ? speaker.stop() : speaker.speak(owner, value)
-          }
+          onClick={() => (active ? speaker.stop() : speaker.speak(id, value))}
         >
           {active ? "Stop reading" : "Read aloud"}
         </button>
 
-        <span role="status" className={`text-sm tabular-nums ${muted}`}>
-          {mine && state.phase === "loading"
-            ? state.percent !== null && !settings.downloaded
-              ? `Downloading the voice, ${state.percent}%`
-              : "Loading the voice..."
-            : mine && state.phase === "preparing"
-              ? "Preparing the audio..."
-              : ""}
+        <span role="status" className={`text-sm ${muted}`}>
+          {mine && state.phase === "preparing" ? "Preparing the audio..." : ""}
         </span>
       </div>
 
       {failed && (
         <p role="alert" className={`text-sm ${text}`}>
-          The voice couldn't load. Check your connection and try again.
-        </p>
-      )}
-
-      {!settings.downloaded && !mine && (
-        <p className={`text-sm ${muted}`}>
-          The first use downloads the voice, about 90 MB.
+          The voice isn't available right now. Please try again.
         </p>
       )}
 
@@ -121,16 +98,6 @@ export default function ReadAloud({
                   </option>
                 ))}
               </select>
-            </label>
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={settings.auto}
-                onChange={(e) =>
-                  voiceSettings.set({ auto: e.target.checked })
-                }
-              />
-              Read new questions automatically
             </label>
           </div>
         </details>

@@ -14,18 +14,17 @@ export const SPEEDS = [0.85, 1, 1.15, 1.3];
 export type VoiceSettings = {
   voice: VoiceId;
   speed: number;
-  // Read each new interview question without being asked.
-  auto: boolean;
-  // The voice has loaded on this device before.
-  downloaded: boolean;
+  // Voice interview: read each question, then listen for the answer.
+  handsFree: boolean;
+  hideScores: boolean;
 };
 
 const KEY = "sensei-voice";
 const DEFAULTS: VoiceSettings = {
   voice: "af_heart",
   speed: 1,
-  auto: false,
-  downloaded: false,
+  handsFree: false,
+  hideScores: false,
 };
 
 // A convenience, so blocked or damaged storage falls back to the defaults.
@@ -37,8 +36,8 @@ const read = (): VoiceSettings => {
         ? saved.voice
         : DEFAULTS.voice,
       speed: SPEEDS.includes(saved.speed) ? saved.speed : DEFAULTS.speed,
-      auto: saved.auto === true,
-      downloaded: saved.downloaded === true,
+      handsFree: saved.handsFree === true,
+      hideScores: saved.hideScores === true,
     };
   } catch {
     return DEFAULTS;

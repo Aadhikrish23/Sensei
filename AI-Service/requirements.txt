@@ -3,3 +3,5 @@ pydantic~=2.12.5
 openai~=2.24.0
 python-dotenv~=1.2.1
 uvicorn[standard]
+# Reading questions aloud; skipped below Python 3.10
+kokoro-onnx==0.6.1; python_version >= "3.10"

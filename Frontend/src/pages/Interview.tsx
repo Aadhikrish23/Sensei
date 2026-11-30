@@ -1,15 +1,28 @@
-import { useCallback, useEffect, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import interviewApi from "../api/interview.api";
 import ReadAloud from "../components/ReadAloud";
-import SpeakAnswer from "../components/SpeakAnswer";
+import SpeakAnswer, { type Recorder } from "../components/SpeakAnswer";
+import LiveScores from "../components/LiveScores";
+import { canDictate } from "../hooks/useDictation";
+import { voiceSettings } from "../lib/tts/voices";
 import { addPhrase } from "../lib/addPhrase";
-import { speaker } from "../lib/tts/speaker";
-import type { InterviewQuestion } from "../types/interview.types";
+import { canSpeak, speaker } from "../lib/tts/speaker";
+import type {
+  AnswerRecord,
+  InterviewQuestion,
+} from "../types/interview.types";
 
 // Keeps a pasted answer inside the API's request size limit.
 const MAX_ANSWER_LENGTH = 20000;
+const QUESTION_VOICE = "interview-question";
 
 export default function Interview() {
   const { sessionId } = useParams();
@@ -25,6 +38,15 @@ export default function Interview() {
   const [busy, setBusy] = useState<"submit" | "end" | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [recording, setRecording] = useState(false);
+  const [records, setRecords] = useState<AnswerRecord[]>([]);
+  // Set by "Done", so the answer goes once the last words have arrived.
+  const [sendWhenHeard, setSendWhenHeard] = useState(false);
+  const recorder = useRef<Recorder>(null);
+  const { handsFree } = useSyncExternalStore(
+    voiceSettings.subscribe,
+    voiceSettings.get,
+  );
+  const voiceAvailable = canSpeak() && canDictate();
   const [endsAt, setEndsAt] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now);
 
@@ -32,7 +54,8 @@ export default function Interview() {
     if (!sessionId) return;
     interviewApi
       .getSessionById(sessionId)
-      .then(({ session }) => {
+      .then(({ session, evaluations }) => {
+        setRecords(evaluations ?? []);
         if (session.durationMinutes) {
           setEndsAt(
             new Date(session.createdAt).getTime() +
@@ -108,6 +131,16 @@ export default function Interview() {
         answerText: answer,
       });
 
+      setRecords((current) => [
+        ...current.filter((r) => r.questionNumber !== question.questionNumber),
+        {
+          ...response.evaluation,
+          ...response.feedback,
+          questionNumber: question.questionNumber,
+          skillTags: question.skillTags ?? [],
+        },
+      ]);
+
       if (response.interviewComplete) {
         toast.success("Interview complete");
         navigate("/mocks/reports", { replace: true });
@@ -127,6 +160,34 @@ export default function Interview() {
       setBusy(null);
     }
   };
+
+  // Voice interview: read the question, then listen for the answer.
+  const questionNumber = question?.questionNumber;
+  const questionText = question?.questionText;
+  useEffect(() => {
+    if (!handsFree || !voiceAvailable || !questionText) return;
+    // Sound needs a click first, which a reloaded page has not had.
+    if (!navigator.userActivation?.hasBeenActive) return;
+
+    let current = true;
+    speaker.speak(QUESTION_VOICE, questionText).then((outcome) => {
+      // A reading that was cut short means the user is doing something else.
+      if (current && outcome !== "stopped") recorder.current?.start();
+    });
+
+    return () => {
+      current = false;
+      speaker.release(QUESTION_VOICE);
+    };
+  }, [handsFree, voiceAvailable, questionNumber, questionText]);
+
+  useEffect(() => {
+    if (!sendWhenHeard || recording) return;
+    setSendWhenHeard(false);
+    handleSubmit();
+    // handleSubmit does nothing when no words were heard.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sendWhenHeard, recording]);
 
   const handleFinishInterview = async () => {
     if (!sessionId) return;
@@ -228,8 +289,30 @@ export default function Interview() {
         </p>
 
         <div className="mt-4">
-          <ReadAloud value={question.questionText} withSettings />
+          <ReadAloud
+            value={question.questionText}
+            owner={QUESTION_VOICE}
+            withSettings
+          />
         </div>
+
+        {voiceAvailable && (
+          <label className="mt-4 flex items-start gap-2 text-sm text-samurai-text dark:text-ninja-text">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={handsFree}
+              onChange={(e) => {
+                if (!e.target.checked) {
+                  speaker.stop();
+                  recorder.current?.stop();
+                }
+                voiceSettings.set({ handsFree: e.target.checked });
+              }}
+            />
+            Voice interview: read each question, then listen for my answer
+          </label>
+        )}
       </div>
 
       {/* ANSWER SECTION */}
@@ -281,6 +364,7 @@ export default function Interview() {
         {/* A new question starts a new recording */}
         <SpeakAnswer
           key={question.questionNumber}
+          ref={recorder}
           onPhrase={hearAnswer}
           onRecording={setRecording}
           disabled={busy !== null}
@@ -289,6 +373,19 @@ export default function Interview() {
         {/* ACTION BUTTONS */}
 
         <div className="flex flex-wrap gap-4">
+          {handsFree && recording && (
+            <button
+              type="button"
+              onClick={() => {
+                setSendWhenHeard(true);
+                recorder.current?.stop();
+              }}
+              className="px-6 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition"
+            >
+              Done, submit my answer
+            </button>
+          )}
+
           <button
             onClick={handleSubmit}
             disabled={busy !== null || recording || !answer.trim()}
@@ -330,6 +427,8 @@ export default function Interview() {
           </button>
         </div>
       </div>
+
+      <LiveScores records={records} />
     </div>
   );
 }

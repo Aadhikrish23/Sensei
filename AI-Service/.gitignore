@@ -36,3 +36,6 @@ Thumbs.db
 # coverage
 .coverage
 htmlcov/
+# Local voice environment and downloaded models
+venv*/
+models/

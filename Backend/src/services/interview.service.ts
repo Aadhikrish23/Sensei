@@ -545,7 +545,14 @@ throw new AppError(
     404,
     "SESSION_NOT_FOUND"
   );  }
-  return { session, question: latestQuestion };
+  // The scores so far, so the interview screen can show them after a reload.
+  const evaluations = await EvaluationLogModel.find({ sessionId })
+    .sort({ questionNumber: 1 })
+    .select(
+      "-_id questionNumber technical depth communication relevance strengths weaknesses improvements skillTags",
+    )
+    .lean();
+  return { session, question: latestQuestion, evaluations };
 }
 export default {
   createInterviewSession,

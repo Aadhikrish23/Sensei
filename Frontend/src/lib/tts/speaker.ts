@@ -1,17 +1,19 @@
 // One voice for the whole app: starting something new stops what was playing.
-import type { SpeakReply, SpeakRequest } from "./kokoro.worker";
+// The audio is made by the AI service and fetched a sentence at a time.
+import apiClient from "../../api/axios";
 import { speechPieces } from "./text";
 import { voiceSettings } from "./voices";
 
 export type SpeakerState = {
   // Which control asked, so only that one shows as busy.
   owner: string | null;
-  phase: "idle" | "loading" | "preparing" | "speaking" | "failed";
-  // Download progress, while loading.
-  percent: number | null;
+  phase: "idle" | "preparing" | "speaking" | "failed";
 };
 
-const IDLE: SpeakerState = { owner: null, phase: "idle", percent: null };
+export type Outcome = "finished" | "stopped" | "failed";
+
+const IDLE: SpeakerState = { owner: null, phase: "idle" };
+const KEPT = 40;
 
 let state = IDLE;
 const listeners = new Set<() => void>();
@@ -21,113 +23,105 @@ const update = (change: Partial<SpeakerState>) => {
   listeners.forEach((listener) => listener());
 };
 
-let worker: Worker | null = null;
 let context: AudioContext | null = null;
-let current = 0;
 let playing: AudioBufferSourceNode[] = [];
-// When the audio already queued will end, on the audio clock.
-let queuedUntil = 0;
-let allSent = false;
+let request = new AbortController();
+// Settles the promise of whatever is being read now.
+let settle: ((outcome: Outcome) => void) | null = null;
+// So that hearing a question again costs nothing.
+const heard = new Map<string, ArrayBuffer>();
 
-const finishIfDone = () => {
-  if (allSent && !playing.length) update(IDLE);
+const fetchAudio = async (text: string, signal: AbortSignal) => {
+  const { voice, speed } = voiceSettings.get();
+  const key = `${voice}|${speed}|${text}`;
+  const kept = heard.get(key);
+  if (kept) return kept;
+
+  const { data } = await apiClient.post<ArrayBuffer>(
+    "/speech",
+    { text, voice, speed },
+    { responseType: "arraybuffer", silent: true, signal },
+  );
+  if (heard.size >= KEPT) heard.delete(heard.keys().next().value!);
+  heard.set(key, data);
+  return data;
 };
 
-const play = (samples: Float32Array, rate: number) => {
-  if (!context) return;
-
-  const buffer = context.createBuffer(1, samples.length, rate);
-  buffer.getChannelData(0).set(samples);
-
-  const source = context.createBufferSource();
-  source.buffer = buffer;
-  source.connect(context.destination);
-  source.onended = () => {
-    playing = playing.filter((other) => other !== source);
-    finishIfDone();
-  };
-
-  queuedUntil = Math.max(queuedUntil, context.currentTime);
-  source.start(queuedUntil);
-  queuedUntil += buffer.duration;
-  playing.push(source);
-  update({ phase: "speaking" });
+const end = (outcome: Outcome) => {
+  const done = settle;
+  settle = null;
+  done?.(outcome);
 };
 
 const silence = () => {
+  request.abort();
   playing.forEach((source) => {
     source.onended = null;
     source.stop();
   });
   playing = [];
-  queuedUntil = 0;
-};
-
-const fail = () => {
-  silence();
-  update({ phase: "failed", percent: null });
-};
-
-const receive = ({ data }: MessageEvent<SpeakReply>) => {
-  // Replies to something already stopped are ignored.
-  if (data.id !== current) return;
-
-  if (data.type === "progress") {
-    update({ percent: data.percent });
-  } else if (data.type === "ready") {
-    voiceSettings.set({ downloaded: true });
-    update({ phase: "preparing", percent: null });
-  } else if (data.type === "audio") {
-    play(data.samples, data.rate);
-  } else if (data.type === "done") {
-    allSent = true;
-    finishIfDone();
-  } else {
-    fail();
-  }
-};
-
-const start = () => {
-  const created = new Worker(new URL("./kokoro.worker.ts", import.meta.url), {
-    type: "module",
-  });
-  created.onmessage = receive;
-  // The worker itself could not run, so begin afresh next time.
-  created.onerror = () => {
-    created.terminate();
-    worker = null;
-    fail();
-  };
-  return created;
 };
 
 const stop = () => {
-  current++;
   silence();
-  worker?.postMessage({ type: "stop" } satisfies SpeakRequest);
   update(IDLE);
+  end("stopped");
 };
 
-const speak = (owner: string, text: string) => {
+const read = async (pieces: string[], signal: AbortSignal) => {
+  const audio = context!;
+  // When the audio already queued will end, on the audio clock.
+  let queuedUntil = 0;
+  let last: Promise<void> = Promise.resolve();
+
+  for (const piece of pieces) {
+    const data = await fetchAudio(piece, signal);
+    // Decoding takes over the buffer, so it gets a copy.
+    const buffer = await audio.decodeAudioData(data.slice(0));
+    if (signal.aborted) return;
+
+    const source = audio.createBufferSource();
+    source.buffer = buffer;
+    source.connect(audio.destination);
+    queuedUntil = Math.max(queuedUntil, audio.currentTime);
+    source.start(queuedUntil);
+    queuedUntil += buffer.duration;
+    playing.push(source);
+    last = new Promise((resolve) => {
+      source.onended = () => resolve();
+    });
+    update({ phase: "speaking" });
+  }
+
+  await last;
+  if (signal.aborted) return;
+  playing = [];
+  update(IDLE);
+  end("finished");
+};
+
+const speak = (owner: string, text: string): Promise<Outcome> => {
   stop();
   const pieces = speechPieces(text);
-  if (!pieces.length) return;
+  if (!pieces.length) return Promise.resolve("finished");
 
   // Browsers only allow sound after a click, so this is made on demand.
   context ??= new AudioContext();
   context.resume().catch(console.error);
-  worker ??= start();
-  allSent = false;
+  request = new AbortController();
+  const { signal } = request;
+  update({ owner, phase: "preparing" });
 
-  update({ owner, phase: "loading", percent: null });
-  const { voice, speed } = voiceSettings.get();
-  worker.postMessage({
-    type: "speak",
-    id: ++current,
-    pieces,
-    voice,
-    speed,
-  } satisfies SpeakRequest);
+  return new Promise((resolve) => {
+    settle = resolve;
+    read(pieces, signal).catch((error) => {
+      if (signal.aborted) return;
+      console.error(error);
+      silence();
+      update({ phase: "failed" });
+      end("failed");
+    });
+  });
 };
 
 export const speaker = {
@@ -147,7 +141,4 @@ export const speaker = {
 };
 
 export const canSpeak = () =>
-  typeof Worker !== "undefined" &&
-  typeof AudioContext !== "undefined" &&
-  typeof WebAssembly !== "undefined" &&
-  "Segmenter" in Intl;
+  typeof AudioContext !== "undefined" && "Segmenter" in Intl;

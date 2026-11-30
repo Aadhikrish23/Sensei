@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useImperativeHandle, useState, type Ref } from "react";
 import { canDictate, useDictation } from "../hooks/useDictation";
 import { speaker } from "../lib/tts/speaker";
 import { button, field, muted, text } from "./ui/styles";
@@ -24,19 +24,35 @@ const savedAccent = () => {
   );
 };
 
+export type Recorder = { start: () => void; stop: () => void };
+
 // Adds spoken words to an answer box. Only text is kept.
 export default function SpeakAnswer({
   onPhrase,
   onRecording,
   disabled = false,
+  ref,
 }: {
   onPhrase: (phrase: string) => void;
   // So the answer isn't submitted halfway through a sentence.
   onRecording: (recording: boolean) => void;
   disabled?: boolean;
+  // For a page that starts the recording itself.
+  ref?: Ref<Recorder>;
 }) {
   const { recording, hearing, problem, start, stop } = useDictation(onPhrase);
   const [accent, setAccent] = useState(savedAccent);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      start: () => {
+        if (!disabled) start(accent);
+      },
+      stop,
+    }),
+    [accent, disabled, start, stop],
+  );
 
   useEffect(() => {
     onRecording(recording);

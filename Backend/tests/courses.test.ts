@@ -234,6 +234,20 @@ describe("backlog", () => {
       .send({ sessionId: session.id, questionNumber: 1, answerText: "no idea" })
       .expect(200);
 
+    // The scores come back with the session, for the interview screen.
+    const shown = await request(app)
+      .get(`/api/interview/${session.id}`)
+      .set(user.auth)
+      .expect(200);
+    expect(shown.body.data.evaluations).toEqual([
+      expect.objectContaining({ questionNumber: 1, technical: 2, skillTags: ["SQL"] }),
+    ]);
+    const stranger = await request(app)
+      .get(`/api/interview/${session.id}`)
+      .set((await makeUser()).auth)
+      .expect(404);
+    expect(stranger.body.data).toBeUndefined();
+
     const list = async () =>
       (await request(app).get("/api/backlog?status=OPEN").set(user.auth).expect(200)).body.data;
     const { entries, topics } = await list();
