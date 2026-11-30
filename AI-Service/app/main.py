@@ -1,4 +1,6 @@
 from fastapi import FastAPI,Request
+from fastapi.responses import JSONResponse
+from app.access import allowed
 from app.routes import jd_routes
 from app.routes import resume_routes
 from app.routes import  matching_routes
@@ -16,6 +18,10 @@ async def add_request_id(request: Request, call_next):
     request_id = request.headers.get("x-request-id", "unknown")
 
     request.state.request_id = request_id
+
+    client = request.client.host if request.client else None
+    if not allowed(request.url.path, client, request.headers):
+        return JSONResponse({"detail": "Not allowed"}, status_code=401)
 
     response = await call_next(request)
     return response

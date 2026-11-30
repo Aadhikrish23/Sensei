@@ -1,0 +1,5 @@
+# Reading questions aloud with Kokoro. Optional: needs Python 3.10 or newer,
+# about 330 MB of memory and a real processor. Without it the browser's own
+# voice is used.
+-r requirements.txt
+kokoro-onnx==0.6.1

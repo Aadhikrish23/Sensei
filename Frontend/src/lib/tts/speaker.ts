@@ -1,5 +1,6 @@
 // One voice for the whole app: starting something new stops what was playing.
-// The audio is made by the AI service and fetched a sentence at a time.
+// The audio is made by the AI service and fetched a sentence at a time. When
+// that isn't possible, the browser's own voice reads instead.
 import apiClient from "../../api/axios";
 import { speechPieces } from "./text";
 import { voiceSettings } from "./voices";
@@ -8,12 +9,21 @@ export type SpeakerState = {
   // Which control asked, so only that one shows as busy.
   owner: string | null;
   phase: "idle" | "preparing" | "speaking" | "failed";
+  // Reading with the browser's voice because the better one isn't there.
+  browserVoice: boolean;
 };
 
 export type Outcome = "finished" | "stopped" | "failed";
 
-const IDLE: SpeakerState = { owner: null, phase: "idle" };
+const IDLE: SpeakerState = {
+  owner: null,
+  phase: "idle",
+  browserVoice: false,
+};
 const KEPT = 40;
+// A server that is asleep or has no voice shouldn't hold up every sentence.
+const SERVER_WAIT_MS = 20000;
+const SERVER_RETRY_MS = 5 * 60 * 1000;
 
 let state = IDLE;
 const listeners = new Set<() => void>();
@@ -30,18 +40,35 @@ let request = new AbortController();
 let settle: ((outcome: Outcome) => void) | null = null;
 // So that hearing a question again costs nothing.
 const heard = new Map<string, ArrayBuffer>();
+let serverBackAt = 0;
+// Held here, or the browser may drop it before it ends.
+let utterance: SpeechSynthesisUtterance | null = null;
 
 const fetchAudio = async (text: string, signal: AbortSignal) => {
   const { voice, speed } = voiceSettings.get();
   const key = `${voice}|${speed}|${text}`;
   const kept = heard.get(key);
   if (kept) return kept;
+  if (Date.now() < serverBackAt) return null;
 
-  const { data } = await apiClient.post<ArrayBuffer>(
-    "/speech",
-    { text, voice, speed },
-    { responseType: "arraybuffer", silent: true, signal },
-  );
+  let data: ArrayBuffer;
+  try {
+    ({ data } = await apiClient.post<ArrayBuffer>(
+      "/speech",
+      { text, voice, speed },
+      {
+        responseType: "arraybuffer",
+        silent: true,
+        signal,
+        timeout: SERVER_WAIT_MS,
+      },
+    ));
+  } catch (error) {
+    if (signal.aborted) throw error;
+    console.warn("Using the browser's voice:", error);
+    serverBackAt = Date.now() + SERVER_RETRY_MS;
+    return null;
+  }
   if (heard.size >= KEPT) heard.delete(heard.keys().next().value!);
   heard.set(key, data);
   return data;
@@ -53,8 +80,28 @@ const end = (outcome: Outcome) => {
   done?.(outcome);
 };
 
+// Reads one piece with the browser's own voice.
+const browserSays = (text: string, signal: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    if (!("speechSynthesis" in window)) {
+      reject(new Error("This browser has no voice"));
+      return;
+    }
+    const { voice, speed } = voiceSettings.get();
+    utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = voice.startsWith("b") ? "en-GB" : "en-US";
+    utterance.rate = speed;
+    utterance.onend = () => resolve();
+    utterance.onerror = (event) =>
+      signal.aborted ? resolve() : reject(new Error(event.error));
+    signal.addEventListener("abort", () => resolve(), { once: true });
+    update({ phase: "speaking", browserVoice: true });
+    window.speechSynthesis.speak(utterance);
+  });
+
 const silence = () => {
   request.abort();
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
   playing.forEach((source) => {
     source.onended = null;
     source.stop();
@@ -74,8 +121,17 @@ const read = async (pieces: string[], signal: AbortSignal) => {
   let queuedUntil = 0;
   let last: Promise<void> = Promise.resolve();
 
-  for (const piece of pieces) {
+  for (const [index, piece] of pieces.entries()) {
     const data = await fetchAudio(piece, signal);
+    if (!data) {
+      // The rest is read by the browser, after what is already playing.
+      await last;
+      for (const rest of pieces.slice(index)) {
+        if (signal.aborted) return;
+        await browserSays(rest, signal);
+      }
+      break;
+    }
     // Decoding takes over the buffer, so it gets a copy.
     const buffer = await audio.decodeAudioData(data.slice(0));
     if (signal.aborted) return;
@@ -110,7 +166,7 @@ const speak = (owner: string, text: string): Promise<Outcome> => {
   context.resume().catch(console.error);
   request = new AbortController();
   const { signal } = request;
-  update({ owner, phase: "preparing" });
+  update({ owner, phase: "preparing", browserVoice: false });
 
   return new Promise((resolve) => {
     settle = resolve;

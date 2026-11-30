@@ -49,13 +49,17 @@ export default function ReadAloud({
         </button>
 
         <span role="status" className={`text-sm ${muted}`}>
-          {mine && state.phase === "preparing" ? "Preparing the audio..." : ""}
+          {mine && state.phase === "preparing"
+            ? "Preparing the audio..."
+            : mine && state.browserVoice
+              ? "Using your browser's voice."
+              : ""}
         </span>
       </div>
 
       {failed && (
         <p role="alert" className={`text-sm ${text}`}>
-          The voice isn't available right now. Please try again.
+          Reading aloud isn't available right now. Please try again.
         </p>
       )}
 

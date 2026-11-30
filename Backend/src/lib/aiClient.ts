@@ -13,6 +13,10 @@ aiClient.interceptors.request.use((config) => {
   const requestId = config.headers?.["x-request-id"] as string;
   const type = (config.headers?.["x-ai-type"] as string) || "other";
 
+  // Required once the AI service is on another machine.
+  const secret = process.env.AI_SERVICE_SECRET;
+  if (secret) config.headers.set("x-service-secret", secret);
+
   // attach metadata
   (config as any).metadata = {
     startTime: Date.now(),

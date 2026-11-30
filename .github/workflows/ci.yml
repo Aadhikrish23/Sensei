@@ -77,3 +77,4 @@ jobs:
       - run: python -c "import app.main"
         env:
           OPENAI_API_KEY: ci-placeholder
+      - run: python check_access.py
