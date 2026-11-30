@@ -121,6 +121,40 @@ describe("coding problems", () => {
     expect(solution.body.data.solution.python).toContain("def two_sum");
   });
 
+  it("reports the complexity of the code with the reference to compare", async () => {
+    const { auth } = await makeUser();
+    const ask = (body: object, id = "two-sum") =>
+      request(app).post(`/api/problems/${id}/complexity`).set(auth).send(body);
+    const body = { language: "python", code: "def two_sum(a, b): pass" };
+    const answer = { analyzable: true, variables: "n = len(a)", steps: ["one loop", 3], time: "O(n^2)", space: "O(1)" };
+
+    aiPost.mockResolvedValueOnce({ data: answer });
+    const res = await ask(body).expect(200);
+    expect(res.body.data).toEqual({
+      ...answer,
+      steps: ["one loop"],
+      reference: { time: "O(n)", space: "O(n)" },
+    });
+    // The statement could name the expected bound, so it is not sent.
+    expect(aiPost.mock.calls[0]![1]).toEqual({ ...body, entry: "two_sum" });
+
+    aiPost.mockResolvedValueOnce({ data: { analyzable: false, reason: "The function is empty." } });
+    expect((await ask(body).expect(200)).body.data).toEqual({
+      analyzable: false,
+      reason: "The function is empty.",
+    });
+
+    aiPost.mockResolvedValueOnce({ data: { analyzable: true, time: "fast", space: "O(1)" } });
+    await ask(body).expect(502);
+    aiPost.mockRejectedValueOnce(new Error("down"));
+    await ask(body).expect(502);
+
+    await ask({ language: "ruby", code: "x" }).expect(400);
+    await ask({ language: "python", code: "" }).expect(400);
+    await ask(body, "nope").expect(404);
+    await request(app).post("/api/problems/two-sum/complexity").send(body).expect(401);
+  });
+
   it("asks and scores follow-ups for the owner of an interview attempt only", async () => {
     const owner = await makeUser();
     const practice = (await submit(owner.auth, RIGHT)).body.data.attemptId;

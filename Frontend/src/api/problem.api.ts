@@ -52,6 +52,17 @@ export interface FollowUp {
   feedback?: string[];
 }
 
+export type Complexity =
+  | { analyzable: false; reason: string }
+  | {
+      analyzable: true;
+      time: string;
+      space: string;
+      variables: string;
+      steps: string[];
+      reference: { time: string; space: string };
+    };
+
 const unwrap = <T>(response: { data: { data: T } }) => response.data.data;
 
 export const isDue = (problem: { revisitAt: string | null }) =>
@@ -95,6 +106,13 @@ export default {
           error,
           ms,
         })),
+      })
+      .then(unwrap),
+  complexity: (id: string, language: Language, code: string) =>
+    apiClient
+      .post<{ data: Complexity }>(`/problems/${id}/complexity`, {
+        language,
+        code,
       })
       .then(unwrap),
   followUps: (attemptId: string) =>

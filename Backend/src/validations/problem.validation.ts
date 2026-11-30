@@ -4,10 +4,15 @@ const mode = z.enum(["PRACTICE", "INTERVIEW"]);
 
 export const hintSchema = z.object({ mode });
 
+const language = z.enum(["javascript", "python"]);
+const code = z.string().min(1).max(20000);
+
+export const complexitySchema = z.object({ language, code });
+
 export const submitSchema = z.object({
   mode,
-  language: z.enum(["javascript", "python"]),
-  code: z.string().min(1).max(20000),
+  language,
+  code,
   timeTakenSeconds: z.number().int().min(0).max(86400),
   outputs: z
     .array(

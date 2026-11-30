@@ -341,7 +341,49 @@ const answerFollowUp = async (
   return { followUps: current };
 };
 
+const isBound = (value: unknown): value is string =>
+  typeof value === "string" && /^O\(.{1,80}\)$/.test(value.trim());
+
+const words = (value: unknown) =>
+  typeof value === "string" ? value.slice(0, 600) : "";
+
+// Reads the code rather than running it. Nothing is stored.
+const complexity = async (
+  id: string,
+  language: "javascript" | "python",
+  code: string,
+  requestId: string,
+) => {
+  const problem = get(id);
+  const response = await aiClient
+    .post(
+      "/analyze-complexity",
+      { language, entry: problem.entry[language], code },
+      { headers: { "x-request-id": requestId, "x-ai-type": "evaluation" } },
+    )
+    .catch(() => {
+      throw aiFailed();
+    });
+
+  const data = response.data ?? {};
+  if (data.analyzable === false) {
+    return { analyzable: false as const, reason: words(data.reason) };
+  }
+  if (!isBound(data.time) || !isBound(data.space)) throw aiFailed();
+
+  const steps: unknown[] = Array.isArray(data.steps) ? data.steps : [];
+  return {
+    analyzable: true as const,
+    time: data.time.trim(),
+    space: data.space.trim(),
+    variables: words(data.variables),
+    steps: steps.slice(0, 12).map(words).filter(Boolean),
+    reference: problem.complexity,
+  };
+};
+
 export default {
+  complexity,
   list,
   detail,
   nextHint,

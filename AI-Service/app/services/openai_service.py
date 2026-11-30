@@ -22,6 +22,8 @@ def call_openai(
     request: Request,
     max_tokens: int = 1200,
     system: str = "You are an expert HR analyst. Always return valid JSON. Return ONLY JSON.",
+    model: str = "gpt-4.1-mini",
+    temperature: float = 0.2,
 ):
     request_id = getattr(request.state, "request_id", "unknown")
 
@@ -31,13 +33,13 @@ def call_openai(
         log_ai_request(request_id, prompt)
 
         response = client.chat.completions.create(
-            model="gpt-4.1-mini",
+            model=model,
             messages=[
                 {"role": "system", "content": system},
                 {"role": "user", "content": prompt}
             ],
             response_format={"type": "json_object"},
-            temperature=0.2,
+            temperature=temperature,
             max_tokens=max_tokens
         )
 

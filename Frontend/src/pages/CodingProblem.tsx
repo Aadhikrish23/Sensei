@@ -13,6 +13,7 @@ import {
 } from "../lib/sandbox/runCode";
 import CodeEditor from "../components/code/CodeEditor";
 import FollowUps from "../components/code/FollowUps";
+import ComplexityPanel from "../components/code/ComplexityPanel";
 import ConfirmButton from "../components/ui/ConfirmButton";
 import {
   button,
@@ -83,6 +84,15 @@ function Workspace({
   const [taken, setTaken] = useState({ seconds: 0, hints: 0 });
   const [solution, setSolution] = useState<Record<Language, string> | null>(
     null,
+  );
+
+  // One of the follow-up questions asks for the complexity, so in an interview
+  // the analysis waits until they are answered.
+  const [answeredAttempt, setAnsweredAttempt] = useState<string | null>(null);
+  const attemptId = submission?.attemptId ?? null;
+  const markAnswered = useCallback(
+    () => setAnsweredAttempt(attemptId),
+    [attemptId],
   );
 
   const interview = mode === "INTERVIEW";
@@ -436,10 +446,20 @@ function Workspace({
           )}
         </div>
 
+        {!waiting &&
+          (!interview || (finished && answeredAttempt === attemptId)) && (
+            <ComplexityPanel
+              problemId={problem.id}
+              language={language}
+              code={code}
+            />
+          )}
+
         {finished && (
           <FollowUps
             key={submission.attemptId}
             attemptId={submission.attemptId}
+            onAllAnswered={markAnswered}
           />
         )}
       </div>
