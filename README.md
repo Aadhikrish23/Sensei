@@ -105,10 +105,9 @@ This creates a **progressive and personalized interview experience**, similar to
 - Cloudflare R2 (Resume storage)
 
 ### Deployment
-- Frontend: **Vercel**  
-- Backend API: **Railway**  
-- AI Service: **FastAPI (Railway)**  
-- Database: **PostgreSQL (Railway)** / **MongoDB (MongoDB Atlas)**  
+- Frontend: **Vercel**
+- Backend API and AI service: **Render** (see [docs/DEPLOY.md](docs/DEPLOY.md))
+- Database: **PostgreSQL** and **MongoDB Atlas**
 
 ---
 
@@ -230,4 +229,4 @@ https://github.com/Aadhikrish23
 
 ## 📜 License
 
-This project is licensed under the **MIT License**.
+Sensei is licensed under the **GNU General Public License v3.0**. See [LICENSE](LICENSE).

@@ -1,0 +1,80 @@
+# yaml-language-server: $schema=https://render.com/schema/render.yaml.json
+# The backend and AI service on Render's free plan. See docs/DEPLOY.md.
+# Free services sleep after 15 idle minutes and take about a minute to wake.
+
+envVarGroups:
+  - name: sensei-shared
+    envVars:
+      # The backend sends this; the AI service refuses callers without it.
+      - key: AI_SERVICE_SECRET
+        generateValue: true
+
+services:
+  - type: web
+    name: sensei-backend
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: Backend
+    autoDeployTrigger: checksPass
+    # Development packages are needed to build, even with NODE_ENV=production.
+    buildCommand: npm ci --include=dev && npx prisma generate && npm run build
+    # Applies database migrations, then starts.
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - fromGroup: sensei-shared
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: ACCESS_TOKEN_EXPIRY
+        value: 15m
+      - key: REFRESH_TOKEN_EXPIRY
+        value: 7d
+      - key: ACCESS_TOKEN_SECRET
+        generateValue: true
+      - key: REFRESH_TOKEN_SECRET
+        generateValue: true
+      # Filled in on Render. Never commit these.
+      - key: DATABASE_URL
+        sync: false
+      - key: LOCAL_URL_Mongo
+        sync: false
+      - key: AI_SERVICES_URL
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: CORS_ALLOWED_ORIGIN
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: R2_ENDPOINT
+        sync: false
+      - key: R2_BUCKET
+        sync: false
+      - key: R2_ACCESS_KEY
+        sync: false
+      - key: R2_SECRET_KEY
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+
+  - type: web
+    name: sensei-ai
+    runtime: python
+    plan: free
+    region: singapore
+    rootDir: AI-Service
+    autoDeployTrigger: checksPass
+    # No requirements-voice.txt: the free plan is too small to speak, so the
+    # website uses the browser's voice.
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - fromGroup: sensei-shared
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: OPENAI_API_KEY
+        sync: false
