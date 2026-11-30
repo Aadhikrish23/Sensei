@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { desktop } from "../lib/desktop";
 
 // The browser's speech recognition, which TypeScript has no types for.
 type Recognition = {
@@ -19,6 +20,9 @@ type RecognitionResults = {
 };
 
 const engine = (): (new () => Recognition) | undefined => {
+  // The desktop app has the object, but no service behind it.
+  if (desktop) return undefined;
+
   const scope = window as unknown as Record<string, new () => Recognition>;
   return scope.SpeechRecognition ?? scope.webkitSpeechRecognition;
 };

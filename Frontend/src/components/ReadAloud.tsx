@@ -50,7 +50,9 @@ export default function ReadAloud({
 
         <span role="status" className={`text-sm ${muted}`}>
           {mine && state.phase === "preparing"
-            ? "Preparing the audio..."
+            ? state.download === null
+              ? "Preparing the audio..."
+              : `Downloading the voice, ${state.download}%. This happens once.`
             : mine && state.browserVoice
               ? "Using your browser's voice."
               : ""}
