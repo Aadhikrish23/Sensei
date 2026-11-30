@@ -8,7 +8,9 @@ import re
 import sys
 from types import SimpleNamespace
 
-from app.routes.code_routes import COMPLEXITY_MODEL, ComplexityRequest, analyze_complexity
+from app.routes import code_routes
+from app.routes.code_routes import ComplexityRequest, analyze_complexity
+from app.services import openai_service
 
 PY, JS = "python", "javascript"
 
@@ -137,6 +139,12 @@ def f(nums):
     for n in nums[1:]:
         best = max(best, n)
     return best""", ["n"], ["n"]),
+    ("set built from the input", PY, """def f(nums):
+    return len(set(nums)) != len(nums)""", ["n"], ["n"]),
+    ("map built from the input", JS, """function f(nums) {
+  const m = new Map(nums.map((v, i) => [v, i]));
+  return m.size;
+}""", ["n"], ["n"]),
     ("unfinished", PY, """def f(nums):
     pass""", None, None),
 ]
@@ -170,4 +178,6 @@ if __name__ == "__main__":
         ok, line = check(*case)
         wrong += not ok
         print(("ok     " if ok else "WRONG  ") + line, flush=True)
-    print(f"{COMPLEXITY_MODEL}: {len(cases) - wrong}/{len(cases)} as expected")
+    model = code_routes.COMPLEXITY_MODEL or openai_service.MODEL
+    effort = code_routes.COMPLEXITY_EFFORT or openai_service.REASONING_EFFORT
+    print(f"{model} (effort {effort}): {len(cases) - wrong}/{len(cases)} as expected")

@@ -47,4 +47,6 @@ Return ONLY JSON:
         prompt,
         request,
         system="You are a strict senior frontend interviewer. Return ONLY JSON.",
+        # Without thinking first, it passes behaviour that is written but never wired up.
+        effort="low",
     )
