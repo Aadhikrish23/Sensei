@@ -60,7 +60,7 @@ jobs:
       - run: npm run build
       - run: npm run lint
       # Syntax only: installing Electron would need a screen to be worth it.
-      - run: node --check src/main.js && node --check src/voice.js && node --check src/preload.cjs && node --check src/smoke.js
+      - run: npm run check
         working-directory: Desktop
 
   ai-service:

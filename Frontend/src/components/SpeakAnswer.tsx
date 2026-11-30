@@ -77,9 +77,7 @@ export default function SpeakAnswer({
   if (!canDictate()) {
     return (
       <p className={`text-sm ${muted}`}>
-        {desktop
-          ? "Spoken answers aren't in the desktop app yet."
-          : "This browser can't take spoken answers. Chrome and Edge can."}
+        This browser can't take spoken answers. Chrome and Edge can.
       </p>
     );
   }
@@ -101,7 +99,8 @@ export default function SpeakAnswer({
           {recording ? "Stop recording" : "Answer by voice"}
         </button>
 
-        <label className={`flex items-center gap-2 text-sm ${text}`}>
+        {/* The app's own recognition has no accent setting. */}
+        <label className={`${desktop ? "hidden" : "flex"} items-center gap-2 text-sm ${text}`}>
           Accent
           <select
             className={field}
@@ -136,8 +135,10 @@ export default function SpeakAnswer({
         </p>
       )}
       <p className={`text-sm ${muted}`}>
-        Your browser turns the speech into text, and may send the audio to its
-        maker (Chrome uses Google). Check the text before you submit.
+        {desktop
+          ? "Your speech is turned into text on this computer, after each pause. The first use downloads about 200 MB."
+          : "Your browser turns the speech into text, and may send the audio to its maker (Chrome uses Google)."}{" "}
+        Check the text before you submit.
       </p>
     </div>
   );

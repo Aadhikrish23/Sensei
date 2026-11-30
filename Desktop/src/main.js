@@ -1,9 +1,10 @@
 // Sensei as a desktop app: the website, loaded from inside the app, with the
 // voice made on this computer.
-import { app, BrowserWindow, ipcMain, net, protocol, session, shell, utilityProcess } from "electron";
+import { app, BrowserWindow, ipcMain, net, protocol, session, shell } from "electron";
 import { existsSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { worker } from "./worker.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const renderer = path.resolve(here, "../renderer");
@@ -18,51 +19,41 @@ protocol.registerSchemesAsPrivileged([
   { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } },
 ]);
 
-// ---------------------------------------------------------------- voice
+// ---------------------------------------------------------------- speech
 
-let voice = null;
-let nextId = 0;
-const waiting = new Map();
 let window = null;
+let voice = null;
+let listener = null;
 
-const voiceProcess = () => {
-  if (voice) return voice;
-  voice = utilityProcess.fork(path.join(here, "voice.js"), [app.getPath("userData")]);
-  voice.on("message", (message) => {
-    if (message.type === "download") {
-      window?.webContents.send("voice:download", message.percent);
-      return;
-    }
-    const request = waiting.get(message.id);
-    if (!request) return;
-    waiting.delete(message.id);
-    if (message.type === "audio") request.resolve(message.audio);
-    else request.reject(new Error(message.message));
-  });
-  voice.on("exit", () => {
-    // Start afresh next time; tell whoever was waiting.
-    voice = null;
-    for (const request of waiting.values()) request.reject(new Error("The voice stopped unexpectedly"));
-    waiting.clear();
-  });
-  return voice;
+const startSpeech = () => {
+  const data = [app.getPath("userData")];
+  const report = (channel) => (percent) => window?.webContents.send(channel, percent);
+  voice = worker(path.join(here, "voice.js"), data, { onDownload: report("voice:download") });
+  // Whisper holds about a gigabyte, so it is let go when not in use.
+  listener = worker(path.join(here, "listen.js"), data, { onDownload: report("listen:download"), idleMs: 5 * 60 * 1000 });
 };
 
 // Only the app's own page may ask, never a frame inside it.
 const fromTheApp = (event) =>
   event.senderFrame === event.sender.mainFrame && event.senderFrame.url.startsWith(`${ORIGIN}/`);
 
-ipcMain.handle("voice:speak", (event, request) => {
+ipcMain.handle("voice:speak", async (event, request) => {
   if (!fromTheApp(event)) throw new Error("Not allowed");
   const { text, voice: name, speed } = request ?? {};
   if (typeof text !== "string" || !text.trim() || text.length > 400) throw new Error("Bad text");
   if (!VOICES.has(name) || !(speed >= 0.7 && speed <= 1.5)) throw new Error("Bad voice");
+  return (await voice.ask({ text, voice: name, speed })).audio;
+});
 
-  return new Promise((resolve, reject) => {
-    const id = ++nextId;
-    waiting.set(id, { resolve, reject });
-    voiceProcess().postMessage({ id, text, voice: name, speed });
-  });
+// Half a minute of 16 kHz speech at most.
+const MAX_SAMPLES = 16000 * 30;
+
+ipcMain.handle("listen:transcribe", async (event, samples) => {
+  if (!fromTheApp(event)) throw new Error("Not allowed");
+  if (!(samples instanceof Float32Array) || !samples.length || samples.length > MAX_SAMPLES) {
+    throw new Error("Bad audio");
+  }
+  return (await listener.ask({ samples })).text;
 });
 
 // ---------------------------------------------------------------- window
@@ -122,8 +113,18 @@ app.whenReady().then(async () => {
     return;
   }
   protocol.handle("app", serve);
-  // Nothing in the app needs a camera, microphone, location or notifications yet.
-  session.defaultSession.setPermissionRequestHandler((_contents, permission, allow) => allow(permission === "clipboard-sanitized-write"));
+  // The app's own page may use the microphone, for spoken answers, and copy
+  // text. Nothing else is granted.
+  const permitted = (permission, url, types = []) =>
+    permission === "clipboard-sanitized-write" ||
+    (permission === "media" && url.startsWith(ORIGIN) && !types.includes("video"));
+  session.defaultSession.setPermissionRequestHandler((_contents, permission, allow, details) =>
+    allow(permitted(permission, details.requestingUrl ?? "", details.mediaTypes)),
+  );
+  session.defaultSession.setPermissionCheckHandler((_contents, permission, origin, details) =>
+    permitted(permission, origin, details.mediaType === "video" ? ["video"] : []),
+  );
+  startSpeech();
   open();
 
   if (smoke) {
@@ -133,4 +134,7 @@ app.whenReady().then(async () => {
 });
 
 app.on("window-all-closed", () => app.quit());
-app.on("quit", () => voice?.kill());
+app.on("quit", () => {
+  voice?.stop();
+  listener?.stop();
+});
