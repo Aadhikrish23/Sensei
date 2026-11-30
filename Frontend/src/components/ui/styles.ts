@@ -4,7 +4,9 @@ const focus =
 
 export const text = "text-samurai-text dark:text-ninja-text";
 export const muted = "text-samurai-muted dark:text-ninja-muted";
-export const divider = "border-samurai-border dark:border-ninja-border";
+// Colours both borders and the lines "divide-y" draws between list rows.
+export const divider =
+  "border-samurai-border divide-samurai-border dark:border-ninja-border dark:divide-ninja-border";
 
 export const pageTitle = `text-3xl font-bold ${text}`;
 export const sectionTitle = `text-lg font-semibold ${text}`;
