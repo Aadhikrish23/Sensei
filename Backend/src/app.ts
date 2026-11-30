@@ -53,9 +53,12 @@ app.use(helmet());
 | CORS Configuration
 |--------------------------------------------------------------------------
 */
-const allowedOrigins = process.env.CORS_ALLOWED_ORIGIN
-  ? process.env.CORS_ALLOWED_ORIGIN.split(",")
-  : ["http://localhost:5173"];
+// The desktop app is always allowed: no website can claim an app:// origin.
+const APP_ORIGINS = ["app://sensei"];
+const allowedOrigins = [
+  ...(process.env.CORS_ALLOWED_ORIGIN?.split(",") ?? ["http://localhost:5173"]),
+  ...APP_ORIGINS,
+];
 
 app.use(
   cors({

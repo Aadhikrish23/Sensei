@@ -1,7 +1,9 @@
 // One voice for the whole app: starting something new stops what was playing.
-// The audio is made by the AI service and fetched a sentence at a time. When
-// that isn't possible, the browser's own voice reads instead.
+// Audio comes a sentence at a time: from the desktop app's own voice when there
+// is one, otherwise from the AI service. When neither works, the browser's own
+// voice reads instead.
 import apiClient from "../../api/axios";
+import { desktop } from "../desktop";
 import { speechPieces } from "./text";
 import { voiceSettings } from "./voices";
 
@@ -11,6 +13,8 @@ export type SpeakerState = {
   phase: "idle" | "preparing" | "speaking" | "failed";
   // Reading with the browser's voice because the better one isn't there.
   browserVoice: boolean;
+  // Percentage while the desktop app fetches its voice the first time.
+  download: number | null;
 };
 
 export type Outcome = "finished" | "stopped" | "failed";
@@ -19,6 +23,7 @@ const IDLE: SpeakerState = {
   owner: null,
   phase: "idle",
   browserVoice: false,
+  download: null,
 };
 const KEPT = 40;
 // A server that is asleep or has no voice shouldn't hold up every sentence.
@@ -41,6 +46,11 @@ let settle: ((outcome: Outcome) => void) | null = null;
 // So that hearing a question again costs nothing.
 const heard = new Map<string, ArrayBuffer>();
 let serverBackAt = 0;
+desktop?.onVoiceDownload((percent) => {
+  if (state.phase === "preparing") {
+    update({ download: percent < 100 ? percent : null });
+  }
+});
 // Held here, or the browser may drop it before it ends.
 let utterance: SpeechSynthesisUtterance | null = null;
 
@@ -53,16 +63,21 @@ const fetchAudio = async (text: string, signal: AbortSignal) => {
 
   let data: ArrayBuffer;
   try {
-    ({ data } = await apiClient.post<ArrayBuffer>(
-      "/speech",
-      { text, voice, speed },
-      {
-        responseType: "arraybuffer",
-        silent: true,
-        signal,
-        timeout: SERVER_WAIT_MS,
-      },
-    ));
+    if (desktop) {
+      // Its own copy, in a plain buffer the audio decoder accepts.
+      data = new Uint8Array(await desktop.speak(text, voice, speed)).buffer;
+    } else {
+      ({ data } = await apiClient.post<ArrayBuffer>(
+        "/speech",
+        { text, voice, speed },
+        {
+          responseType: "arraybuffer",
+          silent: true,
+          signal,
+          timeout: SERVER_WAIT_MS,
+        },
+      ));
+    }
   } catch (error) {
     if (signal.aborted) throw error;
     console.warn("Using the browser's voice:", error);
@@ -146,7 +161,7 @@ const read = async (pieces: string[], signal: AbortSignal) => {
     last = new Promise((resolve) => {
       source.onended = () => resolve();
     });
-    update({ phase: "speaking" });
+    update({ phase: "speaking", download: null });
   }
 
   await last;
@@ -166,7 +181,7 @@ const speak = (owner: string, text: string): Promise<Outcome> => {
   context.resume().catch(console.error);
   request = new AbortController();
   const { signal } = request;
-  update({ owner, phase: "preparing", browserVoice: false });
+  update({ owner, phase: "preparing", browserVoice: false, download: null });
 
   return new Promise((resolve) => {
     settle = resolve;

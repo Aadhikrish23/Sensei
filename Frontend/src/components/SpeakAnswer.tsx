@@ -1,6 +1,7 @@
 import { useEffect, useImperativeHandle, useState, type Ref } from "react";
 import { canDictate, useDictation } from "../hooks/useDictation";
 import { speaker } from "../lib/tts/speaker";
+import { desktop } from "../lib/desktop";
 import { button, field, muted, text } from "./ui/styles";
 
 const ACCENTS = [
@@ -76,7 +77,9 @@ export default function SpeakAnswer({
   if (!canDictate()) {
     return (
       <p className={`text-sm ${muted}`}>
-        This browser can't take spoken answers. Chrome and Edge can.
+        {desktop
+          ? "Spoken answers aren't in the desktop app yet."
+          : "This browser can't take spoken answers. Chrome and Edge can."}
       </p>
     );
   }
