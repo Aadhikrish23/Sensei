@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { voiceSettings } from "../lib/tts/voices";
 import type { AnswerRecord } from "../types/interview.types";
-import { button, divider, muted, text } from "./ui/styles";
+import { button, divider, muted, panel, text } from "./ui/styles";
 
 const DIMENSIONS = [
   { key: "technical", label: "Technical" },
@@ -69,7 +69,7 @@ export default function LiveScores({ records }: { records: AnswerRecord[] }) {
   return (
     <section
       aria-label="Your scores so far"
-      className={`space-y-5 rounded-xl border bg-white p-6 dark:bg-[#1e1e26] ${divider} ${text}`}
+      className={`space-y-5 ${panel} ${text}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">

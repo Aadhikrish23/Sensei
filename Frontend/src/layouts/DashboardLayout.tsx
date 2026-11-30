@@ -1,25 +1,19 @@
 import { Outlet } from "react-router-dom";
 import Sidebar from "../components/Sidebar";
 import { useState } from "react";
+import { Menu } from "lucide-react";
+import { button, divider, text } from "../components/ui/styles";
 
 export default function DashboardLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
 
   return (
-    <div
-      className="min-h-screen flex
-bg-gradient-to-b
-from-samurai-bg
-to-samurai-bg/90
-dark:from-ninja-bg
-dark:to-black"
-    >
-      {/* Sidebar */}
+    <div className="flex min-h-screen bg-samurai-bg dark:bg-ninja-bg">
       <div
         className={`fixed inset-y-0 left-0 z-40 transform ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
-        } lg:translate-x-0 transition-transform duration-200`}
+        } transition-transform duration-200 lg:translate-x-0`}
       >
         <Sidebar
           collapsed={collapsed}
@@ -28,33 +22,37 @@ dark:to-black"
         />
       </div>
 
-      {/* Overlay mobile */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 bg-black/40 lg:hidden"
+          className="fixed inset-0 z-30 bg-black/40 lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
-      {/* Content */}
+      {/* min-w-0 lets wide content scroll inside itself, not the page. */}
       <div
-        className={`flex-1 p-4 md:p-6 lg:p-8 transition-all duration-300 ${
+        className={`min-w-0 flex-1 transition-[margin] duration-200 ${
           collapsed ? "lg:ml-[72px]" : "lg:ml-[240px]"
         }`}
       >
-        {/* Mobile Menu */}
-        <div className="lg:hidden mb-4">
+        <header
+          className={`sticky top-0 z-20 flex items-center gap-3 border-b bg-samurai-bg px-4 py-2 lg:hidden dark:bg-ninja-bg ${divider}`}
+        >
           <button
+            type="button"
             onClick={() => setSidebarOpen(true)}
-            className="px-3 py-2 rounded bg-samurai-primary text-white"
+            aria-label="Open menu"
+            aria-expanded={sidebarOpen}
+            className={`${button} !px-2`}
           >
-            ☰ Menu
+            <Menu size={20} aria-hidden="true" />
           </button>
-        </div>
+          <span className={`text-lg font-bold ${text}`}>Sensei</span>
+        </header>
 
-        <div className="max-w-7xl mx-auto">
+        <main className="mx-auto max-w-7xl p-4 md:p-6 lg:p-8">
           <Outlet />
-        </div>
+        </main>
       </div>
     </div>
   );

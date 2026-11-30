@@ -13,7 +13,18 @@ import {
 
 import { useNavigate } from "react-router-dom";
 
-import Card from "../components/ui/Card";
+import {
+  button,
+  divider,
+  field,
+  muted,
+  pageTitle,
+  panel,
+  primaryButton,
+  sectionTitle,
+  text,
+} from "../components/ui/styles";
+import { interviewName } from "../utils/interviewName";
 import MockStarter from "../components/MockStarter";
 import EmptyState from "../components/ui/EmptyState";
 
@@ -47,8 +58,7 @@ export default function InterviewSetup() {
 
   const handleMatch = async () => {
     if (!selectedResume || !selectedJD) {
-      // alert("Select resume and JD first");
-      toast.error("Select resume and JD first");
+      toast.error("Choose a resume and a job description first");
       return;
     }
 
@@ -73,251 +83,152 @@ export default function InterviewSetup() {
     });
   };
 
+  // Unfinished interviews first, then newest first.
+  const ordered = [...sessions].sort(
+    (a, b) =>
+      Number(a.completed) - Number(b.completed) ||
+      b.createdAt.localeCompare(a.createdAt),
+  );
+
+  const skills = (title: string, list: string[], none: string) => (
+    <div className="space-y-1">
+      <h3 className={`font-semibold ${text}`}>{title}</h3>
+      <p className={`text-sm break-words ${list.length ? text : muted}`}>
+        {list.length ? list.join(", ") : none}
+      </p>
+    </div>
+  );
+
   return (
-    <div className="space-y-10">
-      {/* PAGE TITLE */}
-
-      <div>
-        <h1 className="text-3xl font-bold text-samurai-text dark:text-ninja-text">
-          Interview Setup
-        </h1>
-
-        <p className="text-samurai-muted dark:text-ninja-muted">
-          Start new interviews or continue previous sessions
+    <div className="max-w-3xl space-y-10">
+      <div className="space-y-2">
+        <h1 className={pageTitle}>Start an interview</h1>
+        <p className={muted}>
+          Practise from scratch, or from your resume and a job you want.
         </p>
       </div>
 
-      <Card>
+      <section className={panel}>
         <MockStarter />
-      </Card>
+      </section>
 
-      {/* EXISTING SESSIONS */}
-
-      <Card>
-        <h2 className="text-lg font-semibold mb-6 text-samurai-text dark:text-ninja-text">
-          Existing Interview Sessions
-        </h2>
-
-        {sessions.length === 0 ? (
-          <EmptyState
-            icon={Brain}
-            title="No interview sessions yet"
-            description="Start your first AI interview practice."
-          />
-        ) : (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {sessions.map((session) => (
-              <div
-                key={session.id}
-                className="
-                p-5
-                rounded-lg
-                border
-                border-samurai-border
-                dark:border-ninja-border
-                bg-white
-                dark:bg-[#1e1e26]
-                hover:border-samurai-primary
-                hover:shadow-lg
-                transition
-                "
-              >
-                <div className="font-semibold text-samurai-text dark:text-white">
-                  {session.roleCategory} Interview
-                </div>
-
-                <p className="text-sm text-samurai-muted dark:text-ninja-muted mb-4">
-                  Status: {session.completed ? "Completed" : "Active"}
-                </p>
-
-                <div className="flex gap-2 flex-wrap">
-                  {!session.completed && (
-                    <button
-                      onClick={() => navigate(`/interview/${session.id}`)}
-                      className="px-4 py-2 text-sm bg-blue-600 text-white rounded"
-                    >
-                      Resume
-                    </button>
-                  )}
-                  <div className="mt-2">
-                    {session.completed ? (
-                      <span className="text-xs px-2 py-1 bg-green-600/20 text-green-400 rounded">
-                        Completed
-                      </span>
-                    ) : (
-                      <span className="text-xs px-2 py-1 bg-yellow-600/20 text-yellow-400 rounded">
-                        In Progress
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </Card>
-
-      {/* START INTERVIEW */}
-      <div className="grid lg:grid-cols-2 gap-6">
-        {/* LEFT PANEL */}
-
-        <Card>
-          <h2 className="text-lg font-semibold mb-4 text-samurai-text dark:text-ninja-text">
-            Interview from a job description
-          </h2>
-
-          <div className="space-y-4">
+      <section className={`space-y-4 ${panel}`}>
+        <h2 className={sectionTitle}>Interview for a job</h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className={`block space-y-1 text-sm ${text}`}>
+            <span className="block">Resume</span>
             <select
               value={selectedResume}
-              onChange={(e) => setSelectedResume(e.target.value)}
-              className="w-full p-2 rounded-md border text-samurai-text dark:text-ninja-text border-samurai-border dark:border-ninja-border bg-white dark:bg-[#1e1e26]"
+              onChange={(e) => {
+                setSelectedResume(e.target.value);
+                setMatchResult(null);
+              }}
+              className={`${field} w-full`}
             >
-              <option value="">Select Resume</option>
-
+              <option value="">Choose a resume</option>
               {resumes.map((r) => (
                 <option key={r.id} value={r.id}>
                   {r.title}
                 </option>
               ))}
             </select>
-
+          </label>
+          <label className={`block space-y-1 text-sm ${text}`}>
+            <span className="block">Job description</span>
             <select
               value={selectedJD}
-              onChange={(e) => setSelectedJD(e.target.value)}
-              className="w-full p-2 rounded-md border text-samurai-text dark:text-ninja-text border-samurai-border dark:border-ninja-border bg-white dark:bg-[#1e1e26]"
+              onChange={(e) => {
+                setSelectedJD(e.target.value);
+                setMatchResult(null);
+              }}
+              className={`${field} w-full`}
             >
-              <option value="">Select Job Description</option>
-
+              <option value="">Choose a job</option>
               {jds.map((j) => (
                 <option key={j.id} value={j.id}>
                   {j.title}
                 </option>
               ))}
             </select>
+          </label>
+        </div>
+        <button type="button" onClick={handleMatch} className={button}>
+          Compare resume and job
+        </button>
 
-            <button
-              onClick={handleMatch}
-              className="
-        w-full
-        px-6 py-2
-        rounded-lg
-        bg-blue-600
-        hover:bg-blue-700
-        text-white
-        transition
-        "
-            >
-              Match Resume & JD
-            </button>
-          </div>
-        </Card>
-
-        {/* RIGHT PANEL ALWAYS VISIBLE */}
-
-        <Card>
-          <h2 className="text-lg font-semibold mb-4 text-samurai-text dark:text-ninja-text">
-            Match Result
-          </h2>
-
-          {/* SCORE */}
-
-          <div className="text-4xl font-bold text-green-500 mb-6">
-            {matchResult?.matchPercentage ?? 0}%
-          </div>
-
-          {/* STRONG SKILLS */}
-
-          <div className="mb-4">
-            <p className="font-semibold mb-2 text-samurai-text dark:text-ninja-text">
-              Strong Skills
+        {matchResult && (
+          <div className={`space-y-4 border-t pt-4 ${divider}`}>
+            <p className={`${text}`}>
+              <span className="text-2xl font-bold tabular-nums">
+                {matchResult.matchPercentage}%
+              </span>{" "}
+              match
             </p>
-
-            {matchResult?.strongSkills?.length ? (
-              <div className="flex flex-wrap gap-2">
-                {matchResult.strongSkills.map((skill) => (
-                  <span
-                    key={skill}
-                    className="
-              px-3 py-1
-              text-xs
-              rounded-md
-              bg-green-600/20
-              text-green-400
-              "
-                  >
-                    {skill}
-                  </span>
-                ))}
-              </div>
-            ) : (
-              <p className="text-sm text-samurai-muted dark:text-ninja-muted ">
-                No strong skills detected yet
-              </p>
-            )}
+            {skills("You have", matchResult.strongSkills, "None of the listed skills.")}
+            {skills("Missing", matchResult.missingSkills, "Nothing missing.")}
+            <div className="flex flex-wrap items-end gap-4">
+              <label className={`block space-y-1 text-sm ${text}`}>
+                <span className="block">Difficulty</span>
+                <select
+                  value={difficulty}
+                  onChange={(e) => setDifficulty(e.target.value)}
+                  className={field}
+                >
+                  <option value="easy">Easy</option>
+                  <option value="medium">Medium</option>
+                  <option value="hard">Hard</option>
+                </select>
+              </label>
+              <button
+                type="button"
+                onClick={handleStartInterview}
+                className={primaryButton}
+              >
+                Start interview
+              </button>
+            </div>
           </div>
+        )}
+      </section>
 
-          {/* MISSING SKILLS */}
-
-          <div className="mb-6">
-            <p className="font-semibold mb-2c text-samurai-text dark:text-ninja-text">
-              Missing Skills
-            </p>
-
-            {matchResult?.missingSkills?.length ? (
-              <div className="flex flex-wrap gap-2">
-                {matchResult.missingSkills.map((skill) => (
-                  <span
-                    key={skill}
-                    className="
-              px-3 py-1
-              text-xs
-              rounded-md
-              bg-red-600/20
-              text-red-400
-              "
+      <section className="space-y-3">
+        <h2 className={sectionTitle}>Your interviews</h2>
+        {ordered.length === 0 ? (
+          <EmptyState
+            icon={Brain}
+            title="No interviews yet"
+            description="Start one above and it will be listed here."
+          />
+        ) : (
+          <ul className={`divide-y ${divider}`}>
+            {ordered.map((session) => (
+              <li
+                key={session.id}
+                className="flex flex-wrap items-center justify-between gap-3 py-3"
+              >
+                <div className="min-w-0">
+                  <p className={`break-words font-medium ${text}`}>
+                    {interviewName(session.roleCategory)}
+                  </p>
+                  <p className={`text-sm ${muted}`}>
+                    {new Date(session.createdAt).toLocaleDateString()},{" "}
+                    {session.completed ? "finished" : "not finished"}
+                  </p>
+                </div>
+                {!session.completed && (
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/interview/${session.id}`)}
+                    className={button}
                   >
-                    {skill}
-                  </span>
-                ))}
-              </div>
-            ) : (
-              <p className="text-sm text-samurai-muted dark:text-ninja-muted">
-                No missing skills detected
-              </p>
-            )}
-          </div>
-
-          {/* DIFFICULTY */}
-
-          <select
-            value={difficulty}
-            disabled={!matchResult}
-            onChange={(e) => setDifficulty(e.target.value)}
-            className="w-full p-2 mb-4 rounded-md border text-samurai-text dark:text-ninja-text border-samurai-border dark:border-ninja-border bg-white dark:bg-[#1e1e26]"
-          >
-            <option value="easy">Easy</option>
-            <option value="medium">Medium</option>
-            <option value="hard">Hard</option>
-          </select>
-
-          {/* START BUTTON */}
-
-          <button
-            disabled={!matchResult}
-            onClick={handleStartInterview}
-            className={`
-        w-full px-6 py-2 rounded-lg text-white transition
-        ${
-          matchResult
-            ? "bg-green-600 hover:bg-green-700"
-            : "bg-gray-500 cursor-not-allowed"
-        }
-      `}
-          >
-            Start Interview
-          </button>
-        </Card>
-      </div>
+                    Resume
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }
