@@ -19,12 +19,18 @@ def log_ai_request(request_id: str, prompt: str):
     })
 
 
-def log_ai_response(request_id: str, response: str, duration: float, tokens: int):
+def log_ai_response(request_id: str, response: str, duration: float, model: str, usage):
+    # Input, output and thinking tokens are priced apart, so log them apart.
+    details = getattr(usage, "completion_tokens_details", None)
     logger.info({
         "event": "OPENAI_RESPONSE",
         "requestId": request_id,
         "duration": duration,
-        "tokens": tokens,
+        "model": model,
+        "tokens": getattr(usage, "total_tokens", 0),
+        "promptTokens": getattr(usage, "prompt_tokens", 0),
+        "completionTokens": getattr(usage, "completion_tokens", 0),
+        "reasoningTokens": getattr(details, "reasoning_tokens", 0),
         "response": truncate(response),
     })
 

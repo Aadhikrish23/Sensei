@@ -7,7 +7,9 @@ from app.services.openai_service import call_openai
 
 router = APIRouter()
 
-COMPLEXITY_MODEL = os.getenv("COMPLEXITY_MODEL", "gpt-4.1")
+# Unset means the same model as everything else.
+COMPLEXITY_MODEL = os.getenv("COMPLEXITY_MODEL")
+COMPLEXITY_EFFORT = os.getenv("COMPLEXITY_REASONING_EFFORT")
 
 
 class FollowUpRequest(BaseModel):
@@ -70,6 +72,8 @@ misleading: judge only what the code does.
 
 Rules:
 - Give the tight worst-case bound in Big-O.
+- "time" and "space" are each one bare bound such as O(n log n), with no words
+  before or after it. Put remarks, such as about the average case, in "steps".
 - Space is the extra memory in use at its peak, including the recursion stack. Do not
   count the input or the value that is returned. An array, list or string that is
   filled and then returned is the result, not extra space, however large it grows.
@@ -78,7 +82,8 @@ Rules:
   spread, concat, join, `in` on a list or string, includes, indexOf, shift, unshift,
   pop(0) and insert(0, x) are not O(1). Slices made by a recursive function add up
   along the recursion.
-- Hash map and set operations are O(1) on average.
+- Count every hash map and set operation as O(1), also when building a set or map
+  from a whole collection (O(n) in total). Never report the hash-collision worst case.
 - An inner loop whose pointer only moves forward costs its total movement, not
   that movement times the outer loop.
 - A loop that multiplies or divides its counter each time is logarithmic.
@@ -103,4 +108,5 @@ def analyze_complexity(data: ComplexityRequest, request: Request):
         system="You analyse algorithms precisely. Return ONLY JSON.",
         model=COMPLEXITY_MODEL,
         temperature=0,
+        effort=COMPLEXITY_EFFORT,
     )

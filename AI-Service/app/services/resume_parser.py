@@ -34,8 +34,8 @@ Return JSON in this structure:
   "database": [],
   "education": "",
   "experience": "",
-  "work_experience": [],
-  "projects": [],
+  "work_experience": [{{"company": "", "role": "", "duration": "", "responsibilities": [""]}}],
+  "projects": [{{"name": "", "description": "", "technologies": [""]}}],
   "achievements": []
 }}
 
