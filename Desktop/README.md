@@ -31,6 +31,15 @@ Whisper `base.en` (MIT) writes your speech down on this computer, after each
 pause. The first use downloads about 200 MB, and the process is stopped after five
 quiet minutes to free its memory.
 
-## Not here yet
+## Windows installer
 
-An installer.
+```bash
+npm run dist
+```
+
+This writes `dist/Sensei-Setup-<version>.exe` (about 170 MB). The server address
+is fixed when the website is built: set `VITE_API_BASE_URL` first, or the app
+will look for a server on the same computer.
+
+The installer is not code-signed, so Windows warns before running it. There is no
+automatic update; install a newer version over the old one.
