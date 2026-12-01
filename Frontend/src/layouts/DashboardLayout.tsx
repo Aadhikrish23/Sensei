@@ -96,7 +96,8 @@ export default function DashboardLayout() {
           <Logo size={24} />
         </header>
 
-        <main className="mx-auto max-w-7xl p-4 md:p-6 lg:p-7">
+        {/* Screens set their own margins, so a header bar can reach the edges. */}
+        <main>
           <Outlet />
         </main>
       </div>

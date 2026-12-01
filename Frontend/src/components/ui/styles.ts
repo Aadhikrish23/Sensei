@@ -13,11 +13,15 @@ export const pageTitle = `text-[22px] leading-tight font-semibold tracking-tight
 export const sectionTitle = `text-base font-semibold ${text}`;
 
 // 16px on phones, so they don't zoom in on the field.
-export const field = `min-h-11 rounded-lg border border-control bg-surface px-3 py-2 text-base leading-6 lg:text-[15px] ${text} placeholder:text-muted disabled:opacity-50 ${focus}`;
+export const field = `min-h-11 rounded-lg border border-control bg-surface px-3 py-2 text-base leading-6 lg:text-[15px] ${text} placeholder:text-muted disabled:opacity-50 aria-[invalid=true]:border-danger ${focus}`;
 
 export const primaryButton = `min-h-11 rounded-lg border border-accent bg-accent px-4 py-2 text-sm font-semibold text-on-accent enabled:hover:border-accent-hover enabled:hover:bg-accent-hover disabled:cursor-not-allowed disabled:border-line disabled:bg-raised disabled:text-muted ${focus}`;
 
 export const button = `min-h-11 rounded-lg border border-control px-4 py-1.5 text-sm ${text} enabled:hover:bg-raised disabled:cursor-not-allowed disabled:border-line disabled:text-muted ${focus}`;
+
+// The same, on a link.
+export const primaryLink = `inline-flex items-center justify-center hover:border-accent-hover hover:bg-accent-hover ${primaryButton}`;
+export const buttonLink = `inline-flex items-center justify-center hover:bg-raised ${button}`;
 
 // A lesser action on a row, without a box.
 export const quietButton = `min-h-11 min-w-11 shrink-0 rounded-lg px-3 text-sm text-muted hover:bg-raised hover:text-fg ${focus}`;

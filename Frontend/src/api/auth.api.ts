@@ -50,7 +50,8 @@ const userSignup = async (
 };
 
 const userVerify = async (token: string) : Promise<LoginSuccess> => {
-  const userdata = await apiClient.get<LoginSuccess>(`auth/verify-email?token=${token}`);
+  // The page words the failure itself.
+  const userdata = await apiClient.get<LoginSuccess>(`auth/verify-email?token=${token}`, { silent: true });
   return userdata.data;
 };
 

@@ -163,7 +163,7 @@ describe("language courses", () => {
     const review = await request(app).get("/api/reviews?timeZone=UTC").set(user.auth).expect(200);
     expect(review.body.data.language).toMatchObject({ wordsKnown: 0 });
     expect(review.body.data.language.quizScores).toEqual([expect.objectContaining({ score: 0 })]);
-    expect(review.body.data.plan.some((s: { kind: string }) => s.kind === "cards")).toBe(true);
+    expect(review.body.data.plan).toContainEqual(expect.objectContaining({ kind: "cards", reason: "cards_due" }));
 
     // A missed card is still a studied card.
     const again = await request(app).get(`${base(id)}/quiz`).set(user.auth).expect(200);

@@ -1,4 +1,11 @@
-import { useEffect, useImperativeHandle, useState, type Ref } from "react";
+import {
+  useEffect,
+  useImperativeHandle,
+  useState,
+  type ReactNode,
+  type Ref,
+} from "react";
+import { Mic, Square } from "lucide-react";
 import { canDictate, useDictation } from "../hooks/useDictation";
 import { speaker } from "../lib/tts/speaker";
 import { desktop } from "../lib/desktop";
@@ -32,15 +39,25 @@ export type Recorder = { start: () => void; stop: () => void };
 export default function SpeakAnswer({
   onPhrase,
   onRecording,
+  onProblem,
   disabled = false,
   ref,
+  actions,
+  listening = "Listening. Stop recording to submit.",
 }: {
   onPhrase: (phrase: string) => void;
   // So the answer isn't submitted halfway through a sentence.
   onRecording: (recording: boolean) => void;
+  // So a page that sends by itself can hold back after a failure.
+  onProblem?: (failed: boolean) => void;
   disabled?: boolean;
   // For a page that starts the recording itself.
   ref?: Ref<Recorder>;
+  // Given, the controls become the foot of the answer box above, with these
+  // buttons at its other end.
+  actions?: ReactNode;
+  // What to say while recording: how this page gets the answer sent.
+  listening?: string;
 }) {
   const { recording, hearing, problem, start, stop } = useDictation(onPhrase);
   const [accent, setAccent] = useState(savedAccent);
@@ -62,6 +79,10 @@ export default function SpeakAnswer({
   }, [recording, onRecording]);
 
   useEffect(() => {
+    onProblem?.(problem !== null);
+  }, [problem, onProblem]);
+
+  useEffect(() => {
     if (disabled) stop();
   }, [disabled, stop]);
 
@@ -75,60 +96,92 @@ export default function SpeakAnswer({
     [stop],
   );
 
+  // The foot of the answer box: controls at one end, the page's buttons at the other.
+  const foot = (controls: ReactNode) => (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-b-xl border border-control border-t-line bg-surface px-3 py-2.5">
+      <div className="flex flex-wrap items-center gap-3">{controls}</div>
+      <div className="ml-auto flex flex-wrap justify-end gap-3">{actions}</div>
+    </div>
+  );
+
   if (!canDictate()) {
-    return (
+    const unable = (
       <p className={`text-sm ${muted}`}>
         This browser can't take spoken answers. Chrome and Edge can.
       </p>
     );
+    return actions ? (
+      <>
+        {foot(null)}
+        <div className="mt-3">{unable}</div>
+      </>
+    ) : (
+      unable
+    );
   }
 
-  return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          className={button}
-          disabled={disabled}
-          aria-pressed={recording}
-          onClick={() => {
-            if (recording) return stop();
-            speaker.stop();
-            start(accent);
+  const boxed = actions !== undefined;
+
+  const controls = (
+    <>
+      <button
+        type="button"
+        className={`${button} flex items-center gap-2 aria-pressed:border-accent aria-pressed:text-accent`}
+        disabled={disabled}
+        aria-pressed={recording}
+        onClick={() => {
+          if (recording) return stop();
+          speaker.stop();
+          start(accent);
+        }}
+      >
+        {recording ? (
+          <Square size={14} fill="currentColor" aria-hidden="true" />
+        ) : (
+          <Mic size={16} aria-hidden="true" />
+        )}
+        {recording ? "Stop recording" : "Answer by voice"}
+      </button>
+
+      {/* The app's own recognition has no accent setting. */}
+      <label
+        className={`${desktop ? "hidden" : "flex"} items-center gap-2 text-sm ${muted}`}
+      >
+        Accent
+        <select
+          className={field}
+          disabled={recording}
+          value={accent}
+          onChange={(e) => {
+            setAccent(e.target.value);
+            try {
+              localStorage.setItem(KEY, e.target.value);
+            } catch {
+              // Nothing to do.
+            }
           }}
         >
-          {recording ? "Stop recording" : "Answer by voice"}
-        </button>
+          {ACCENTS.map(({ id, label }) => (
+            <option key={id} value={id}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
+    </>
+  );
 
-        {/* The app's own recognition has no accent setting. */}
-        <label className={`${desktop ? "hidden" : "flex"} items-center gap-2 text-sm ${text}`}>
-          Accent
-          <select
-            className={field}
-            disabled={recording}
-            value={accent}
-            onChange={(e) => {
-              setAccent(e.target.value);
-              try {
-                localStorage.setItem(KEY, e.target.value);
-              } catch {
-                // Nothing to do.
-              }
-            }}
-          >
-            {ACCENTS.map(({ id, label }) => (
-              <option key={id} value={id}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
+  const status = (
+    <span
+      role="status"
+      className={boxed ? `block text-sm ${text}` : `text-sm ${muted}`}
+    >
+      {recording ? listening : ""}
+    </span>
+  );
 
-        <span role="status" className={`text-sm ${muted}`}>
-          {recording ? "Listening. Stop recording to submit." : ""}
-        </span>
-      </div>
-
+  const heard = (
+    <>
       {hearing && <p className={`text-sm italic ${muted}`}>{hearing}</p>}
       {problem && (
         <p role="alert" className={`text-sm ${text}`}>
@@ -143,6 +196,24 @@ export default function SpeakAnswer({
             : "Your browser turns the speech into text, and may send the audio to its maker (Chrome uses Google)."}{" "}
         Check the text before you submit.
       </p>
+    </>
+  );
+
+  return boxed ? (
+    <>
+      {foot(controls)}
+      <div className="mt-3 space-y-2">
+        {status}
+        {heard}
+      </div>
+    </>
+  ) : (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-3">
+        {controls}
+        {status}
+      </div>
+      {heard}
     </div>
   );
 }

@@ -3,6 +3,14 @@ import type { Activity } from "./activity.api";
 
 export interface PlanStep {
   kind: "revisit" | "backlog" | "course" | "mock" | "cards";
+  // Which rule put it on the list (Backend/src/services/review.service.ts).
+  reason:
+    | "cards_due"
+    | "revisit_due"
+    | "practice_missed"
+    | "mock_low_score"
+    | "course_next"
+    | "weak_topic";
   text: string;
   to: string;
 }
