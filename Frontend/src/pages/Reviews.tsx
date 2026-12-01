@@ -194,10 +194,7 @@ function Overall({ data }: { data: Overview }) {
                     <td className="py-2 pr-4">{topic.cleared}</td>
                     <td className="py-2">
                       {topic.weak ? (
-                        // White marks a weak topic.
-                        <span className="rounded-md bg-fg px-1.5 py-0.5 text-xs font-semibold text-page">
-                          Weak
-                        </span>
+                        <span className="font-semibold text-fg">Weak</span>
                       ) : (
                         <span className={muted}>OK</span>
                       )}

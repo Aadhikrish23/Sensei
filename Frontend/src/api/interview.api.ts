@@ -56,8 +56,11 @@ const getSessions = async (): Promise<InterviewSession[]> => {
   return response.data.data
 }
 
-const getSessionById = async (sessionId: string) => {
-  const response = await apiClient.get(`/interview/${sessionId}`)
+const getSessionById = async (
+  sessionId: string,
+  options?: { silent?: boolean }
+) => {
+  const response = await apiClient.get(`/interview/${sessionId}`, options)
 
   return response.data.data
 }

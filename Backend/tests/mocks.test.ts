@@ -181,6 +181,41 @@ describe("reviews", () => {
     await request(app).get("/api/reviews").expect(401);
   });
 
+  it("says which rule put each step on the plan", async () => {
+    const user = await makeUser();
+    await makeCourse(user.id);
+    // Solved a while ago and due again.
+    await prisma.problemState.create({
+      data: {
+        userId: user.id,
+        problemId: "contains-duplicate",
+        solvedAt: new Date(Date.now() - 5 * 86400000),
+        revisitAt: new Date(Date.now() - 86400000),
+      },
+    });
+    await prisma.backlogEntry.createMany({
+      data: [
+        { userId: user.id, source: "PRACTICE", topic: "Hashing", question: "Two sum", sourceRef: "problem:two-sum" },
+        { userId: user.id, source: "MOCK", topic: "Caching", question: "When not to cache?", sourceRef: "mock:a:1" },
+        { userId: user.id, source: "MOCK", topic: "Caching", question: "What goes stale?", sourceRef: "mock:a:2" },
+      ],
+    });
+
+    const data = await reviews(user.auth);
+    const reasons = data.plan.map((s: { kind: string; reason: string }) => [s.kind, s.reason]);
+
+    expect(reasons).toEqual([
+      ["revisit", "revisit_due"],
+      ["revisit", "practice_missed"],
+      ["backlog", "mock_low_score"],
+      ["backlog", "mock_low_score"],
+      ["course", "course_next"],
+      ["mock", "weak_topic"],
+    ]);
+    // Two misses make a topic weak, and the step names it.
+    expect(data.plan.at(-1).text).toBe("Practise Caching");
+  });
+
   it("plans a failed coding problem and counts old activity", async () => {
     const user = await makeUser();
     await prisma.backlogEntry.create({
@@ -193,7 +228,7 @@ describe("reviews", () => {
     const data = await reviews(user.auth);
 
     expect(data.total).toBe(1);
-    expect(data.plan[0]).toMatchObject({ text: "Try again: Two sum", to: "/coding/two-sum" });
+    expect(data.plan[0]).toMatchObject({ reason: "practice_missed", text: "Try again: Two sum", to: "/coding/two-sum" });
   });
 
   it("counts a streak through yesterday and stops at a gap", () => {

@@ -94,7 +94,21 @@ const topicStrength = async (userId: string) => {
     );
 };
 
-type Step = { kind: "revisit" | "backlog" | "course" | "mock" | "cards"; text: string; to: string };
+// Which rule put a step on the plan, so a client can say why in its own words.
+type Reason =
+  | "cards_due"
+  | "revisit_due"
+  | "practice_missed"
+  | "mock_low_score"
+  | "course_next"
+  | "weak_topic";
+
+type Step = {
+  kind: "revisit" | "backlog" | "course" | "mock" | "cards";
+  reason: Reason;
+  text: string;
+  to: string;
+};
 
 // A short list drawn from what is due, missed, unfinished and weak.
 const todaysPlan = async (
@@ -135,29 +149,29 @@ const todaysPlan = async (
   for (const { courseId, cards } of dueCards.slice(0, 2)) {
     const course = courses.find((c) => c.id === courseId);
     if (course) {
-      steps.push({ kind: "cards", text: `${course.name}: review ${cards} flashcards`, to: `/courses/${courseId}` });
+      steps.push({ kind: "cards", reason: "cards_due", text: `${course.name}: review ${cards} flashcards`, to: `/courses/${courseId}` });
     }
   }
 
   for (const state of due) {
     const problem = findProblem(state.problemId);
     if (problem) {
-      steps.push({ kind: "revisit", text: `Solve again: ${problem.title}`, to: `/coding/${problem.id}` });
+      steps.push({ kind: "revisit", reason: "revisit_due", text: `Solve again: ${problem.title}`, to: `/coding/${problem.id}` });
     }
   }
   // Failed or hinted problems that are not already listed as due.
   for (const entry of unsolved) {
     if (entry.sourceRef?.startsWith("react:")) {
-      steps.push({ kind: "revisit", text: `Try again: ${entry.question}`, to: `/frontend/${entry.sourceRef.slice(6)}` });
+      steps.push({ kind: "revisit", reason: "practice_missed", text: `Try again: ${entry.question}`, to: `/frontend/${entry.sourceRef.slice(6)}` });
       continue;
     }
     const id = entry.sourceRef?.replace("problem:", "") ?? "";
     if (findProblem(id) && !steps.some((s) => s.to === `/coding/${id}`)) {
-      steps.push({ kind: "revisit", text: `Try again: ${entry.question}`, to: `/coding/${id}` });
+      steps.push({ kind: "revisit", reason: "practice_missed", text: `Try again: ${entry.question}`, to: `/coding/${id}` });
     }
   }
   for (const entry of open) {
-    steps.push({ kind: "backlog", text: `Answer again: ${entry.question}`, to: "/backlog" });
+    steps.push({ kind: "backlog", reason: "mock_low_score", text: `Answer again: ${entry.question}`, to: "/backlog" });
   }
 
   let items = 0;
@@ -167,14 +181,14 @@ const todaysPlan = async (
       all.find((i) => i.status === "IN_PROGRESS") ??
       all.find((i) => i.status === "NOT_STARTED");
     if (next && items < 2) {
-      steps.push({ kind: "course", text: `${course.name}: ${next.title}`, to: `/courses/${course.id}` });
+      steps.push({ kind: "course", reason: "course_next", text: `${course.name}: ${next.title}`, to: `/courses/${course.id}` });
       items++;
     }
   }
 
   const weakest = topics.find((t) => t.weak);
   if (weakest) {
-    steps.push({ kind: "mock", text: `Practise your weakest topic: ${weakest.topic}`, to: "/mocks" });
+    steps.push({ kind: "mock", reason: "weak_topic", text: `Practise ${weakest.topic}`, to: "/mocks" });
   }
 
   return steps;
