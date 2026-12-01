@@ -24,7 +24,7 @@ export default function ConfirmButton({
         if (armed) onConfirm();
         setArmed(!armed);
       }}
-      className={`${button} ${armed ? "!border-red-600 !bg-red-600 !text-white" : ""}`}
+      className={`${button} ${armed ? "!border-danger !bg-danger font-semibold !text-page" : ""}`}
     >
       {armed ? confirmLabel : label}
     </button>

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import toast from "react-hot-toast";
+import { ExternalLink } from "lucide-react";
 import courseApi, {
   type Course,
   type Item,
@@ -9,10 +10,10 @@ import ConfirmButton from "../ui/ConfirmButton";
 import {
   button,
   field,
-  link,
   muted,
-  primaryButton,
   text,
+  itemLink,
+  quietButton,
 } from "../ui/styles";
 
 const STATUSES: { value: ItemStatus; label: string }[] = [
@@ -55,6 +56,10 @@ export default function ItemRow({
     });
   };
 
+  const cut = item.title.lastIndexOf(" ") + 1;
+  const leading = item.title.slice(0, cut);
+  const lastWord = item.title.slice(cut);
+
   const flag = () =>
     run(async () => {
       await courseApi.flagItem(item.id);
@@ -63,7 +68,7 @@ export default function ItemRow({
 
   return (
     <li className="py-3">
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex items-center gap-2 sm:gap-3">
         <select
           aria-label={`Status of ${item.title}`}
           value={item.status}
@@ -75,7 +80,7 @@ export default function ItemRow({
               }),
             )
           }
-          className={`${field} !py-1 !text-sm`}
+          className={`${field} shrink-0 !py-1 lg:!text-sm`}
         >
           {STATUSES.map((s) => (
             <option key={s.value} value={s.value}>
@@ -84,15 +89,25 @@ export default function ItemRow({
           ))}
         </select>
 
-        <div className="min-w-0 flex-1 basis-48 break-words">
+        <div className="min-w-0 flex-1 break-words">
           {item.resourceUrl ? (
             <a
               href={item.resourceUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className={link}
+              className={itemLink}
             >
-              {item.title}
+              {leading}
+              {/* The mark never wraps away from the last word. */}
+              <span className="whitespace-nowrap">
+                {lastWord}
+                <ExternalLink
+                  size={13}
+                  aria-hidden="true"
+                  className="ml-1.5 inline align-baseline text-muted"
+                />
+              </span>
+              <span className="sr-only"> (opens in a new tab)</span>
             </a>
           ) : (
             <span className={text}>{item.title}</span>
@@ -101,7 +116,7 @@ export default function ItemRow({
             {item.type === "practice" && "Practice"}
           </span>
           {item.linkOk === false && (
-            <span className="ml-2 text-sm text-red-700 dark:text-red-400">
+            <span className="ml-2 text-sm text-danger">
               Link did not respond
             </span>
           )}
@@ -112,7 +127,7 @@ export default function ItemRow({
 
         <button
           type="button"
-          className={button}
+          className={`${quietButton} -mr-3`}
           aria-expanded={editing}
           aria-label={`Edit ${item.title}`}
           onClick={startEditing}
@@ -144,7 +159,7 @@ export default function ItemRow({
             />
           </label>
           <div className="flex flex-wrap gap-2">
-            <button type="submit" disabled={busy} className={primaryButton}>
+            <button type="submit" disabled={busy} className={button}>
               Save
             </button>
             <button

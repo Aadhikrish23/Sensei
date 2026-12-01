@@ -20,7 +20,6 @@ import {
   muted,
   pageTitle,
   panel,
-  primaryButton,
   sectionTitle,
   text,
 } from "../components/ui/styles";
@@ -159,7 +158,7 @@ export default function InterviewSetup() {
         {matchResult && (
           <div className={`space-y-4 border-t pt-4 ${divider}`}>
             <p className={`${text}`}>
-              <span className="text-2xl font-bold tabular-nums">
+              <span className="text-2xl font-semibold tabular-nums">
                 {matchResult.matchPercentage}%
               </span>{" "}
               match
@@ -182,7 +181,7 @@ export default function InterviewSetup() {
               <button
                 type="button"
                 onClick={handleStartInterview}
-                className={primaryButton}
+                className={button}
               >
                 Start interview
               </button>

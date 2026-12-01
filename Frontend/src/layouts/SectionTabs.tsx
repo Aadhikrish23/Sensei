@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from "react-router-dom";
+import { tab as tabStyle, tabList } from "../components/ui/styles";
 
 type Tab = { to: string; label: string; end?: boolean };
 
@@ -10,24 +11,16 @@ export default function SectionTabs({
   label: string;
   tabs: Tab[];
 }) {
+  // As wide as the pages under it.
   return (
-    <div className="space-y-8">
-      <nav
-        aria-label={label}
-        className="flex gap-6 overflow-x-auto overflow-y-hidden border-b border-samurai-border dark:border-ninja-border"
-      >
+    <div className="max-w-3xl space-y-6">
+      <nav aria-label={label} className={tabList}>
         {tabs.map((tab) => (
           <NavLink
             key={tab.to}
             to={tab.to}
             end={tab.end}
-            className={({ isActive }) =>
-              `-mb-px whitespace-nowrap border-b-2 px-1 pb-3 font-medium transition ${
-                isActive
-                  ? "border-samurai-primary text-samurai-text dark:border-ninja-accent dark:text-ninja-text"
-                  : "border-transparent text-samurai-muted hover:text-samurai-text dark:text-ninja-muted dark:hover:text-ninja-text"
-              }`
-            }
+            className={({ isActive }) => tabStyle(isActive)}
           >
             {tab.label}
           </NavLink>

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { voiceSettings } from "../lib/tts/voices";
 import type { AnswerRecord } from "../types/interview.types";
-import { button, divider, muted, panel, text } from "./ui/styles";
+import { button, muted, panel, text, sectionTitle } from "./ui/styles";
 
 const DIMENSIONS = [
   { key: "technical", label: "Technical" },
@@ -37,12 +37,9 @@ function Bar({ label, score }: { label: string; score: number }) {
         <span className="break-words">{label}</span>
         <span className="tabular-nums">{score.toFixed(1)} / 10</span>
       </div>
-      <div
-        aria-hidden="true"
-        className={`h-1.5 overflow-hidden rounded-full border ${divider}`}
-      >
+      <div aria-hidden="true" className="h-1 bg-line">
         <div
-          className="h-full bg-samurai-primary dark:bg-ninja-accent"
+          className="h-full bg-accent"
           style={{ width: `${score * 10}%` }}
         />
       </div>
@@ -72,7 +69,7 @@ export default function LiveScores({ records }: { records: AnswerRecord[] }) {
       className={`space-y-5 ${panel} ${text}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">
+        <h2 className={sectionTitle}>
           {hideScores ? (
             "Your scores are hidden"
           ) : (

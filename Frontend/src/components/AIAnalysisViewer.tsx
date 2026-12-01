@@ -1,5 +1,5 @@
 import { type ResumeAnalysis } from "../types/resumes.types";
-import { muted } from "./ui/styles";
+import { muted, sectionTitle } from "./ui/styles";
 
 // "work_experience" reads as "Work experience".
 const heading = (key: string) => {
@@ -26,7 +26,7 @@ export default function AIAnalysisViewer({
 
   return (
     <div className="space-y-5">
-      <h2 className="pr-10 text-xl font-bold">{title}</h2>
+      <h2 className={`pr-12 ${sectionTitle}`}>{title}</h2>
       <dl className="space-y-4">
         {filled.map(([key, value]) => (
           <div key={key} className="space-y-1">

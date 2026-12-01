@@ -19,8 +19,8 @@ import {
   field,
   link,
   muted,
-  primaryButton,
   text,
+  pageTitle,
 } from "../components/ui/styles";
 
 const SOURCES = { MOCK: "Mock interview", PRACTICE: "Practice", COURSE: "Course" };
@@ -153,7 +153,7 @@ function Entry({
           <button
             type="submit"
             disabled={busy || recording || !answer.trim()}
-            className={primaryButton}
+            className={button}
           >
             {busy ? "Scoring..." : "Score my answer"}
           </button>
@@ -224,7 +224,7 @@ export default function Backlog() {
   return (
     <div className="max-w-3xl space-y-8">
       <div className="space-y-2">
-        <h1 className={`text-3xl font-bold ${text}`}>Backlog</h1>
+        <h1 className={pageTitle}>Backlog</h1>
         <p className={muted}>
           Questions you answered poorly and items you flagged.
         </p>

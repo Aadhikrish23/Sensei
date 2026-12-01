@@ -8,6 +8,8 @@ import {
   muted,
   primaryButton,
   text,
+  pageTitle,
+  sectionTitle,
 } from "../components/ui/styles";
 import type { InterviewSession } from "../types/interview.types";
 
@@ -44,7 +46,7 @@ export default function Dashboard() {
   return (
     <div className="max-w-3xl space-y-10">
       <div className="space-y-2">
-        <h1 className={`text-3xl font-bold ${text}`}>Dashboard</h1>
+        <h1 className={pageTitle}>Dashboard</h1>
         {overview && week && (
           <p className={muted}>
             {overview.streak > 0
@@ -74,7 +76,7 @@ export default function Dashboard() {
           <p className={`text-lg ${text}`}>You have an interview in progress.</p>
           <Link
             to={`/interview/${unfinished.id}`}
-            className={`inline-block ${primaryButton}`}
+            className={`inline-flex items-center hover:border-accent-hover hover:bg-accent-hover ${primaryButton}`}
           >
             Resume interview
           </Link>
@@ -83,7 +85,7 @@ export default function Dashboard() {
 
       {overview && (
         <section>
-          <h2 className={`text-xl font-semibold ${text}`}>Today's plan</h2>
+          <h2 className={sectionTitle}>Today's plan</h2>
           {overview.plan.length ? (
             <ol className={`divide-y ${divider}`}>
               {overview.plan.map((step, i) => (

@@ -4,25 +4,38 @@
 
 /* The parts the browser draws take the theme too. */
 :root {
-  color-scheme: light;
-  accent-color: #8b1e1e;
-  caret-color: #8b1e1e;
-}
-
-:root.dark {
   color-scheme: dark;
-  accent-color: #00f0ff;
-  caret-color: #00f0ff;
+  accent-color: theme("colors.accent.DEFAULT");
+  caret-color: theme("colors.accent.DEFAULT");
 }
 
 ::selection {
-  background: #8b1e1e;
-  color: #ffffff;
+  background: theme("colors.accent.DEFAULT");
+  color: theme("colors.on-accent");
 }
 
-.dark ::selection {
-  background: #00f0ff;
-  color: #0f0f12;
+@layer base {
+  html {
+    background: theme("colors.page");
+  }
+
+  body {
+    color: theme("colors.fg");
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* Anything focusable without a style of its own. */
+  :focus-visible {
+    outline: 2px solid theme("colors.accent.DEFAULT");
+    outline-offset: 2px;
+  }
+}
+
+/* Browsers tint a field they filled in; keep it the field's own colour. */
+input:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 100px theme("colors.surface") inset;
+  -webkit-text-fill-color: theme("colors.fg");
 }
 
 body {
@@ -40,6 +53,58 @@ h3 {
   text-wrap: balance;
 }
 
+/* Drawn here so they match the fields; the chevron and marks are the muted and
+   on-accent colours, which a picture in a URL cannot read from the palette. */
+select:not([multiple]) {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px;
+  padding-right: 36px;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  appearance: none;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border: 1px solid theme("colors.control");
+  border-radius: 4px;
+  background: theme("colors.surface") center / 100% no-repeat;
+  cursor: pointer;
+}
+
+input[type="radio"] {
+  border-radius: 50%;
+}
+
+input[type="checkbox"]:checked,
+input[type="radio"]:checked {
+  border-color: theme("colors.accent.DEFAULT");
+  background-color: theme("colors.accent.DEFAULT");
+}
+
+input[type="checkbox"]:checked {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23141a00' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 8.5 3 3 6-7'/%3E%3C/svg%3E");
+}
+
+input[type="radio"]:checked {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='3.5' fill='%23141a00'/%3E%3C/svg%3E");
+}
+
+@media (forced-colors: active) {
+  input[type="checkbox"],
+  input[type="radio"] {
+    appearance: auto;
+  }
+}
+
+details[open] > summary > svg {
+  transform: rotate(90deg);
+}
+
 /* Fingers need bigger targets than a pointer does. */
 @media (pointer: coarse) {
   button,
@@ -49,10 +114,11 @@ h3 {
     min-height: 44px;
   }
 
-  input[type="checkbox"],
-  input[type="radio"] {
-    width: 1.25rem;
-    height: 1.25rem;
+  /* The box stays 18px; the whole label is the target. */
+  label:has(> input[type="checkbox"]),
+  label:has(> input[type="radio"]) {
+    min-height: 44px;
+    align-items: center;
   }
 }
 

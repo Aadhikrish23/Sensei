@@ -15,6 +15,7 @@ import {
   muted,
   primaryButton,
   text,
+  pageTitle,
 } from "../components/ui/styles";
 
 function Drafting() {
@@ -145,7 +146,7 @@ export default function Course() {
         <Link to="/courses" className={`text-sm ${link}`}>
           All courses
         </Link>
-        <h1 className={`break-words text-3xl font-bold ${text}`}>
+        <h1 className={`break-words ${pageTitle}`}>
           {course.name}
         </h1>
         <p className={`break-words ${muted}`}>
@@ -199,7 +200,12 @@ export default function Course() {
           <p className={text}>
             This course has no roadmap yet. Draft one, or add modules yourself.
           </p>
-          <button className={primaryButton} onClick={generate} disabled={busy}>
+          {/* A language course already has its practice tool's primary button. */}
+          <button
+            className={course.language ? button : primaryButton}
+            onClick={generate}
+            disabled={busy}
+          >
             Draft roadmap
           </button>
         </div>

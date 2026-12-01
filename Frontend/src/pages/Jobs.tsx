@@ -190,7 +190,7 @@ export default function Jobs() {
                   <button
                     type="button"
                     onClick={() => handleAnalyze(job.id)}
-                    className={job.parsedData ? button : primaryButton}
+                    className={button}
                   >
                     {job.parsedData ? "View analysis" : "Analyze"}
                   </button>

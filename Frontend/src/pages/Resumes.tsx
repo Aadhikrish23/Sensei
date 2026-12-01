@@ -131,7 +131,7 @@ export default function Resumes() {
 
       <div
         className={`flex flex-col items-center rounded-xl border-2 border-dashed p-8 text-center ${
-          dragging ? "border-samurai-primary bg-samurai-primary/10" : divider
+          dragging ? "border-accent bg-accent/10" : divider
         }`}
         onDragOver={(e) => {
           e.preventDefault();
@@ -140,7 +140,7 @@ export default function Resumes() {
         onDragLeave={() => setDragging(false)}
         onDrop={handleDrop}
       >
-        <UploadCloud size={32} className="mb-3 text-samurai-primary dark:text-ninja-accent" aria-hidden="true" />
+        <UploadCloud size={32} className={`mb-3 ${muted}`} aria-hidden="true" />
         <p className={`font-medium ${text}`}>Drag your resume here</p>
         {/* The input stays focusable, only out of sight. */}
         <label className={`mt-1 cursor-pointer ${link} focus-within:underline`}>
@@ -187,7 +187,7 @@ export default function Resumes() {
                   <button
                     type="button"
                     onClick={() => handleAnalyze(resume.id)}
-                    className={resume.parsedData ? button : primaryButton}
+                    className={button}
                   >
                     {resume.parsedData ? "View analysis" : "Analyze"}
                   </button>

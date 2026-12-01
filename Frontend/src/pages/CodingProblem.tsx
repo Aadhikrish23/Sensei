@@ -23,6 +23,8 @@ import {
   muted,
   primaryButton,
   text,
+  pageTitle,
+  sectionTitle,
 } from "../components/ui/styles";
 
 const starter = (problem: Problem, language: Language) => {
@@ -221,7 +223,7 @@ function Workspace({
           <Link to="/mocks/coding" className={`text-sm ${link}`}>
             All problems
           </Link>
-          <h1 className={`break-words text-3xl font-bold ${text}`}>
+          <h1 className={`break-words ${pageTitle}`}>
             {problem.title}
           </h1>
           <p className={`text-sm capitalize ${muted}`}>
@@ -234,7 +236,7 @@ function Workspace({
             <p className={`leading-relaxed ${text}`}>{problem.statement}</p>
 
             <div className="space-y-2">
-              <h2 className={`font-semibold ${text}`}>Examples</h2>
+              <h2 className={sectionTitle}>Examples</h2>
               {problem.samples.map((sample, i) => (
                 <pre
                   key={i}
@@ -284,7 +286,7 @@ function Workspace({
 
         {problem.attempts.length > 0 && !interview && (
           <div className="space-y-1">
-            <h2 className={`font-semibold ${text}`}>Earlier attempts</h2>
+            <h2 className={sectionTitle}>Earlier attempts</h2>
             {problem.attempts.map((a) => (
               <p key={a.id} className={`text-sm tabular-nums ${muted}`}>
                 {new Date(a.createdAt).toLocaleDateString()}: {a.testsPassed}/
@@ -325,7 +327,7 @@ function Workspace({
             <span
               role="timer"
               className={`ml-auto text-lg font-semibold tabular-nums ${
-                remaining < 60 ? "text-red-700 dark:text-red-400" : text
+                remaining < 60 ? "text-danger" : text
               }`}
             >
               {clock(remaining)} left

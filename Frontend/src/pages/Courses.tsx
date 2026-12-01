@@ -11,10 +11,12 @@ import {
   button,
   divider,
   field,
-  link,
   muted,
   primaryButton,
   text,
+  pageTitle,
+  itemLink,
+  sectionTitle,
 } from "../components/ui/styles";
 
 const TRACKS: { value: Track; label: string }[] = [
@@ -101,7 +103,7 @@ export default function Courses() {
   return (
     <div className="max-w-3xl space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className={`text-3xl font-bold ${text}`}>Courses</h1>
+        <h1 className={pageTitle}>Courses</h1>
         {!showForm && courses && (
           <button className={primaryButton} onClick={() => setAdding(true)}>
             New course
@@ -123,9 +125,7 @@ export default function Courses() {
 
       {showForm && (
         <form onSubmit={create} className={`space-y-4 border-b pb-8 ${divider}`}>
-          <h2 className={`text-xl font-semibold ${text}`}>
-            What do you want to learn?
-          </h2>
+          <h2 className={sectionTitle}>What do you want to learn?</h2>
 
           <div className="flex flex-wrap gap-2">
             {SUGGESTIONS.map((name) => (
@@ -247,14 +247,14 @@ export default function Courses() {
 
         return (
           <section key={track.value}>
-            <h2 className={`text-xl font-semibold ${text}`}>{track.label}</h2>
+            <h2 className={sectionTitle}>{track.label}</h2>
             <ul className={`divide-y ${divider}`}>
               {list.map((course) => (
                 <li key={course.id} className={`space-y-2 py-4 ${divider}`}>
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <Link
                       to={`/courses/${course.id}`}
-                      className={`${link} break-words text-lg font-medium`}
+                      className={`${itemLink} break-words text-base font-medium`}
                     >
                       {course.name}
                     </Link>

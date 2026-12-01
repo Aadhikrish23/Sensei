@@ -1,6 +1,6 @@
 // Sensei as a desktop app: the website, loaded from inside the app, with the
 // voice made on this computer.
-import { app, BrowserWindow, ipcMain, net, protocol, session, shell } from "electron";
+import { app, BrowserWindow, ipcMain, nativeTheme, net, protocol, session, shell } from "electron";
 import { existsSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -67,6 +67,8 @@ const open = () => {
     show: !smoke,
     autoHideMenuBar: true,
     title: "Sensei",
+    // The page colour, so no white shows before the page has drawn.
+    backgroundColor: "#0b0b0c",
     webPreferences: {
       preload: path.join(here, "preload.cjs"),
       contextIsolation: true,
@@ -107,6 +109,8 @@ app.on("second-instance", () => {
 });
 
 app.whenReady().then(async () => {
+  // The app is dark only, and so are the title bar and menus around it.
+  nativeTheme.themeSource = "dark";
   if (!existsSync(path.join(renderer, "index.html"))) {
     console.error("The website is missing. Run: npm run renderer");
     app.exit(1);
