@@ -5,18 +5,24 @@ import mockApi from "../api/mock.api";
 import useStudyTime from "../hooks/useStudyTime";
 import ModuleSection from "../components/course/ModuleSection";
 import LanguagePanel from "../components/language/LanguagePanel";
+import PageHeader, { pageBody } from "../components/PageHeader";
+import LoadError from "../components/ui/LoadError";
 import ProgressBar from "../components/ui/ProgressBar";
+import Skeleton from "../components/ui/Skeleton";
 import type { Run } from "../components/course/ItemRow";
 import ConfirmButton from "../components/ui/ConfirmButton";
 import {
   button,
+  buttonLink,
+  card,
   field,
-  link,
   muted,
   primaryButton,
+  sectionTitle,
   text,
-  pageTitle,
 } from "../components/ui/styles";
+
+const BACK = { to: "/courses", label: "All courses" };
 
 function Drafting() {
   const [seconds, setSeconds] = useState(0);
@@ -27,7 +33,7 @@ function Drafting() {
   }, []);
 
   return (
-    <div role="status" className="space-y-2">
+    <div role="status" className={`space-y-2 ${card}`}>
       <p className={text}>Drafting your roadmap. This usually takes under a minute.</p>
       <ProgressBar label="Drafting roadmap" />
       <p className={`text-sm tabular-nums ${muted}`}>{seconds}s</p>
@@ -42,9 +48,12 @@ export default function Course() {
 
   const [course, setCourse] = useState<CourseData | null>(null);
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [drafting, setDrafting] = useState(false);
   const [newModule, setNewModule] = useState("");
+  // The roadmap's editing controls stay out of the way until asked for.
+  const [managing, setManaging] = useState(false);
   const autoStarted = useRef(false);
   useStudyTime(courseId);
 
@@ -77,9 +86,9 @@ export default function Course() {
         }
       })
       .catch(() => setFailed(true));
-    // Load once per course.
+    // Load once per course, and again when asked to.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [courseId]);
+  }, [courseId, attempt]);
 
   const run: Run = async (change) => {
     setBusy(true);
@@ -110,6 +119,8 @@ export default function Course() {
     run(async () => {
       const updated = await courseApi.addModule(courseId, newModule);
       setNewModule("");
+      // The first module ends the empty state, which was showing this form.
+      if (!course?.modules.length) setManaging(true);
       return updated;
     });
   };
@@ -121,17 +132,31 @@ export default function Course() {
     });
 
   if (!course) {
-    return failed ? (
-      <p role="alert" className={text}>
-        We couldn't load this course.{" "}
-        <Link to="/courses" className={link}>
-          Back to courses
-        </Link>
-      </p>
-    ) : (
-      <p role="status" className={muted}>
-        Loading...
-      </p>
+    return (
+      <>
+        <PageHeader title="Course" back={BACK} />
+        <div className={pageBody}>
+          {failed ? (
+            <div className="rounded-xl border p-5">
+              <LoadError
+                message="We couldn't load this course."
+                retry={() => {
+                  setFailed(false);
+                  setAttempt((n) => n + 1);
+                }}
+              >
+                <Link to="/courses" className={buttonLink}>
+                  Back to courses
+                </Link>
+              </LoadError>
+            </div>
+          ) : (
+            <div className="rounded-xl border p-5">
+              <Skeleton label="Loading course" lines={5} />
+            </div>
+          )}
+        </div>
+      </>
     );
   }
 
@@ -139,36 +164,54 @@ export default function Course() {
   const studied = course.modules.some((m) =>
     m.items.some((i) => i.status !== "NOT_STARTED"),
   );
+  // The module being worked on is the one open on arrival.
+  const current = (
+    course.modules.find((m) => m.items.some((i) => i.status !== "DONE")) ??
+    course.modules[0]
+  )?.id;
+  const empty = !course.modules.length;
+  // With no modules there is nothing to switch editing on for.
+  const showManage = !drafting && (managing || empty);
+  const testable = total > 0 && !course.language;
 
   return (
-    <div className="max-w-3xl space-y-10">
-      <div className="space-y-3">
-        <Link to="/courses" className={`text-sm ${link}`}>
-          All courses
-        </Link>
-        <h1 className={`break-words ${pageTitle}`}>
-          {course.name}
-        </h1>
-        <p className={`break-words ${muted}`}>
-          {course.goal} ({course.level})
-        </p>
+    <>
+      <PageHeader title={course.name} back={BACK} />
 
-        {total > 0 && (
-          <>
-            <ProgressBar label="Course progress" value={done} max={total} />
-            <p className={`break-words ${text}`}>
-              <span className="tabular-nums">
-                {done} of {total} done.
-              </span>{" "}
-              {course.nextItem
-                ? `Next: ${course.nextItem.title}`
-                : "All items done."}
+      <div className={pageBody}>
+        <section className="flex flex-wrap items-center justify-between gap-5 rounded-xl border bg-surface px-5 py-5 sm:px-6">
+          <div className="min-w-0 flex-[1_1_320px] space-y-2">
+            <p className={`break-words ${muted}`}>
+              {course.goal} ({course.level})
             </p>
-          </>
-        )}
-
-        {total > 0 && !course.language && (
-          <div className="space-y-1">
+            {total > 0 && (
+              <>
+                <p className={`break-words ${text}`}>
+                  <span className="tabular-nums">
+                    {done} of {total} done.
+                  </span>{" "}
+                  {course.nextItem
+                    ? `Next: ${course.nextItem.title}`
+                    : "All items done."}
+                </p>
+                <div className="max-w-md">
+                  <ProgressBar
+                    label="Course progress"
+                    value={done}
+                    max={total}
+                  />
+                </div>
+              </>
+            )}
+            {testable && (
+              <p className={`text-sm ${muted}`}>
+                {studied
+                  ? "Test me is a 15-minute mock on the items you have started or finished."
+                  : "Start or finish an item to be tested on it."}
+              </p>
+            )}
+          </div>
+          {testable && (
             <button
               className={primaryButton}
               disabled={busy || !studied}
@@ -176,70 +219,95 @@ export default function Course() {
             >
               {busy ? "Working..." : "Test me"}
             </button>
-            <p className={`text-sm ${muted}`}>
-              {studied
-                ? "A 15-minute mock on the items you have started or finished."
-                : "Start or finish an item to be tested on it."}
+          )}
+        </section>
+
+        {course.language && (
+          <LanguagePanel
+            courseId={course.id}
+            code={course.language}
+            onLevel={() => run(() => courseApi.get(courseId))}
+          />
+        )}
+
+        {drafting && <Drafting />}
+
+        {!drafting && empty && (
+          <div className={`space-y-3 ${card}`}>
+            <p className={text}>
+              This course has no roadmap yet. Draft one, or add modules
+              yourself.
             </p>
+            {/* A language course already has its practice tool's primary button. */}
+            <button
+              className={course.language ? button : primaryButton}
+              onClick={generate}
+              disabled={busy}
+            >
+              Draft roadmap
+            </button>
+          </div>
+        )}
+
+        {!empty && (
+          <section aria-labelledby="roadmap" className="rounded-xl border">
+            <div className="flex min-h-[52px] flex-wrap items-center justify-between gap-3 px-3 py-2.5 sm:px-[18px]">
+              <h2 id="roadmap" className={sectionTitle}>
+                Roadmap
+              </h2>
+              <button
+                type="button"
+                className={button}
+                onClick={() => setManaging(!managing)}
+              >
+                {managing ? "Done editing" : "Edit roadmap"}
+              </button>
+            </div>
+
+            {course.modules.map((module) => (
+              <ModuleSection
+                key={module.id}
+                module={module}
+                run={run}
+                busy={busy}
+                managing={managing}
+                initiallyOpen={module.id === current}
+              />
+            ))}
+          </section>
+        )}
+
+        {showManage && (
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <form
+              onSubmit={addModule}
+              className="flex min-w-0 max-w-xl flex-[1_1_280px] flex-wrap gap-2"
+            >
+              <input
+                required
+                maxLength={200}
+                aria-label="New module title"
+                placeholder="Add a module"
+                value={newModule}
+                onChange={(e) => setNewModule(e.target.value)}
+                className={`${field} min-w-0 flex-1`}
+              />
+              <button type="submit" disabled={busy} className={button}>
+                Add module
+              </button>
+            </form>
+
+            <ConfirmButton
+              quiet
+              className="ml-auto"
+              label="Delete course"
+              confirmLabel="Press again to delete this course"
+              disabled={busy}
+              onConfirm={remove}
+            />
           </div>
         )}
       </div>
-
-      {course.language && (
-        <LanguagePanel
-          courseId={course.id}
-          code={course.language}
-          onLevel={() => run(() => courseApi.get(courseId))}
-        />
-      )}
-
-      {drafting && <Drafting />}
-
-      {!drafting && !course.modules.length && (
-        <div className="space-y-3">
-          <p className={text}>
-            This course has no roadmap yet. Draft one, or add modules yourself.
-          </p>
-          {/* A language course already has its practice tool's primary button. */}
-          <button
-            className={course.language ? button : primaryButton}
-            onClick={generate}
-            disabled={busy}
-          >
-            Draft roadmap
-          </button>
-        </div>
-      )}
-
-      {course.modules.map((module) => (
-        <ModuleSection key={module.id} module={module} run={run} busy={busy} />
-      ))}
-
-      {!drafting && (
-        <div className="space-y-6">
-          <form onSubmit={addModule} className="flex flex-wrap gap-2">
-            <input
-              required
-              maxLength={200}
-              aria-label="New module title"
-              placeholder="Add a module"
-              value={newModule}
-              onChange={(e) => setNewModule(e.target.value)}
-              className={`${field} min-w-0 flex-1`}
-            />
-            <button type="submit" disabled={busy} className={button}>
-              Add module
-            </button>
-          </form>
-
-          <ConfirmButton
-            label="Delete course"
-            confirmLabel="Press again to delete this course"
-            disabled={busy}
-            onConfirm={remove}
-          />
-        </div>
-      )}
-    </div>
+    </>
   );
 }

@@ -13,15 +13,20 @@ import ReadAloud from "../components/ReadAloud";
 import SpeakAnswer from "../components/SpeakAnswer";
 import { addPhrase } from "../lib/addPhrase";
 import EmptyState from "../components/ui/EmptyState";
+import LoadError from "../components/ui/LoadError";
+import PageHeader, { pageBody } from "../components/PageHeader";
+import Skeleton from "../components/ui/Skeleton";
 import {
   button,
-  divider,
+  buttonLink,
   field,
-  link,
   muted,
+  quietButton,
+  quietLink,
+  sectionTitle,
   text,
-  pageTitle,
 } from "../components/ui/styles";
+import { formatDate } from "../utils/date";
 
 const SOURCES = { MOCK: "Mock interview", PRACTICE: "Practice", COURSE: "Course" };
 
@@ -79,61 +84,85 @@ function Entry({
       ? `/${kind === "react" ? "frontend" : "coding"}/${taskId}`
       : undefined;
 
-  return (
-    <li className="space-y-3 py-4">
-      <div>
-        <p className={`break-words ${text}`}>{entry.question}</p>
-        <p className={`text-sm ${muted}`}>
-          {entry.topic}. {SOURCES[entry.source]}, added{" "}
-          {new Date(entry.createdAt).toLocaleDateString()}
-          {entry.status === "CLEARED" && ". Cleared"}
-        </p>
-      </div>
+  const context = <span className="sr-only">: {entry.question}</span>;
+  const courseLink = entry.course && `/courses/${entry.course.id}`;
+  // One thing to do with the row, outlined as in the other lists.
+  const main = canAnswer ? (
+    <button
+      type="button"
+      className={button}
+      aria-expanded={open}
+      onClick={() => setOpen(!open)}
+    >
+      {open ? "Close" : "Answer again"}
+      {context}
+    </button>
+  ) : practiceLink ? (
+    <Link to={practiceLink} className={buttonLink}>
+      Solve it again
+      {context}
+    </Link>
+  ) : courseLink ? (
+    <Link to={courseLink} className={`${buttonLink} break-words`}>
+      Open {entry.course?.name}
+      {context}
+    </Link>
+  ) : null;
 
-      <div className="flex flex-wrap items-center gap-2">
-        {canAnswer && (
-          <button
-            className={button}
-            aria-expanded={open}
-            onClick={() => setOpen(!open)}
-          >
-            {open ? "Close" : "Try again"}
-          </button>
-        )}
-        {practiceLink && (
-          <Link to={practiceLink} className={`text-sm ${link}`}>
-            Solve it again
-          </Link>
-        )}
-        {entry.course && (
-          <Link to={`/courses/${entry.course.id}`} className={`text-sm ${link}`}>
-            Open {entry.course.name}
-          </Link>
-        )}
-        <button
-          className={button}
-          disabled={busy}
-          onClick={() =>
-            setStatus(entry.status === "OPEN" ? "CLEARED" : "OPEN")
-          }
-        >
-          {entry.status === "OPEN" ? "Mark cleared" : "Reopen"}
-        </button>
-        <ConfirmButton
-          label="Delete"
-          confirmLabel="Press again to delete"
-          disabled={busy}
-          onConfirm={() =>
-            run(async () => {
-              await backlogApi.remove(entry.id);
-              onChange();
-            })
-          }
-        />
+  return (
+    <li className="space-y-3 px-3 py-3 sm:px-[18px]">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="min-w-0 flex-[1_1_360px]">
+          <p className={`break-words font-medium ${text}`}>{entry.question}</p>
+          <p className={`text-sm ${muted}`}>
+            {entry.topic}. {SOURCES[entry.source]}, added{" "}
+            {formatDate(entry.createdAt)}
+            {entry.status === "CLEARED" && ". Cleared"}
+          </p>
+        </div>
+
+        {/* On a phone the main action has its own line, the rest one below. */}
+        <div className="flex w-full flex-col items-start gap-1 sm:w-auto sm:flex-row sm:items-center sm:gap-2">
+          {main}
+          {/* Pulled out by the buttons' padding, so their words line up. */}
+          <div className="-mx-3 flex flex-wrap items-center sm:ml-0">
+            {/* Beside another main action, the course is a lesser one. */}
+            {courseLink && (canAnswer || practiceLink) && (
+              <Link to={courseLink} className={`${quietLink} break-words`}>
+                Open {entry.course?.name}
+                {context}
+              </Link>
+            )}
+            <button
+              type="button"
+              className={quietButton}
+              disabled={busy}
+              onClick={() =>
+                setStatus(entry.status === "OPEN" ? "CLEARED" : "OPEN")
+              }
+            >
+              {entry.status === "OPEN" ? "Mark cleared" : "Reopen"}
+              {context}
+            </button>
+            <ConfirmButton
+              quiet
+              context={entry.question}
+              label="Delete"
+              confirmLabel="Press again to delete"
+              disabled={busy}
+              onConfirm={() =>
+                run(async () => {
+                  await backlogApi.remove(entry.id);
+                  onChange();
+                })
+              }
+            />
+          </div>
+        </div>
       </div>
 
       {open && canAnswer && (
-        <form onSubmit={retry} className="space-y-3">
+        <form onSubmit={retry} className="max-w-3xl space-y-3">
           <ReadAloud value={entry.question} />
           <textarea
             required
@@ -211,9 +240,18 @@ export default function Backlog() {
 
   useEffect(load, [load]);
 
-  useEffect(() => {
+  const loadCourses = useCallback(() => {
     courseApi.list().then(setCourses).catch(console.error);
   }, []);
+
+  useEffect(loadCourses, [loadCourses]);
+
+  const retry = () => {
+    setFailed(false);
+    setData(null);
+    load();
+    loadCourses();
+  };
 
   // An empty value means "no filter".
   const set = (key: keyof BacklogFilter, value: string) =>
@@ -221,82 +259,93 @@ export default function Backlog() {
 
   const filtered = filter.courseId || filter.topic || filter.status !== "OPEN";
 
+  const count = data?.entries.length ?? 0;
+
   return (
-    <div className="max-w-3xl space-y-8">
-      <div className="space-y-2">
-        <h1 className={pageTitle}>Backlog</h1>
-        <p className={muted}>
-          Questions you answered poorly and items you flagged.
-        </p>
-      </div>
+    <>
+      <PageHeader title="Backlog" />
 
-      <div className="flex flex-wrap gap-3">
-        <select
-          aria-label="Status"
-          value={filter.status ?? ""}
-          onChange={(e) => set("status", e.target.value)}
-          className={field}
-        >
-          <option value="OPEN">Open</option>
-          <option value="CLEARED">Cleared</option>
-          <option value="">All statuses</option>
-        </select>
-        <select
-          aria-label="Course"
-          value={filter.courseId ?? ""}
-          onChange={(e) => set("courseId", e.target.value)}
-          className={`${field} max-w-full`}
-        >
-          <option value="">All courses</option>
-          {courses.map((course) => (
-            <option key={course.id} value={course.id}>
-              {course.name}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Topic"
-          value={filter.topic ?? ""}
-          onChange={(e) => set("topic", e.target.value)}
-          className={`${field} max-w-full`}
-        >
-          <option value="">All topics</option>
-          {data?.topics.map(({ topic, open }) => (
-            <option key={topic} value={topic}>
-              {topic} ({open} open)
-            </option>
-          ))}
-        </select>
-      </div>
+      <div className={pageBody}>
+        <div className="flex flex-wrap gap-3">
+          <select
+            aria-label="Status"
+            value={filter.status ?? ""}
+            onChange={(e) => set("status", e.target.value)}
+            className={field}
+          >
+            <option value="OPEN">Open</option>
+            <option value="CLEARED">Cleared</option>
+            <option value="">All statuses</option>
+          </select>
+          <select
+            aria-label="Course"
+            value={filter.courseId ?? ""}
+            onChange={(e) => set("courseId", e.target.value)}
+            className={`${field} max-w-full`}
+          >
+            <option value="">All courses</option>
+            {courses.map((course) => (
+              <option key={course.id} value={course.id}>
+                {course.name}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Topic"
+            value={filter.topic ?? ""}
+            onChange={(e) => set("topic", e.target.value)}
+            className={`${field} max-w-full`}
+          >
+            <option value="">All topics</option>
+            {data?.topics.map(({ topic, open }) => (
+              <option key={topic} value={topic}>
+                {topic} ({open} open)
+              </option>
+            ))}
+          </select>
+        </div>
 
-      {failed ? (
-        <p role="alert" className={text}>
-          We couldn't load your backlog.{" "}
-          <button className={link} onClick={load}>
-            Try again
-          </button>
-        </p>
-      ) : !data ? (
-        <p role="status" className={muted}>
-          Loading...
-        </p>
-      ) : !data.entries.length ? (
-        <EmptyState
-          icon={ListTodo}
-          title={filtered ? "Nothing matches" : "Nothing to revisit"}
-          description={
-            filtered
-              ? "Change the filters to see other entries."
-              : "Missed mock questions and flagged course items collect here."
-          }
-        />
-      ) : (
-        <ul className={`divide-y ${divider}`}>
-          {data.entries.map((entry) => (
-            <Entry key={entry.id} entry={entry} onChange={load} />
-          ))}
-        </ul>
-      )}
-    </div>
+        <section aria-labelledby="entries" className="rounded-xl border">
+          <div className="border-b px-3 py-2.5 sm:px-[18px]">
+            <h2 id="entries" className={sectionTitle}>
+              {data && !failed && count
+                ? `${count} ${count === 1 ? "entry" : "entries"}`
+                : "Entries"}
+            </h2>
+            <p className={`text-sm ${muted}`}>
+              Questions you answered poorly and items you flagged.
+            </p>
+          </div>
+
+          {failed ? (
+            <div className="px-3 py-4 sm:px-[18px]">
+              <LoadError message="We couldn't load your backlog." retry={retry} />
+            </div>
+          ) : !data ? (
+            <div className="px-3 py-4 sm:px-[18px]">
+              <Skeleton label="Loading your backlog" lines={5} />
+            </div>
+          ) : !count ? (
+            <div className="px-3 sm:px-[18px]">
+              <EmptyState
+                icon={ListTodo}
+                title={filtered ? "Nothing matches" : "Nothing to revisit"}
+                description={
+                  filtered
+                    ? "Change the filters to see other entries."
+                    : "Missed mock questions and flagged course items collect here."
+                }
+              />
+            </div>
+          ) : (
+            <ul className="divide-y">
+              {data.entries.map((entry) => (
+                <Entry key={entry.id} entry={entry} onChange={load} />
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+    </>
   );
 }

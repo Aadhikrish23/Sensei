@@ -25,12 +25,12 @@ export default function AIAnalysisViewer({
   const filled = Object.entries(data).filter(([, value]) => line(value));
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <h2 className={`pr-12 ${sectionTitle}`}>{title}</h2>
-      <dl className="space-y-4">
+      <dl className="divide-y border-t">
         {filled.map(([key, value]) => (
-          <div key={key} className="space-y-1">
-            <dt className={`text-sm font-semibold ${muted}`}>{heading(key)}</dt>
+          <div key={key} className="space-y-1 py-3 last:pb-0">
+            <dt className={`text-sm ${muted}`}>{heading(key)}</dt>
             {Array.isArray(value) && typeof value[0] === "object" ? (
               value.map((item, i) => (
                 <dd key={i} className="break-words">

@@ -15,17 +15,22 @@ import CodeEditor from "../components/code/CodeEditor";
 import FollowUps from "../components/code/FollowUps";
 import ComplexityPanel from "../components/code/ComplexityPanel";
 import ConfirmButton from "../components/ui/ConfirmButton";
+import PageHeader, { pageBody } from "../components/PageHeader";
+import LoadError from "../components/ui/LoadError";
+import Skeleton from "../components/ui/Skeleton";
+import Table, { Cell, Row } from "../components/ui/Table";
 import {
   button,
-  divider,
+  buttonLink,
+  card,
   field,
-  link,
   muted,
   primaryButton,
+  quietButton,
   text,
-  pageTitle,
   sectionTitle,
 } from "../components/ui/styles";
+import { formatDate } from "../utils/date";
 
 const starter = (problem: Problem, language: Language) => {
   const name = problem.entry[language];
@@ -59,6 +64,15 @@ const clock = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
 const show = (value: unknown) => JSON.stringify(value);
+
+const BACK = { to: "/mocks/coding", label: "All problems" };
+const LANGUAGES: Record<Language, string> = {
+  javascript: "JavaScript",
+  python: "Python",
+};
+// Earlier attempts shown before "Show all".
+const RECENT = 3;
+const codeBlock = "overflow-x-auto rounded-lg border bg-surface p-3 text-sm";
 
 function Workspace({
   problem,
@@ -215,257 +229,306 @@ function Workspace({
   };
 
   const hintLimit = interview ? 1 : problem.hintCount;
+  const [allAttempts, setAllAttempts] = useState(false);
+  // The complexity answer sits under the run results, away from its button.
+  const [complexitySlot, setComplexitySlot] = useState<HTMLElement | null>(
+    null,
+  );
 
   return (
-    <div className="grid gap-8 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-      <div className="min-w-0 space-y-6">
-        <div className="space-y-2">
-          <Link to="/mocks/coding" className={`text-sm ${link}`}>
-            All problems
-          </Link>
-          <h1 className={`break-words ${pageTitle}`}>
-            {problem.title}
-          </h1>
-          <p className={`text-sm capitalize ${muted}`}>
-            {problem.difficulty}, {problem.topic.toLowerCase()}
-          </p>
-        </div>
+    <>
+      <PageHeader title={problem.title} back={BACK}>
+        <p className={`capitalize ${muted}`}>
+          {problem.difficulty}, {problem.topic.toLowerCase()}
+        </p>
+      </PageHeader>
 
-        {!waiting && (
-          <>
-            <p className={`leading-relaxed ${text}`}>{problem.statement}</p>
+      <div className={pageBody}>
+        <div
+          // Side by side, the editor takes both rows and the earlier attempts
+          // sit under the problem; stacked, they come after the editor.
+          className={
+            waiting
+              ? "max-w-2xl"
+              : "grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] xl:grid-rows-[auto_1fr]"
+          }
+        >
+          {!waiting && (
+            <div className="min-w-0 space-y-6">
+              <section className={`space-y-4 ${card}`}>
+                <p className={`leading-relaxed ${text}`}>{problem.statement}</p>
 
-            <div className="space-y-2">
-              <h2 className={sectionTitle}>Examples</h2>
-              {problem.samples.map((sample, i) => (
-                <pre
-                  key={i}
-                  className={`overflow-x-auto rounded-lg border p-3 text-sm ${divider} ${text}`}
-                >
-                  {problem.params
-                    .map((name, j) => `${name} = ${show(sample.args[j])}`)
-                    .join("\n")}
-                  {`\nexpected: ${show(sample.expected)}`}
-                </pre>
-              ))}
+                <div className="space-y-2">
+                  <h2 className={sectionTitle}>Examples</h2>
+                  {problem.samples.map((sample, i) => (
+                    <pre key={i} className={`${codeBlock} ${text}`}>
+                      {problem.params
+                        .map((name, j) => `${name} = ${show(sample.args[j])}`)
+                        .join("\n")}
+                      {`\nexpected: ${show(sample.expected)}`}
+                    </pre>
+                  ))}
+                </div>
+
+                <div className="space-y-2">
+                  {hints.slice(0, hintLimit).map((hint, i) => (
+                    <p key={i} className={text}>
+                      <span className="font-semibold">Hint {i + 1}: </span>
+                      {hint}
+                    </p>
+                  ))}
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      className={button}
+                      disabled={hints.length >= hintLimit || finished}
+                      onClick={askHint}
+                    >
+                      {hints.length >= hintLimit
+                        ? "No more hints"
+                        : "Show a hint"}
+                    </button>
+                    {(!interview || finished) && !solution && (
+                      <ConfirmButton
+                        label="Show solution"
+                        confirmLabel="Press again to see the answer"
+                        onConfirm={reveal}
+                      />
+                    )}
+                  </div>
+                  {solution && (
+                    <pre className={`${codeBlock} ${text}`}>
+                      {solution[language]}
+                    </pre>
+                  )}
+                </div>
+              </section>
+
             </div>
-
-            <div className="space-y-2">
-              {hints.slice(0, hintLimit).map((hint, i) => (
-                <p key={i} className={text}>
-                  <span className="font-semibold">Hint {i + 1}: </span>
-                  {hint}
-                </p>
-              ))}
-              <div className="flex flex-wrap gap-2">
-                <button
-                  className={button}
-                  disabled={hints.length >= hintLimit || finished}
-                  onClick={askHint}
-                >
-                  {hints.length >= hintLimit ? "No more hints" : "Show a hint"}
-                </button>
-                {(!interview || finished) && !solution && (
-                  <ConfirmButton
-                    label="Show solution"
-                    confirmLabel="Press again to see the answer"
-                    onConfirm={reveal}
-                  />
-                )}
-              </div>
-              {solution && (
-                <pre
-                  className={`overflow-x-auto rounded-lg border p-3 text-sm ${divider} ${text}`}
-                >
-                  {solution[language]}
-                </pre>
-              )}
-            </div>
-          </>
-        )}
-
-        {problem.attempts.length > 0 && !interview && (
-          <div className="space-y-1">
-            <h2 className={sectionTitle}>Earlier attempts</h2>
-            {problem.attempts.map((a) => (
-              <p key={a.id} className={`text-sm tabular-nums ${muted}`}>
-                {new Date(a.createdAt).toLocaleDateString()}: {a.testsPassed}/
-                {a.testsTotal} tests, {clock(a.timeTakenSeconds)},{" "}
-                {a.hintsUsed} {a.hintsUsed === 1 ? "hint" : "hints"},{" "}
-                {a.language}
-              </p>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <div className="min-w-0 space-y-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <select
-            aria-label="Mode"
-            value={mode}
-            disabled={busy !== null || (interview && !waiting && !finished)}
-            onChange={(e) => restart(e.target.value as Mode)}
-            className={field}
-          >
-            <option value="PRACTICE">Practice, untimed</option>
-            <option value="INTERVIEW">
-              Interview, {problem.minutes} minutes
-            </option>
-          </select>
-          <select
-            aria-label="Language"
-            value={language}
-            disabled={busy !== null || finished}
-            onChange={(e) => switchLanguage(e.target.value as Language)}
-            className={field}
-          >
-            <option value="javascript">JavaScript</option>
-            <option value="python">Python</option>
-          </select>
-          {interview && !waiting && !finished && (
-            <span
-              role="timer"
-              className={`ml-auto text-lg font-semibold tabular-nums ${
-                remaining < 60 ? "text-danger" : text
-              }`}
-            >
-              {clock(remaining)} left
-            </span>
           )}
-        </div>
 
-        {waiting ? (
-          <div className="space-y-3">
-            <p className={text}>
-              You have {problem.minutes} minutes, one hint and one submission.
-              The problem appears when you start. Follow-up questions come after
-              you submit.
-            </p>
-            <button
-              className={primaryButton}
-              onClick={() => {
-                autoSubmitted.current = false;
-                setStartedAt(Date.now());
-                setNow(Date.now());
-              }}
-            >
-              Start the interview
-            </button>
-          </div>
-        ) : (
-          <>
-            <CodeEditor
-              language={language}
-              value={code}
-              onChange={edit}
-              readOnly={finished}
-            />
-            <div className="flex flex-wrap gap-2">
-              <button
-                className={button}
-                disabled={busy !== null || finished}
-                onClick={run}
-              >
-                {busy === "run" ? "Running..." : "Run examples"}
-              </button>
-              <button
-                className={primaryButton}
-                disabled={busy !== null || finished}
-                onClick={submit}
-              >
-                {busy === "submit" ? "Testing..." : "Submit"}
-              </button>
-              {finished && (
-                <button className={button} onClick={() => restart("INTERVIEW")}>
-                  New interview
-                </button>
-              )}
-              {busy && language === "python" && (
-                <span className={`text-sm ${muted}`}>
-                  The first Python run downloads the runtime.
-                </span>
-              )}
-            </div>
-          </>
-        )}
-
-        <div aria-live="polite" className="space-y-3">
-          {sampleRun?.map((output, i) => {
-            const passed =
-              !output.error &&
-              sameValue(output.value, problem.samples[i].expected);
-            return (
-              <div
-                key={i}
-                className={`rounded-lg border p-3 text-sm ${divider} ${text}`}
-              >
-                <p className="font-semibold">
-                  Example {i + 1}: {passed ? "passed" : "failed"}
-                  <span className={`ml-2 font-normal ${muted}`}>
-                    {output.ms} ms
+          <div
+            className={`min-w-0 space-y-4 ${
+              waiting ? "" : "xl:col-start-2 xl:row-span-2 xl:row-start-1"
+            }`}
+          >
+            <section aria-label="Editor" className="rounded-xl border">
+              <div className="flex flex-wrap items-center gap-2 p-3">
+                <select
+                  aria-label="Mode"
+                  value={mode}
+                  disabled={
+                    busy !== null || (interview && !waiting && !finished)
+                  }
+                  onChange={(e) => restart(e.target.value as Mode)}
+                  className={field}
+                >
+                  <option value="PRACTICE">Practice, untimed</option>
+                  <option value="INTERVIEW">
+                    Interview, {problem.minutes} minutes
+                  </option>
+                </select>
+                <select
+                  aria-label="Language"
+                  value={language}
+                  disabled={busy !== null || finished}
+                  onChange={(e) => switchLanguage(e.target.value as Language)}
+                  className={field}
+                >
+                  <option value="javascript">JavaScript</option>
+                  <option value="python">Python</option>
+                </select>
+                {interview && !waiting && !finished && (
+                  <span
+                    role="timer"
+                    className={`ml-auto text-lg font-semibold tabular-nums ${
+                      remaining < 60 ? "text-danger" : text
+                    }`}
+                  >
+                    {clock(remaining)} left
                   </span>
-                </p>
-                {!passed && (
-                  <p className="break-words font-mono">
-                    {output.error ?? `got ${show(output.value)}`}
-                  </p>
-                )}
-                {output.logs && (
-                  <pre className={`overflow-x-auto ${muted}`}>
-                    {output.logs}
-                  </pre>
                 )}
               </div>
-            );
-          })}
 
-          {submission && (
-            <div className={`space-y-2 ${text}`}>
-              <p className="text-lg font-semibold">
-                {submission.solved ? "Solved. " : "Not solved yet. "}
-                <span className="tabular-nums">
-                  {submission.testsPassed} of {submission.testsTotal} hidden
-                  tests passed
-                </span>
-              </p>
-              <p className={`text-sm ${muted}`}>
-                Time taken {clock(taken.seconds)}, hints used {taken.hints}.
-                {submission.solved
-                  ? " It will come back for a revisit in four days."
-                  : ""}
-              </p>
-              <ul className="text-sm">
-                {submission.results.map((result, i) => (
-                  <li key={i}>
-                    Test {i + 1}:{" "}
-                    {result.passed ? "passed" : `failed, ${result.error}`}
-                    <span className={`ml-2 ${muted}`}>{result.ms} ms</span>
-                  </li>
-                ))}
-              </ul>
+              {waiting ? (
+                <div className="space-y-3 border-t p-3 sm:p-[18px]">
+                  <p className={text}>
+                    You have {problem.minutes} minutes, one hint and one
+                    submission. The problem appears when you start. Follow-up
+                    questions come after you submit.
+                  </p>
+                  <button
+                    className={primaryButton}
+                    onClick={() => {
+                      autoSubmitted.current = false;
+                      setStartedAt(Date.now());
+                      setNow(Date.now());
+                    }}
+                  >
+                    Start the interview
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <CodeEditor
+                    language={language}
+                    value={code}
+                    onChange={edit}
+                    readOnly={finished}
+                  />
+                  <div className="flex flex-wrap items-center gap-2 p-3">
+                    <button
+                      className={button}
+                      disabled={busy !== null || finished}
+                      onClick={run}
+                    >
+                      {busy === "run" ? "Running..." : "Run examples"}
+                    </button>
+                    <button
+                      className={primaryButton}
+                      disabled={busy !== null || finished}
+                      onClick={submit}
+                    >
+                      {busy === "submit" ? "Testing..." : "Submit"}
+                    </button>
+                    {finished && (
+                      <button
+                        className={button}
+                        onClick={() => restart("INTERVIEW")}
+                      >
+                        New interview
+                      </button>
+                    )}
+                    {busy && language === "python" && (
+                      <span className={`text-sm ${muted}`}>
+                        The first Python run downloads the runtime.
+                      </span>
+                    )}
+                    {(!interview ||
+                      (finished && answeredAttempt === attemptId)) && (
+                      <ComplexityPanel
+                        problemId={problem.id}
+                        language={language}
+                        code={code}
+                        slot={complexitySlot}
+                      />
+                    )}
+                  </div>
+                </>
+              )}
+            </section>
+
+            <div aria-live="polite" className="space-y-3 empty:-mt-4">
+              {sampleRun?.map((output, i) => {
+                const passed =
+                  !output.error &&
+                  sameValue(output.value, problem.samples[i].expected);
+                return (
+                  <div key={i} className={`rounded-xl border p-3 text-sm ${text}`}>
+                    <p className="font-semibold">
+                      Example {i + 1}: {passed ? "passed" : "failed"}
+                      <span className={`ml-2 font-normal ${muted}`}>
+                        {output.ms} ms
+                      </span>
+                    </p>
+                    {!passed && (
+                      <p className="break-words font-mono">
+                        {output.error ?? `got ${show(output.value)}`}
+                      </p>
+                    )}
+                    {output.logs && (
+                      <pre className={`overflow-x-auto ${muted}`}>
+                        {output.logs}
+                      </pre>
+                    )}
+                  </div>
+                );
+              })}
+
+              {submission && (
+                <div className={`space-y-2 ${card} ${text}`}>
+                  <p className="text-lg font-semibold">
+                    {submission.solved ? "Solved. " : "Not solved yet. "}
+                    <span className="tabular-nums">
+                      {submission.testsPassed} of {submission.testsTotal} hidden
+                      tests passed
+                    </span>
+                  </p>
+                  <p className={`text-sm ${muted}`}>
+                    Time taken {clock(taken.seconds)}, hints used {taken.hints}.
+                    {submission.solved
+                      ? " It will come back for a revisit in four days."
+                      : ""}
+                  </p>
+                  <ul className="divide-y border-t text-sm">
+                    {submission.results.map((result, i) => (
+                      <li key={i} className="break-words py-1.5">
+                        Test {i + 1}:{" "}
+                        {result.passed ? "passed" : `failed, ${result.error}`}
+                        <span className={`ml-2 ${muted}`}>{result.ms} ms</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+
+            <div ref={setComplexitySlot} className="!mt-0 [&>div:not(:empty)]:mt-4" />
+
+            {finished && (
+              <FollowUps
+                key={submission.attemptId}
+                attemptId={submission.attemptId}
+                onAllAnswered={markAnswered}
+              />
+            )}
+          </div>
+
+          {problem.attempts.length > 0 && !interview && (
+            <div className="min-w-0 xl:col-start-1 xl:row-start-2">
+              <Table
+                title="Earlier attempts"
+                columns={["Date", "Tests", "Time", "Details"]}
+                footer={
+                  problem.attempts.length > RECENT && (
+                    <button
+                      type="button"
+                      className={`${quietButton} -mx-3`}
+                      aria-expanded={allAttempts}
+                      onClick={() => setAllAttempts(!allAttempts)}
+                    >
+                      {allAttempts
+                        ? "Show fewer"
+                        : `Show all ${problem.attempts.length} attempts`}
+                    </button>
+                  )
+                }
+              >
+                {problem.attempts
+                  .slice(0, allAttempts ? undefined : RECENT)
+                  .map((a) => (
+                    <Row key={a.id}>
+                      <Cell kind="main" className="tabular-nums">
+                        {formatDate(a.createdAt)}
+                      </Cell>
+                      <Cell kind="detail" className="tabular-nums">
+                        {a.testsPassed}/{a.testsTotal}
+                        <span className="sm:hidden"> tests</span>
+                      </Cell>
+                      <Cell className="tabular-nums">
+                        {clock(a.timeTakenSeconds)}
+                      </Cell>
+                      <Cell>
+                        {a.hintsUsed} {a.hintsUsed === 1 ? "hint" : "hints"},{" "}
+                        {LANGUAGES[a.language]}
+                      </Cell>
+                    </Row>
+                  ))}
+              </Table>
             </div>
           )}
         </div>
-
-        {!waiting &&
-          (!interview || (finished && answeredAttempt === attemptId)) && (
-            <ComplexityPanel
-              problemId={problem.id}
-              language={language}
-              code={code}
-            />
-          )}
-
-        {finished && (
-          <FollowUps
-            key={submission.attemptId}
-            attemptId={submission.attemptId}
-            onAllAnswered={markAnswered}
-          />
-        )}
       </div>
-    </div>
+    </>
   );
 }
 
@@ -476,35 +539,50 @@ export default function CodingProblem() {
     location.state?.mode === "INTERVIEW" ? "INTERVIEW" : "PRACTICE";
   const [problem, setProblem] = useState<Problem | null>(null);
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     problemApi
       .get(problemId)
       .then(setProblem)
       .catch(() => setFailed(true));
-  }, [problemId]);
+  }, [problemId, attempt]);
 
-  if (failed) {
+  // The key resets the editor when the address changes to another problem.
+  if (!failed && problem && problem.id === problemId) {
     return (
-      <p role="alert" className={text}>
-        We couldn't load this problem.{" "}
-        <Link to="/mocks/coding" className={link}>
-          All problems
-        </Link>
-      </p>
+      <Workspace
+        key={problem.id}
+        problem={problem}
+        initialMode={initialMode}
+      />
     );
   }
 
-  // The key resets the editor when the address changes to another problem.
-  return problem && problem.id === problemId ? (
-    <Workspace
-      key={problem.id}
-      problem={problem}
-      initialMode={initialMode}
-    />
-  ) : (
-    <p role="status" className={muted}>
-      Loading...
-    </p>
+  return (
+    <>
+      <PageHeader title="Coding problem" back={BACK} />
+      <div className={pageBody}>
+        {failed ? (
+          <div className="rounded-xl border p-5">
+            <LoadError
+              message="We couldn't load this problem."
+              retry={() => {
+                setFailed(false);
+                setAttempt((n) => n + 1);
+              }}
+            >
+              <Link to="/mocks/coding" className={buttonLink}>
+                All problems
+              </Link>
+            </LoadError>
+          </div>
+        ) : (
+          <div className="rounded-xl border p-5">
+            <Skeleton label="Loading problem" lines={5} />
+          </div>
+        )}
+      </div>
+    </>
   );
 }

@@ -13,7 +13,7 @@ export default function Skeleton({
         <span
           key={i}
           aria-hidden="true"
-          className={`block h-3 rounded-md bg-raised motion-safe:animate-pulse ${
+          className={`block h-3 rounded-md bg-raised motion-safe:animate-pulse [dialog_&]:bg-line ${
             i % 2 ? "w-3/5" : "w-4/5"
           }`}
         />

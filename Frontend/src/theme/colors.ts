@@ -15,3 +15,11 @@ export const colors = {
   "on-accent": "#141a00",
   danger: "#f87171",
 };
+
+// Code in the editor. Keywords take the accent.
+export const syntax = {
+  comment: "#8b8b94",
+  string: "#8fe3c0",
+  number: "#f5c27a",
+  type: "#9ecbff",
+};

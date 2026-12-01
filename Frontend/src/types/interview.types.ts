@@ -13,6 +13,8 @@ export interface InterviewSession {
 
   finalReport?: unknown
   reportGeneratedAt?: string | null
+  // The overall score out of 100, once the interview is finished.
+  sessionSummary?: { overallScore: number } | null
 }
 
 export interface MatchResult {

@@ -60,7 +60,7 @@ if (!jdData.parsedData) {
 
   if (existingSession) {
     throw new AppError(
-      "An active interview already exists for this Resume and JD",400,"INTERVIEW-EXISTS"
+      "An active interview already exists for this resume and job description",400,"INTERVIEW-EXISTS"
     );
   }
 
@@ -219,7 +219,7 @@ throw new AppError(
     : null;
 
   if (!mock && (!resume?.parsedData || !jd?.parsedData)) {
-    throw new AppError("Resume or JD not parsed yet", 400, "DATA_NOT_READY");
+    throw new AppError("Resume or job description not analyzed yet", 400, "DATA_NOT_READY");
   }
 
   const aiPayload = {

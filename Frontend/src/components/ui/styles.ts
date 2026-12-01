@@ -9,7 +9,6 @@ export const muted = "text-muted";
 // draws with: a divide colour here would repaint the borders of a box's children.
 export const divider = "border-line";
 
-export const pageTitle = `text-[22px] leading-tight font-semibold tracking-tight ${text}`;
 export const sectionTitle = `text-base font-semibold ${text}`;
 
 // 16px on phones, so they don't zoom in on the field.
@@ -24,7 +23,10 @@ export const primaryLink = `inline-flex items-center justify-center hover:border
 export const buttonLink = `inline-flex items-center justify-center hover:bg-raised ${button}`;
 
 // A lesser action on a row, without a box.
-export const quietButton = `min-h-11 min-w-11 shrink-0 rounded-lg px-3 text-sm text-muted hover:bg-raised hover:text-fg ${focus}`;
+export const quietButton = `min-h-11 min-w-11 shrink-0 rounded-lg px-3 text-sm text-muted enabled:hover:bg-raised enabled:hover:text-fg disabled:cursor-not-allowed disabled:opacity-50 ${focus}`;
+
+// The same, on a link.
+export const quietLink = `inline-flex min-h-11 items-center rounded-lg px-3 text-sm text-muted hover:bg-raised hover:text-fg ${focus}`;
 
 // A button that is only an icon.
 export const iconButton = `flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-raised hover:text-fg ${focus}`;
@@ -40,11 +42,18 @@ export const summary = `flex w-fit cursor-pointer list-none items-center gap-1 t
 // One surface, never placed inside another.
 export const panel = `rounded-xl border ${divider} bg-surface p-5 sm:p-6`;
 
+// A bordered block that sits on the page itself.
+export const card = "rounded-xl border p-[18px]";
+
+// The views of a section, in a header bar that has its own line.
+export const headerTabs =
+  "flex min-h-11 max-w-full gap-6 overflow-x-auto overflow-y-hidden [scrollbar-width:none]";
+
 // A row of views within a page, the chosen one underlined. The hairline is an
 // inset shadow, so a tab's own underline covers it in full.
 export const tabList =
   "flex gap-6 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_theme(colors.line)] [scrollbar-width:none]";
 export const tab = (selected: boolean) =>
-  `flex items-center justify-center whitespace-nowrap border-b-2 pb-2.5 pt-1 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11 ${
+  `flex shrink-0 items-center justify-center whitespace-nowrap border-b-2 pb-2.5 pt-1 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11 ${
     selected ? `border-accent ${text}` : "border-transparent text-muted hover:text-fg"
   }`;

@@ -51,7 +51,7 @@ const getJDById = asyncHandler(async (req: Request, res: Response, ) => {
     const userId = req.user.id;
     const jdid = req.params.id;
     if (!jdid || typeof jdid !== "string" || jdid.trim() === "") {
-      throw new AppError("Invalid JD" ,400);
+      throw new AppError("Invalid job description" ,400);
     }
     const jdData = await jdService.getJDById(userId, jdid);
     return res.status(200).json({ data: jdData });
@@ -66,7 +66,7 @@ const updateJD = asyncHandler(async (req: Request, res: Response, ) => {
     const jdid = req.params.id;
     const verifiedData = updateJDSchema.parse(req.body);
     if (!jdid || typeof jdid !== "string" || jdid.trim() === "") {
-      throw new AppError("Invalid JD" ,400);
+      throw new AppError("Invalid job description" ,400);
     }
 
     const jdData = await jdService.updateJD(userId, jdid, verifiedData);
@@ -82,11 +82,11 @@ const deleteJD = asyncHandler(async (req: Request, res: Response, ) => {
     const userId = req.user.id;
     const jdid = req.params.id;
     if (!jdid || typeof jdid !== "string" || jdid.trim() === "") {
-    throw new AppError("Invalid JD" ,400);
+    throw new AppError("Invalid job description" ,400);
     }
      await jdService.deleteJD(userId,jdid);
      return res.status(200).json({
-      message: "JD deleted successfully",
+      message: "Job description deleted",
     });
   
 });

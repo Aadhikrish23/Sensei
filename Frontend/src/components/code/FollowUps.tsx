@@ -11,7 +11,7 @@ import problemApi, { type FollowUp } from "../../api/problem.api";
 import ReadAloud from "../ReadAloud";
 import SpeakAnswer from "../SpeakAnswer";
 import { addPhrase } from "../../lib/addPhrase";
-import { button, field, muted, text, sectionTitle } from "../ui/styles";
+import { button, card, field, muted, text, sectionTitle } from "../ui/styles";
 
 function VoiceAnswer({
   index,
@@ -102,7 +102,7 @@ export default function FollowUps({
   };
 
   return (
-    <section className="space-y-4">
+    <section className={`space-y-4 ${card}`}>
       <h2 className={sectionTitle}>Follow-up questions</h2>
 
       {failed ? (
@@ -121,7 +121,7 @@ export default function FollowUps({
           <form
             key={index}
             onSubmit={(e) => answer(e, index)}
-            className="space-y-2"
+            className="space-y-2 border-t pt-4"
           >
             <label htmlFor={`follow-up-${index}`} className={`block ${text}`}>
               {item.question}
