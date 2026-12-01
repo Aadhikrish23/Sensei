@@ -50,7 +50,7 @@ export default function Conversation({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="max-w-2xl space-y-4">
       <p className={muted}>
         Chat at your level. Corrections appear under the reply. The conversation
         is not saved.
@@ -61,7 +61,7 @@ export default function Conversation({
           <li
             key={i}
             className={`rounded-lg border p-3 ${divider} ${
-              message.role === "user" ? "ml-8" : "mr-8"
+              message.role === "user" ? "ml-8 bg-surface" : "mr-8"
             }`}
           >
             <p className={`text-sm font-semibold ${muted}`}>

@@ -1,4 +1,11 @@
-import { useEffect, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
+import { flushSync } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
 import courseApi, {
   type CourseSummary,
@@ -6,17 +13,19 @@ import courseApi, {
   type Track,
 } from "../api/course.api";
 import languageApi, { type Language } from "../api/language.api";
+import PageHeader, { pageBody } from "../components/PageHeader";
+import LoadError from "../components/ui/LoadError";
 import ProgressBar from "../components/ui/ProgressBar";
+import Skeleton from "../components/ui/Skeleton";
+import Table, { Cell, Row } from "../components/ui/Table";
 import {
   button,
-  divider,
   field,
-  muted,
-  primaryButton,
-  text,
-  pageTitle,
   itemLink,
+  panel,
+  primaryButton,
   sectionTitle,
+  text,
 } from "../components/ui/styles";
 
 const TRACKS: { value: Track; label: string }[] = [
@@ -48,17 +57,28 @@ export default function Courses() {
   const [creating, setCreating] = useState(false);
   const [adding, setAdding] = useState(false);
   const [languages, setLanguages] = useState<Language[]>([]);
+  const newButton = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     languageApi.languages().then(setLanguages).catch(console.error);
-  }, []);
-
-  useEffect(() => {
     courseApi
       .list()
       .then(setCourses)
       .catch(() => setFailed(true));
   }, []);
+
+  useEffect(load, [load]);
+
+  const retry = () => {
+    setFailed(false);
+    load();
+  };
+
+  const cancel = () => {
+    // The button that opened the form is back before it takes the focus.
+    flushSync(() => setAdding(false));
+    newButton.current?.focus();
+  };
 
   const set = (changes: Partial<NewCourse>) =>
     setForm((current) => ({ ...current, ...changes }));
@@ -100,186 +120,221 @@ export default function Courses() {
     );
   };
 
+  const labelled = `block space-y-1 text-sm ${text}`;
+
   return (
-    <div className="max-w-3xl space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className={pageTitle}>Courses</h1>
+    <>
+      <PageHeader title="Courses">
         {!showForm && courses && (
-          <button className={primaryButton} onClick={() => setAdding(true)}>
+          <button
+            ref={newButton}
+            className={primaryButton}
+            onClick={() => setAdding(true)}
+          >
             New course
           </button>
         )}
-      </div>
+      </PageHeader>
 
-      {failed && (
-        <p role="alert" className={text}>
-          We couldn't load your courses. Reload the page to try again.
-        </p>
-      )}
-
-      {!courses && !failed && (
-        <p role="status" className={muted}>
-          Loading...
-        </p>
-      )}
-
-      {showForm && (
-        <form onSubmit={create} className={`space-y-4 border-b pb-8 ${divider}`}>
-          <h2 className={sectionTitle}>What do you want to learn?</h2>
-
-          <div className="flex flex-wrap gap-2">
-            {SUGGESTIONS.map((name) => (
-              <button
-                type="button"
-                key={name}
-                className={button}
-                onClick={() =>
-                  set({
-                    name,
-                    track: "TECH",
-                    language: undefined,
-                    level: LEVELS[0],
-                  })
-                }
-              >
-                {name}
-              </button>
-            ))}
+      <div className={pageBody}>
+        {failed && (
+          <div className="rounded-xl border p-5">
+            <LoadError message="We couldn't load your courses." retry={retry} />
           </div>
+        )}
 
-          <label className={`block space-y-1 ${text}`}>
-            <span className="font-medium">Topic</span>
-            <input
-              required
-              maxLength={120}
-              value={form.name}
-              onChange={(e) => set({ name: e.target.value })}
-              className={`${field} w-full`}
-            />
-          </label>
-
-          <label className={`block space-y-1 ${text}`}>
-            <span className="font-medium">Goal</span>
-            <input
-              required
-              maxLength={300}
-              value={form.goal}
-              onChange={(e) => set({ goal: e.target.value })}
-              placeholder="Pass a frontend interview"
-              className={`${field} w-full`}
-            />
-          </label>
-
-          <div className="flex flex-wrap gap-4">
-            <label className={`block space-y-1 ${text}`}>
-              <span className="block font-medium">Your level</span>
-              <select
-                value={form.level}
-                onChange={(e) => set({ level: e.target.value })}
-                className={field}
-              >
-                {levels.map((level) => (
-                  <option key={level}>{level}</option>
-                ))}
-              </select>
-            </label>
-
-            <label className={`block space-y-1 ${text}`}>
-              <span className="block font-medium">Track</span>
-              <select
-                value={form.track}
-                onChange={(e) => setTrack(e.target.value as Track)}
-                className={field}
-              >
-                {TRACKS.map((track) => (
-                  <option key={track.value} value={track.value}>
-                    {track.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+        {!courses && !failed && (
+          <div className="rounded-xl border p-5">
+            <Skeleton label="Loading your courses" lines={5} />
           </div>
+        )}
 
-          {form.track === "LANGUAGE" && (
-            <label className={`block space-y-1 ${text}`}>
-              <span className="block font-medium">Language</span>
-              <select
-                value={form.language}
-                onChange={(e) => {
-                  const next = languages.find((l) => l.code === e.target.value)!;
-                  set({
-                    language: next.code,
-                    name: next.name,
-                    level: next.levels[0],
-                  });
-                }}
-                className={field}
-              >
-                {languages.map((l) => (
-                  <option key={l.code} value={l.code}>
-                    {l.name}
-                  </option>
+        {showForm && (
+          <section className={panel}>
+            <form onSubmit={create} className="max-w-2xl space-y-4">
+              <h2 className={sectionTitle}>What do you want to learn?</h2>
+
+              <div className="flex flex-wrap gap-2">
+                {SUGGESTIONS.map((name) => (
+                  <button
+                    type="button"
+                    key={name}
+                    className={button}
+                    onClick={() =>
+                      set({
+                        name,
+                        track: "TECH",
+                        language: undefined,
+                        level: LEVELS[0],
+                      })
+                    }
+                  >
+                    {name}
+                  </button>
                 ))}
-              </select>
-            </label>
-          )}
+              </div>
 
-          <div className="flex gap-3">
-            <button type="submit" disabled={creating} className={primaryButton}>
-              {creating ? "Creating..." : "Create course"}
-            </button>
-            {!!courses?.length && (
-              <button
-                type="button"
-                className={button}
-                onClick={() => setAdding(false)}
-              >
-                Cancel
-              </button>
-            )}
-          </div>
-        </form>
-      )}
+              <label className={labelled}>
+                <span className="block">Topic</span>
+                <input
+                  required
+                  // Only when asked for; arriving on the page moves no focus.
+                  autoFocus={adding}
+                  maxLength={120}
+                  value={form.name}
+                  onChange={(e) => set({ name: e.target.value })}
+                  className={`${field} w-full`}
+                />
+              </label>
 
-      {TRACKS.map((track) => {
-        const list = courses?.filter((c) => c.track === track.value) ?? [];
-        if (!list.length) return null;
+              <label className={labelled}>
+                <span className="block">Goal</span>
+                <input
+                  required
+                  maxLength={300}
+                  value={form.goal}
+                  onChange={(e) => set({ goal: e.target.value })}
+                  placeholder="Pass a frontend interview"
+                  className={`${field} w-full`}
+                />
+              </label>
 
-        return (
-          <section key={track.value}>
-            <h2 className={sectionTitle}>{track.label}</h2>
-            <ul className={`divide-y ${divider}`}>
-              {list.map((course) => (
-                <li key={course.id} className={`space-y-2 py-4 ${divider}`}>
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <Link
-                      to={`/courses/${course.id}`}
-                      className={`${itemLink} break-words text-base font-medium`}
+              <div className="flex flex-wrap gap-4">
+                <label className={labelled}>
+                  <span className="block">Your level</span>
+                  <select
+                    value={form.level}
+                    onChange={(e) => set({ level: e.target.value })}
+                    className={field}
+                  >
+                    {levels.map((level) => (
+                      <option key={level}>{level}</option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className={labelled}>
+                  <span className="block">Track</span>
+                  <select
+                    value={form.track}
+                    onChange={(e) => setTrack(e.target.value as Track)}
+                    className={field}
+                  >
+                    {TRACKS.map((track) => (
+                      <option key={track.value} value={track.value}>
+                        {track.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                {form.track === "LANGUAGE" && (
+                  <label className={labelled}>
+                    <span className="block">Language</span>
+                    <select
+                      value={form.language}
+                      onChange={(e) => {
+                        const next = languages.find(
+                          (l) => l.code === e.target.value,
+                        )!;
+                        set({
+                          language: next.code,
+                          name: next.name,
+                          level: next.levels[0],
+                        });
+                      }}
+                      className={field}
                     >
-                      {course.name}
-                    </Link>
-                    <span className={`tabular-nums ${muted}`}>
-                      {course.progress.done} of {course.progress.total} done
-                    </span>
-                  </div>
-                  <ProgressBar
-                    label={`Progress in ${course.name}`}
-                    value={course.progress.done}
-                    max={course.progress.total || 1}
-                  />
-                  <p className={`break-words ${muted}`}>
-                    {course.nextItem
-                      ? `Next: ${course.nextItem.title}`
-                      : course.progress.total
-                        ? "All items done"
-                        : "No roadmap yet"}
-                  </p>
-                </li>
-              ))}
-            </ul>
+                      {languages.map((l) => (
+                        <option key={l.code} value={l.code}>
+                          {l.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="submit"
+                  disabled={creating}
+                  className={primaryButton}
+                >
+                  {creating ? "Creating..." : "Create course"}
+                </button>
+                {!!courses?.length && (
+                  <button
+                    type="button"
+                    className={button}
+                    onClick={cancel}
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
+            </form>
           </section>
-        );
-      })}
-    </div>
+        )}
+
+        {TRACKS.map((track) => {
+          const list = courses?.filter((c) => c.track === track.value) ?? [];
+          if (!list.length) return null;
+
+          return (
+            <Table
+              key={track.value}
+              title={track.label}
+              columns={[
+                { label: "Course", className: "w-[34%]" },
+                { label: "Progress", className: "w-[220px]" },
+                "Next",
+              ]}
+            >
+              {list.map((course) => {
+                const { done, total } = course.progress;
+                return (
+                  <Row key={course.id} pressable>
+                    <Cell kind="main">
+                      <Link
+                        to={`/courses/${course.id}`}
+                        className={`${itemLink} inline-flex items-center break-words font-medium focus-visible:!-outline-offset-2 max-sm:after:absolute max-sm:after:inset-0 sm:[@media(pointer:coarse)]:min-h-11`}
+                      >
+                        {course.name}
+                      </Link>
+                    </Cell>
+                    <Cell kind="line">
+                      <span className="tabular-nums">
+                        {done} of {total} done
+                      </span>
+                      <span className="mt-1.5 block w-full max-w-[180px]">
+                        <ProgressBar
+                          label={`Progress in ${course.name}`}
+                          value={done}
+                          max={total || 1}
+                        />
+                      </span>
+                    </Cell>
+                    <Cell kind="line" className="break-words text-muted">
+                      {course.nextItem ? (
+                        <>
+                          {/* The column says it where there are columns. */}
+                          <span className="sm:hidden">Next: </span>
+                          {course.nextItem.title}
+                        </>
+                      ) : total ? (
+                        "All items done"
+                      ) : (
+                        "No roadmap yet"
+                      )}
+                    </Cell>
+                  </Row>
+                );
+              })}
+            </Table>
+          );
+        })}
+      </div>
+    </>
   );
 }

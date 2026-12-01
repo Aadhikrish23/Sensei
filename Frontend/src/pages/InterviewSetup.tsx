@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import resumeApi from "../api/resume.api";
 import jdApi from "../api/jd.api";
 import interviewApi from "../api/interview.api";
@@ -11,223 +11,360 @@ import {
   type StartInterviewRequest,
 } from "../types/interview.types";
 
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import {
   button,
-  divider,
+  buttonLink,
   field,
   muted,
-  pageTitle,
   panel,
+  quietButton,
   sectionTitle,
   text,
 } from "../components/ui/styles";
 import { interviewName } from "../utils/interviewName";
+import { formatDateTime } from "../utils/date";
 import MockStarter from "../components/MockStarter";
+import { pageBody } from "../components/PageHeader";
 import EmptyState from "../components/ui/EmptyState";
+import LoadError from "../components/ui/LoadError";
+import Skeleton from "../components/ui/Skeleton";
+import Table, { Cell, Row } from "../components/ui/Table";
 
 import { Brain } from "lucide-react";
 import toast from "react-hot-toast";
 
-export default function InterviewSetup() {
+// Older interviews wait behind a button, so the list stays short.
+const SHOWN = 6;
+
+function History() {
+  const navigate = useNavigate();
+  const [sessions, setSessions] = useState<InterviewSession[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [all, setAll] = useState(false);
+
+  const load = useCallback(() => {
+    interviewApi
+      .getSessions()
+      .then(setSessions)
+      .catch(() => setFailed(true));
+  }, []);
+
+  useEffect(load, [load]);
+
+  const retry = () => {
+    setFailed(false);
+    load();
+  };
+
+  // Newest first, with the two latest unfinished ones kept at the top.
+  const newest = [...(sessions ?? [])].sort((a, b) =>
+    b.createdAt.localeCompare(a.createdAt),
+  );
+  const pinned = newest.filter((s) => !s.completed).slice(0, 2);
+  const ordered = [...pinned, ...newest.filter((s) => !pinned.includes(s))];
+
+  return (
+    <Table
+      title="Your interviews"
+      columns={[
+        "Interview",
+        "Started",
+        "Result",
+        { label: "Actions", hidden: true },
+      ]}
+      empty={
+        failed ? (
+          <div className="py-4">
+            <LoadError message="Your interviews didn't load." retry={retry} />
+          </div>
+        ) : !sessions ? (
+          <div className="py-4">
+            <Skeleton label="Loading your interviews" />
+          </div>
+        ) : !sessions.length ? (
+          <EmptyState
+            icon={Brain}
+            title="No interviews yet"
+            description="Start one above and it will be listed here."
+          />
+        ) : undefined
+      }
+      footer={
+        ordered.length > SHOWN && (
+          <button
+            type="button"
+            className={`${quietButton} -mx-3`}
+            aria-expanded={all}
+            onClick={() => setAll(!all)}
+          >
+            {all ? "Show fewer" : `Show all ${ordered.length} interviews`}
+          </button>
+        )
+      }
+    >
+      {ordered.slice(0, all ? undefined : SHOWN).map((session) => {
+        const name = interviewName(session.roleCategory);
+        const started = formatDateTime(session.createdAt);
+        // Rows can share a name, so the buttons say when as well.
+        const context = (
+          <span className="sr-only">
+            : {name}, {started}
+          </span>
+        );
+
+        return (
+          <Row key={session.id}>
+            <Cell kind="main" className="break-words font-medium">
+              {name}
+            </Cell>
+            <Cell kind="detail" className="tabular-nums">
+              {started}
+            </Cell>
+            <Cell className="tabular-nums">
+              {!session.completed
+                ? "Not finished"
+                : session.sessionSummary
+                  ? `${Math.round(session.sessionSummary.overallScore)} / 100`
+                  : "Finished"}
+            </Cell>
+            <Cell kind="actions">
+              <button
+                type="button"
+                onClick={() =>
+                  session.completed
+                    ? // The reports page opens it.
+                      navigate("/mocks/reports", {
+                        state: { report: session.id },
+                      })
+                    : navigate(`/interview/${session.id}`)
+                }
+                className={button}
+              >
+                {session.completed ? "View report" : "Resume"}
+                {context}
+              </button>
+            </Cell>
+          </Row>
+        );
+      })}
+    </Table>
+  );
+}
+
+function JobInterview() {
   const navigate = useNavigate();
 
-  const [resumes, setResumes] = useState<Resume[]>([]);
-  const [jds, setJDs] = useState<JobDescription[]>([]);
-  const [sessions, setSessions] = useState<InterviewSession[]>([]);
+  const [resumes, setResumes] = useState<Resume[] | null>(null);
+  const [jds, setJDs] = useState<JobDescription[] | null>(null);
+  const [failed, setFailed] = useState(false);
 
   const [selectedResume, setSelectedResume] = useState("");
   const [selectedJD, setSelectedJD] = useState("");
   const [difficulty, setDifficulty] = useState("medium");
+  const [busy, setBusy] = useState<"compare" | "start" | null>(null);
 
   const [matchResult, setMatchResult] = useState<MatchResult | null>(null);
 
-  useEffect(() => {
-    // Failures are reported by the API client.
+  const load = useCallback(() => {
     Promise.all([resumeApi.getAllResumes(), jdApi.getAllJDs()])
       .then(([resumeRes, jdRes]) => {
         setResumes(resumeRes.data);
         setJDs(jdRes.data);
       })
-      .catch(console.error);
-
-    interviewApi.getSessions().then(setSessions).catch(console.error);
+      // The API client reports why.
+      .catch(() => setFailed(true));
   }, []);
 
-  const handleMatch = async () => {
-    if (!selectedResume || !selectedJD) {
-      toast.error("Choose a resume and a job description first");
-      return;
-    }
+  useEffect(load, [load]);
 
+  const chosen = Boolean(selectedResume && selectedJD);
+
+  const handleMatch = async () => {
+    if (!chosen) return;
+
+    setBusy("compare");
     const toastId = toast.loading("Analyzing...");
 
-    const result = await interviewApi.matchResumeJD(selectedResume, selectedJD);
-
-    toast.success("Analysis completed", { id: toastId });
-
-    setMatchResult(result);
+    try {
+      const result = await interviewApi.matchResumeJD(
+        selectedResume,
+        selectedJD,
+      );
+      toast.success("Analysis completed", { id: toastId });
+      setMatchResult(result);
+    } catch (error) {
+      // The API client shows the message.
+      toast.dismiss(toastId);
+      console.error(error);
+    } finally {
+      setBusy(null);
+    }
   };
 
   const handleStartInterview = async () => {
-    const session = await interviewApi.startInterview({
-      resumeId: selectedResume,
-      jdId: selectedJD,
-      difficulty: difficulty as StartInterviewRequest["difficulty"],
-    });
+    setBusy("start");
+    try {
+      const session = await interviewApi.startInterview({
+        resumeId: selectedResume,
+        jdId: selectedJD,
+        difficulty: difficulty as StartInterviewRequest["difficulty"],
+      });
 
-    navigate(`/interview/${session.sessionId}`, {
-      state: session,
-    });
+      navigate(`/interview/${session.sessionId}`, {
+        state: session,
+      });
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setBusy(null);
+    }
   };
 
-  // Unfinished interviews first, then newest first.
-  const ordered = [...sessions].sort(
-    (a, b) =>
-      Number(a.completed) - Number(b.completed) ||
-      b.createdAt.localeCompare(a.createdAt),
-  );
+  // A list to choose from, or the way to put something in it.
+  const choice = (
+    label: string,
+    prompt: string,
+    value: string,
+    choose: (id: string) => void,
+    list: { id: string; title: string }[],
+    add: { to: string; words: string },
+  ) =>
+    list.length ? (
+      <label className={`block space-y-1 text-sm ${text}`}>
+        <span className="block">{label}</span>
+        <select
+          value={value}
+          disabled={busy !== null}
+          onChange={(e) => {
+            choose(e.target.value);
+            setMatchResult(null);
+          }}
+          className={`${field} w-full`}
+        >
+          <option value="">{prompt}</option>
+          {list.map((entry) => (
+            <option key={entry.id} value={entry.id}>
+              {entry.title}
+            </option>
+          ))}
+        </select>
+      </label>
+    ) : (
+      <div className="space-y-1 text-sm">
+        <p className={text}>{label}</p>
+        <Link to={add.to} className={buttonLink}>
+          {add.words}
+        </Link>
+      </div>
+    );
 
   const skills = (title: string, list: string[], none: string) => (
     <div className="space-y-1">
       <h3 className={`font-semibold ${text}`}>{title}</h3>
-      <p className={`text-sm break-words ${list.length ? text : muted}`}>
+      <p className={`break-words ${list.length ? text : muted}`}>
         {list.length ? list.join(", ") : none}
       </p>
     </div>
   );
 
   return (
-    <div className="max-w-3xl space-y-10">
-      <div className="space-y-2">
-        <h1 className={pageTitle}>Start an interview</h1>
-        <p className={muted}>
-          Practise from scratch, or from your resume and a job you want.
-        </p>
+    <section className="min-w-0 flex-[2_1_280px] space-y-4 rounded-xl border p-5 sm:p-6">
+      <div>
+        <h2 className={sectionTitle}>Interview for a job</h2>
+        <p className={muted}>Questions from your resume and a job you want.</p>
       </div>
 
-      <section className={panel}>
-        <MockStarter />
-      </section>
+      {failed ? (
+        <LoadError
+          message="Your resumes and jobs didn't load."
+          retry={() => {
+            setFailed(false);
+            load();
+          }}
+        />
+      ) : !resumes || !jds ? (
+        <Skeleton label="Loading your resumes and jobs" />
+      ) : (
+        <>
+          {choice(
+            "Resume",
+            "Choose a resume",
+            selectedResume,
+            setSelectedResume,
+            resumes,
+            { to: "/profile", words: "Add a resume" },
+          )}
+          {choice(
+            "Job description",
+            "Choose a job",
+            selectedJD,
+            setSelectedJD,
+            jds,
+            { to: "/profile/jobs", words: "Add a job description" },
+          )}
+          <button
+            type="button"
+            onClick={handleMatch}
+            disabled={!chosen || busy !== null}
+            className={button}
+          >
+            {busy === "compare" ? "Comparing..." : "Compare resume and job"}
+          </button>
+        </>
+      )}
 
-      <section className={`space-y-4 ${panel}`}>
-        <h2 className={sectionTitle}>Interview for a job</h2>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className={`block space-y-1 text-sm ${text}`}>
-            <span className="block">Resume</span>
-            <select
-              value={selectedResume}
-              onChange={(e) => {
-                setSelectedResume(e.target.value);
-                setMatchResult(null);
-              }}
-              className={`${field} w-full`}
-            >
-              <option value="">Choose a resume</option>
-              {resumes.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.title}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className={`block space-y-1 text-sm ${text}`}>
-            <span className="block">Job description</span>
-            <select
-              value={selectedJD}
-              onChange={(e) => {
-                setSelectedJD(e.target.value);
-                setMatchResult(null);
-              }}
-              className={`${field} w-full`}
-            >
-              <option value="">Choose a job</option>
-              {jds.map((j) => (
-                <option key={j.id} value={j.id}>
-                  {j.title}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <button type="button" onClick={handleMatch} className={button}>
-          Compare resume and job
-        </button>
-
-        {matchResult && (
-          <div className={`space-y-4 border-t pt-4 ${divider}`}>
-            <p className={`${text}`}>
-              <span className="text-2xl font-semibold tabular-nums">
-                {matchResult.matchPercentage}%
-              </span>{" "}
-              match
-            </p>
-            {skills("You have", matchResult.strongSkills, "None of the listed skills.")}
-            {skills("Missing", matchResult.missingSkills, "Nothing missing.")}
-            <div className="flex flex-wrap items-end gap-4">
-              <label className={`block space-y-1 text-sm ${text}`}>
-                <span className="block">Difficulty</span>
-                <select
-                  value={difficulty}
-                  onChange={(e) => setDifficulty(e.target.value)}
-                  className={field}
-                >
-                  <option value="easy">Easy</option>
-                  <option value="medium">Medium</option>
-                  <option value="hard">Hard</option>
-                </select>
-              </label>
-              <button
-                type="button"
-                onClick={handleStartInterview}
-                className={button}
+      {matchResult && (
+        <div className="space-y-4 border-t pt-4">
+          <p className={text}>
+            <span className="text-2xl font-semibold tabular-nums">
+              {matchResult.matchPercentage}%
+            </span>{" "}
+            match
+          </p>
+          {skills("You have", matchResult.strongSkills, "None of the listed skills.")}
+          {skills("Missing", matchResult.missingSkills, "Nothing missing.")}
+          <div className="flex flex-wrap items-end gap-3">
+            <label className={`block space-y-1 text-sm ${text}`}>
+              <span className="block">Difficulty</span>
+              <select
+                value={difficulty}
+                disabled={busy !== null}
+                onChange={(e) => setDifficulty(e.target.value)}
+                className={field}
               >
-                Start interview
-              </button>
-            </div>
+                <option value="easy">Easy</option>
+                <option value="medium">Medium</option>
+                <option value="hard">Hard</option>
+              </select>
+            </label>
+            <button
+              type="button"
+              onClick={handleStartInterview}
+              disabled={busy !== null}
+              className={button}
+            >
+              {busy === "start" ? "Starting..." : "Start interview"}
+            </button>
           </div>
-        )}
-      </section>
+        </div>
+      )}
+    </section>
+  );
+}
 
-      <section className="space-y-3">
-        <h2 className={sectionTitle}>Your interviews</h2>
-        {ordered.length === 0 ? (
-          <EmptyState
-            icon={Brain}
-            title="No interviews yet"
-            description="Start one above and it will be listed here."
-          />
-        ) : (
-          <ul className={`divide-y ${divider}`}>
-            {ordered.map((session) => (
-              <li
-                key={session.id}
-                className="flex flex-wrap items-center justify-between gap-3 py-3"
-              >
-                <div className="min-w-0">
-                  <p className={`break-words font-medium ${text}`}>
-                    {interviewName(session.roleCategory)}
-                  </p>
-                  <p className={`text-sm ${muted}`}>
-                    {new Date(session.createdAt).toLocaleDateString()},{" "}
-                    {session.completed ? "finished" : "not finished"}
-                  </p>
-                </div>
-                {!session.completed && (
-                  <button
-                    type="button"
-                    onClick={() => navigate(`/interview/${session.id}`)}
-                    className={button}
-                  >
-                    Resume
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+export default function InterviewSetup() {
+  return (
+    <div className={pageBody}>
+      <div className="flex flex-wrap items-stretch gap-6">
+        <section className={`min-w-0 flex-[3_1_400px] ${panel}`}>
+          <MockStarter />
+        </section>
+        <JobInterview />
+      </div>
+
+      <History />
     </div>
   );
 }

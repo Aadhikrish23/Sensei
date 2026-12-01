@@ -49,7 +49,7 @@ export default function Placement({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="max-w-2xl space-y-4">
       {result && (
         <p role="status" className={text}>
           {result}

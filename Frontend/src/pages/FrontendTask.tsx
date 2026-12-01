@@ -7,17 +7,21 @@ import frontendApi, {
 import type { Mode } from "../api/problem.api";
 import CodeEditor from "../components/code/CodeEditor";
 import { previewDocument } from "../lib/sandbox/preview";
+import PageHeader, { pageBody } from "../components/PageHeader";
+import LoadError from "../components/ui/LoadError";
+import Skeleton from "../components/ui/Skeleton";
 import {
   button,
-  divider,
+  buttonLink,
+  card,
   field,
-  link,
   muted,
   primaryButton,
   text,
-  pageTitle,
   sectionTitle,
 } from "../components/ui/styles";
+
+const BACK = { to: "/mocks/coding", label: "All problems" };
 
 // Redraw the preview once typing pauses.
 const PREVIEW_DELAY_MS = 700;
@@ -58,7 +62,8 @@ function Preview({ code }: { code: string }) {
       // No "allow-same-origin": the preview cannot touch the app.
       sandbox="allow-scripts allow-forms"
       srcDoc={previewDocument(shown)}
-      className={`h-72 w-full rounded-lg border bg-white [color-scheme:light] ${divider}`}
+      // The preview is the person's own page: white, like a browser's.
+      className="block h-72 w-full rounded-b-[9px] border-t bg-white [color-scheme:light]"
     />
   );
 }
@@ -141,149 +146,170 @@ function Workspace({ task, initialMode }: { task: Task; initialMode: Mode }) {
   }, [interview, waiting, finished, remaining, busy, submit]);
 
   return (
-    <div className="grid gap-8 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-      <div className="min-w-0 space-y-5">
-        <div className="space-y-2">
-          <Link to="/mocks/coding" className={`text-sm ${link}`}>
-            All problems
-          </Link>
-          <h1 className={`break-words ${pageTitle}`}>
-            {task.title}
-          </h1>
-          <p className={`text-sm capitalize ${muted}`}>
-            {task.difficulty}, React
-          </p>
-        </div>
+    <>
+      <PageHeader title={task.title} back={BACK}>
+        <p className={`capitalize ${muted}`}>{task.difficulty}, React</p>
+      </PageHeader>
 
-        {!waiting && (
-          <>
-            <p className={text}>{task.statement}</p>
-            <div>
-              <h2 className={sectionTitle}>Requirements</h2>
-              <ul className={`list-disc pl-5 ${text}`}>
-                {task.requirements.map((requirement) => (
-                  <li key={requirement}>{requirement}</li>
-                ))}
-              </ul>
+      <div className={pageBody}>
+        <div
+          className={
+            waiting
+              ? "max-w-2xl"
+              : "grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
+          }
+        >
+          {!waiting && (
+            <div className="min-w-0 space-y-6">
+              <section className={`space-y-4 ${card}`}>
+                <p className={`leading-relaxed ${text}`}>{task.statement}</p>
+                <div className="space-y-1">
+                  <h2 className={sectionTitle}>Requirements</h2>
+                  <ul className={`list-disc space-y-1 pl-5 ${text}`}>
+                    {task.requirements.map((requirement) => (
+                      <li key={requirement}>{requirement}</li>
+                    ))}
+                  </ul>
+                </div>
+                <p className={`text-sm ${muted}`}>
+                  Name your component App. Hooks such as useState are already in
+                  scope, so no imports are needed.
+                </p>
+              </section>
             </div>
-            <p className={`text-sm ${muted}`}>
-              Name your component App. Hooks such as useState are already in
-              scope, so no imports are needed.
-            </p>
-          </>
-        )}
-
-        {result && (
-          <div role="status" className={`space-y-3 ${text}`}>
-            <p className="text-lg font-semibold">
-              {result.solved ? "Passed" : "Not passed yet"}
-            </p>
-            <p className="tabular-nums">
-              Correctness {result.review.correctness}/10, structure{" "}
-              {result.review.structure}/10, accessibility{" "}
-              {result.review.accessibility}/10
-            </p>
-            <ul className="text-sm">
-              {result.review.requirements.map((r) => (
-                <li key={r.text}>
-                  <span className="font-semibold">
-                    {r.met ? "Met" : "Not met"}:{" "}
-                  </span>
-                  {r.text}
-                </li>
-              ))}
-            </ul>
-            {result.review.strengths.length > 0 && (
-              <p className="text-sm">
-                Went well: {result.review.strengths.join(" ")}
-              </p>
-            )}
-            {result.review.problems.length > 0 && (
-              <p className="text-sm">
-                To fix: {result.review.problems.join(" ")}
-              </p>
-            )}
-            <p className={`text-sm ${muted}`}>
-              This is an AI reading of your code, not an automated test.
-            </p>
-          </div>
-        )}
-      </div>
-
-      <div className="min-w-0 space-y-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <select
-            aria-label="Mode"
-            value={mode}
-            disabled={busy || (interview && !waiting && !finished)}
-            onChange={(e) => restart(e.target.value as Mode)}
-            className={field}
-          >
-            <option value="PRACTICE">Practice, untimed</option>
-            <option value="INTERVIEW">Interview, {task.minutes} minutes</option>
-          </select>
-          {interview && !waiting && !finished && (
-            <span
-              role="timer"
-              className={`ml-auto text-lg font-semibold tabular-nums ${
-                remaining < 60 ? "text-danger" : text
-              }`}
-            >
-              {clock(remaining)} left
-            </span>
           )}
-        </div>
 
-        {waiting ? (
-          <div className="space-y-3">
-            <p className={text}>
-              You have {task.minutes} minutes and one submission. The task
-              appears when you start.
-            </p>
-            <button
-              className={primaryButton}
-              onClick={() => {
-                setStartedAt(Date.now());
-                setNow(Date.now());
-              }}
-            >
-              Start the interview
-            </button>
-          </div>
-        ) : (
-          <>
-            <CodeEditor
-              language="javascript"
-              value={code}
-              onChange={edit}
-              readOnly={finished}
-            />
-            <div className="flex flex-wrap gap-2">
-              <button
-                className={primaryButton}
-                disabled={busy || finished || !code.trim()}
-                onClick={submit}
-              >
-                {busy ? "Reviewing..." : "Submit for review"}
-              </button>
-              {finished && (
-                <button className={button} onClick={() => restart("INTERVIEW")}>
-                  New interview
-                </button>
+          <div className="min-w-0 space-y-6">
+            <section aria-label="Editor" className="rounded-xl border">
+              <div className="flex flex-wrap items-center gap-2 p-3">
+                <select
+                  aria-label="Mode"
+                  value={mode}
+                  disabled={busy || (interview && !waiting && !finished)}
+                  onChange={(e) => restart(e.target.value as Mode)}
+                  className={field}
+                >
+                  <option value="PRACTICE">Practice, untimed</option>
+                  <option value="INTERVIEW">
+                    Interview, {task.minutes} minutes
+                  </option>
+                </select>
+                {interview && !waiting && !finished && (
+                  <span
+                    role="timer"
+                    className={`ml-auto text-lg font-semibold tabular-nums ${
+                      remaining < 60 ? "text-danger" : text
+                    }`}
+                  >
+                    {clock(remaining)} left
+                  </span>
+                )}
+              </div>
+
+              {waiting ? (
+                <div className="space-y-3 border-t p-3 sm:p-[18px]">
+                  <p className={text}>
+                    You have {task.minutes} minutes and one submission. The task
+                    appears when you start.
+                  </p>
+                  <button
+                    className={primaryButton}
+                    onClick={() => {
+                      setStartedAt(Date.now());
+                      setNow(Date.now());
+                    }}
+                  >
+                    Start the interview
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <CodeEditor
+                    language="javascript"
+                    value={code}
+                    onChange={edit}
+                    readOnly={finished}
+                  />
+                  <div className="flex flex-wrap items-center gap-2 p-3">
+                    <button
+                      className={primaryButton}
+                      disabled={busy || finished || !code.trim()}
+                      onClick={submit}
+                    >
+                      {busy ? "Reviewing..." : "Submit for review"}
+                    </button>
+                    {finished && (
+                      <button
+                        className={button}
+                        onClick={() => restart("INTERVIEW")}
+                      >
+                        New interview
+                      </button>
+                    )}
+                  </div>
+                </>
               )}
-            </div>
-            <h2 className={sectionTitle}>Live preview</h2>
-            {previewOn ? (
-              <Preview code={code} />
-            ) : (
-              <button className={button} onClick={() => setPreviewOn(true)}>
-                Run my saved draft
-              </button>
+            </section>
+
+            {result && (
+              <div role="status" className={`space-y-3 ${card} ${text}`}>
+                <p className="text-lg font-semibold">
+                  {result.solved ? "Passed" : "Not passed yet"}
+                </p>
+                <p className="tabular-nums">
+                  Correctness {result.review.correctness}/10, structure{" "}
+                  {result.review.structure}/10, accessibility{" "}
+                  {result.review.accessibility}/10
+                </p>
+                <ul className="divide-y border-y text-sm">
+                  {result.review.requirements.map((r) => (
+                    <li key={r.text} className="py-1.5">
+                      <span className="font-semibold">
+                        {r.met ? "Met" : "Not met"}:{" "}
+                      </span>
+                      {r.text}
+                    </li>
+                  ))}
+                </ul>
+                {result.review.strengths.length > 0 && (
+                  <p className="text-sm">
+                    Went well: {result.review.strengths.join(" ")}
+                  </p>
+                )}
+                {result.review.problems.length > 0 && (
+                  <p className="text-sm">
+                    To fix: {result.review.problems.join(" ")}
+                  </p>
+                )}
+                <p className={`text-sm ${muted}`}>
+                  This is an AI reading of your code, not an automated test.
+                </p>
+              </div>
             )}
-          </>
-        )}
+
+            {!waiting && (
+              <section aria-labelledby="preview" className="rounded-xl border">
+                <h2 id="preview" className={`px-3 py-3 ${sectionTitle}`}>
+                  Live preview
+                </h2>
+                {previewOn ? (
+                  <Preview code={code} />
+                ) : (
+                  <div className="border-t p-3">
+                    <button
+                      className={button}
+                      onClick={() => setPreviewOn(true)}
+                    >
+                      Run my saved draft
+                    </button>
+                  </div>
+                )}
+              </section>
+            )}
+          </div>
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -294,30 +320,43 @@ export default function FrontendTask() {
     location.state?.mode === "INTERVIEW" ? "INTERVIEW" : "PRACTICE";
   const [task, setTask] = useState<Task | null>(null);
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     frontendApi
       .get(taskId)
       .then(setTask)
       .catch(() => setFailed(true));
-  }, [taskId]);
+  }, [taskId, attempt]);
 
-  if (failed) {
-    return (
-      <p role="alert" className={text}>
-        We couldn't load this task.{" "}
-        <Link to="/mocks/coding" className={link}>
-          All problems
-        </Link>
-      </p>
-    );
+  if (!failed && task && task.id === taskId) {
+    return <Workspace key={task.id} task={task} initialMode={initialMode} />;
   }
 
-  return task && task.id === taskId ? (
-    <Workspace key={task.id} task={task} initialMode={initialMode} />
-  ) : (
-    <p role="status" className={muted}>
-      Loading...
-    </p>
+  return (
+    <>
+      <PageHeader title="React task" back={BACK} />
+      <div className={pageBody}>
+        {failed ? (
+          <div className="rounded-xl border p-5">
+            <LoadError
+              message="We couldn't load this task."
+              retry={() => {
+                setFailed(false);
+                setAttempt((n) => n + 1);
+              }}
+            >
+              <Link to="/mocks/coding" className={buttonLink}>
+                All problems
+              </Link>
+            </LoadError>
+          </div>
+        ) : (
+          <div className="rounded-xl border p-5">
+            <Skeleton label="Loading task" lines={5} />
+          </div>
+        )}
+      </div>
+    </>
   );
 }

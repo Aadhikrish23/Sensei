@@ -105,7 +105,7 @@ async function deleteJD(userId: string, JDId: string) {
 
   if (sessionCount > 0) {
     throw new AppError(
-      ` Cannot Delete , This JD is used in ${sessionCount} interview session(s)`,
+      `Cannot delete: this job description is used in ${sessionCount} interview session(s)`,
       400,
       "JD_IN_USE",
     );

@@ -1,32 +1,43 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import resumeApi from "../api/resume.api";
 import { type Resume, type ResumeAnalysis } from "../types/resumes.types";
 
-import { FileText, UploadCloud } from "lucide-react";
+import { FileText } from "lucide-react";
 
 import ConfirmButton from "../components/ui/ConfirmButton";
 import {
   button,
-  divider,
-  link,
   muted,
-  pageTitle,
   primaryButton,
   sectionTitle,
   text,
 } from "../components/ui/styles";
 import EmptyState from "../components/ui/EmptyState";
 import Modal from "../components/ui/Modal";
+import Skeleton from "../components/ui/Skeleton";
+import Table, { Cell, Row } from "../components/ui/Table";
+import { pageBody } from "../components/PageHeader";
 import AIAnalysisViewer from "../components/AIAnalysisViewer";
 import toast from "react-hot-toast";
 import { errorMessage } from "../utils/errorMessage";
+import { formatDate } from "../utils/date";
+
+// A label around a hidden file input, drawn as a button.
+const chooser =
+  "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border px-4 py-1.5 text-sm has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent";
 
 export default function Resumes() {
-  const [resumes, setResumes] = useState<Resume[]>([]);
+  const [resumes, setResumes] = useState<Resume[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [analysis, setAnalysis] = useState<Record<string, ResumeAnalysis>>({});
   const [file, setFile] = useState<File | null>(null);
   const [dragging, setDragging] = useState(false);
   const [activeAnalysis, setActiveAnalysis] = useState<string | null>(null);
+  // One upload and one analysis at a time, so nothing is sent twice.
+  const [uploading, setUploading] = useState(false);
+  const [analyzing, setAnalyzing] = useState<string | null>(null);
+  // The button that opened the analysis; it was disabled meanwhile.
+  const opener = useRef<HTMLButtonElement | null>(null);
 
   /* ---------------- FETCH ---------------- */
 
@@ -34,16 +45,26 @@ export default function Resumes() {
     try {
       const res = await resumeApi.getAllResumes();
       setResumes(res.data);
+      setFailed(false);
     } catch (err) {
       toast.error(errorMessage(err, "Failed to fetch resumes"));
     }
   };
 
-  useEffect(() => {
-    resumeApi.getAllResumes()
+  const load = () => {
+    setFailed(false);
+    resumeApi
+      .getAllResumes()
       .then((response) => setResumes(response.data))
       // The API client shows the error.
-      .catch(console.error);
+      .catch(() => setFailed(true));
+  };
+
+  useEffect(() => {
+    resumeApi
+      .getAllResumes()
+      .then((response) => setResumes(response.data))
+      .catch(() => setFailed(true));
   }, []);
 
   /* ---------------- UPLOAD ---------------- */
@@ -54,6 +75,7 @@ export default function Resumes() {
       return;
     }
 
+    setUploading(true);
     try {
       const formData = new FormData();
       formData.append("Resume", file);
@@ -66,6 +88,8 @@ export default function Resumes() {
       fetchResumes();
     } catch (err) {
       toast.error(errorMessage(err, "Upload failed"));
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -74,7 +98,7 @@ export default function Resumes() {
   const handleDelete = async (id: string) => {
     try {
       await resumeApi.deleteResume(id);
-      setResumes((prev) => prev.filter((r) => r.id !== id));
+      setResumes((prev) => prev && prev.filter((r) => r.id !== id));
     } catch (err) {
       // The API client shows why, for example a resume used by an interview.
       console.error(err);
@@ -84,6 +108,7 @@ export default function Resumes() {
   /* ---------------- ANALYZE ---------------- */
 
   const handleAnalyze = async (resumeId: string) => {
+    setAnalyzing(resumeId);
     const toastId = toast.loading("Analyzing resume...");
 
     try {
@@ -104,8 +129,10 @@ export default function Resumes() {
         id: toastId,
       });
       if (errorMessage(err, "").includes("Invalid resume")) {
-        setResumes((prev) => prev.filter((r) => r.id !== resumeId));
+        setResumes((prev) => prev && prev.filter((r) => r.id !== resumeId));
       }
+    } finally {
+      setAnalyzing(null);
     }
   };
   /* ---------------- DRAG DROP ---------------- */
@@ -115,7 +142,7 @@ export default function Resumes() {
     setDragging(false);
 
     const droppedFile = e.dataTransfer.files?.[0];
-    if (droppedFile) {
+    if (droppedFile && !uploading) {
       setFile(droppedFile);
     }
   };
@@ -123,90 +150,148 @@ export default function Resumes() {
   /* ---------------- UI ---------------- */
 
   return (
-    <div className="max-w-3xl space-y-8">
-      <div className="space-y-2">
-        <h1 className={pageTitle}>Resumes</h1>
-        <p className={muted}>Upload a PDF, then analyze it to use it in interviews.</p>
-      </div>
-
-      <div
-        className={`flex flex-col items-center rounded-xl border-2 border-dashed p-8 text-center ${
-          dragging ? "border-accent bg-accent/10" : divider
+    <div className={pageBody}>
+      {/* A file can be dropped anywhere on this box. */}
+      <section
+        aria-labelledby="upload"
+        className={`flex flex-wrap items-center justify-between gap-4 rounded-xl border px-5 py-5 sm:px-6 ${
+          dragging ? "border-accent bg-accent/10" : "bg-surface"
         }`}
         onDragOver={(e) => {
           e.preventDefault();
           setDragging(true);
         }}
-        onDragLeave={() => setDragging(false)}
+        onDragLeave={(e) => {
+          // Moving onto something inside the box is not leaving it.
+          if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+            setDragging(false);
+          }
+        }}
         onDrop={handleDrop}
       >
-        <UploadCloud size={32} className={`mb-3 ${muted}`} aria-hidden="true" />
-        <p className={`font-medium ${text}`}>Drag your resume here</p>
-        {/* The input stays focusable, only out of sight. */}
-        <label className={`mt-1 cursor-pointer ${link} focus-within:underline`}>
-          or choose a file
-          <input
-            type="file"
-            accept="application/pdf"
-            className="sr-only"
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-          />
-        </label>
-        {file && (
-          <>
-            <p className={`mt-3 break-all text-sm ${text}`}>Selected: {file.name}</p>
-            <button type="button" onClick={handleUpload} className={`mt-3 ${primaryButton}`}>
-              Upload resume
+        <div className="min-w-0 flex-[1_1_280px]">
+          <h2 id="upload" className={sectionTitle}>
+            Upload a resume
+          </h2>
+          <p className={muted}>
+            A PDF. Drag it here or choose it, then analyze it to use it in
+            interviews.
+          </p>
+          {file && (
+            <p className={`mt-2 break-all ${text}`}>Selected: {file.name}</p>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-2.5">
+          {/* The input stays focusable, only out of sight. */}
+          <label
+            className={`${chooser} ${
+              file
+                ? "border-control text-fg hover:bg-raised"
+                : "border-accent bg-accent font-semibold text-on-accent hover:border-accent-hover hover:bg-accent-hover"
+            }`}
+          >
+            {file ? "Choose another" : "Choose a PDF"}
+            <input
+              type="file"
+              accept="application/pdf"
+              className="sr-only"
+              disabled={uploading}
+              onChange={(e) => {
+                setFile(e.target.files?.[0] ?? null);
+                // So that choosing the same file again is still a change.
+                e.target.value = "";
+              }}
+            />
+          </label>
+          {file && (
+            <button
+              type="button"
+              onClick={handleUpload}
+              disabled={uploading}
+              className={primaryButton}
+            >
+              {uploading ? "Uploading..." : "Upload resume"}
             </button>
-          </>
-        )}
-      </div>
-
-      <section className="space-y-3">
-        <h2 className={sectionTitle}>Your resumes</h2>
-        {resumes.length === 0 ? (
-          <EmptyState
-            icon={FileText}
-            title="No resumes yet"
-            description="Upload one above to start."
-          />
-        ) : (
-          <ul className={`divide-y ${divider}`}>
-            {resumes.map((resume) => (
-              <li
-                key={resume.id}
-                className="flex flex-wrap items-center justify-between gap-3 py-3"
-              >
-                <div className="min-w-0">
-                  <p className={`break-words font-medium ${text}`}>{resume.title}</p>
-                  <p className={`text-sm ${muted}`}>
-                    {resume.parsedData ? "Analyzed" : "Not analyzed yet"}
-                  </p>
-                </div>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleAnalyze(resume.id)}
-                    className={button}
-                  >
-                    {resume.parsedData ? "View analysis" : "Analyze"}
-                  </button>
-                  <ConfirmButton
-                    label="Delete"
-                    confirmLabel="Press again to delete"
-                    onConfirm={() => handleDelete(resume.id)}
-                  />
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
+          )}
+        </div>
       </section>
+
+      <Table
+        title="Your resumes"
+        columns={[
+          { label: "Resume", className: "w-[45%]" },
+          "Added",
+          "Status",
+          { label: "Actions", hidden: true },
+        ]}
+        empty={
+          !resumes && failed ? (
+            <div role="alert" className="space-y-3 py-4">
+              <p className={text}>Your resumes didn't load.</p>
+              <button type="button" className={button} onClick={load}>
+                Try again
+              </button>
+            </div>
+          ) : !resumes ? (
+            <div className="py-4">
+              <Skeleton label="Loading your resumes" />
+            </div>
+          ) : !resumes.length ? (
+            <EmptyState
+              icon={FileText}
+              title="No resumes yet"
+              description="Upload one above to start."
+            />
+          ) : undefined
+        }
+      >
+        {resumes?.map((resume) => (
+          <Row key={resume.id}>
+            <Cell kind="main" className="break-all font-medium">
+              {resume.title}
+            </Cell>
+            <Cell kind="detail" className="tabular-nums">
+              {formatDate(resume.createdAt)}
+            </Cell>
+            <Cell>{resume.parsedData ? "Analyzed" : "Not analyzed yet"}</Cell>
+            <Cell kind="actions">
+              <button
+                type="button"
+                onClick={(e) => {
+                  opener.current = e.currentTarget;
+                  handleAnalyze(resume.id);
+                }}
+                disabled={analyzing !== null}
+                className={button}
+              >
+                {analyzing === resume.id
+                  ? resume.parsedData
+                    ? "Opening..."
+                    : "Analyzing..."
+                  : resume.parsedData
+                    ? "View analysis"
+                    : "Analyze"}
+                <span className="sr-only">: {resume.title}</span>
+              </button>
+              <ConfirmButton
+                quiet
+                context={resume.title}
+                label="Delete"
+                confirmLabel="Press again to delete"
+                onConfirm={() => handleDelete(resume.id)}
+              />
+            </Cell>
+          </Row>
+        ))}
+      </Table>
 
       <Modal
         label="Resume analysis"
         open={activeAnalysis !== null}
-        onClose={() => setActiveAnalysis(null)}
+        onClose={() => {
+          setActiveAnalysis(null);
+          opener.current?.focus();
+        }}
       >
         {activeAnalysis && analysis[activeAnalysis] && (
           <AIAnalysisViewer title="Resume analysis" data={analysis[activeAnalysis]} />

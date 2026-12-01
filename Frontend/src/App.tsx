@@ -10,7 +10,8 @@ import Dashboard from "./pages/Dashboard";
 import ProtectedRoute from "./routes/ProtectedRoute";
 import DashboardLayout from "./layouts/DashboardLayout";
 import SectionTabs from "./layouts/SectionTabs";
-import Padded from "./layouts/Padded";
+import PageHeader, { pageBody } from "./components/PageHeader";
+import Skeleton from "./components/ui/Skeleton";
 import Interview from "./pages/Interview";
 import Jobs from "./pages/Jobs";
 import Reports from "./pages/Reports";
@@ -39,6 +40,16 @@ const PROFILE_TABS = [
   { to: "/profile/account", label: "Account" },
 ];
 
+// While the code editor's own files arrive.
+const loadingEditor = (title: string) => (
+  <>
+    <PageHeader title={title} back={{ to: "/mocks/coding", label: "All problems" }} />
+    <div className={pageBody}>
+      <Skeleton label="Loading editor..." lines={5} />
+    </div>
+  </>
+);
+
 function App() {
   return (
     <Routes>
@@ -59,56 +70,53 @@ function App() {
       >
         <Route path="dashboard" element={<Dashboard />} />
         <Route path="interview/:sessionId" element={<Interview />} />
-
-        <Route element={<Padded />}>
-          <Route path="courses" element={<Courses />} />
-          <Route path="courses/:courseId" element={<Course />} />
-          <Route
-            path="mocks"
-            element={<SectionTabs label="Mock interviews" tabs={MOCK_TABS} />}
-          >
-            <Route index element={<InterviewSetup />} />
-            <Route path="coding" element={<Coding />} />
-            <Route path="reports" element={<Reports />} />
-          </Route>
-          <Route
-            path="coding/:problemId"
-            element={
-              <Suspense fallback={<p role="status">Loading editor...</p>}>
-                <CodingProblem />
-              </Suspense>
-            }
-          />
-          <Route
-            path="frontend/:taskId"
-            element={
-              <Suspense fallback={<p role="status">Loading editor...</p>}>
-                <FrontendTask />
-              </Suspense>
-            }
-          />
-          <Route path="backlog" element={<Backlog />} />
-          <Route path="reviews" element={<Reviews />} />
-          <Route
-            path="profile"
-            element={<SectionTabs label="Profile" tabs={PROFILE_TABS} />}
-          >
-            <Route index element={<Resumes />} />
-            <Route path="jobs" element={<Jobs />} />
-            <Route path="account" element={<Account />} />
-          </Route>
-
-          {/* Addresses used before the sidebar was reorganised */}
-          <Route path="resumes" element={<Navigate to="/profile" replace />} />
-          <Route path="jobs" element={<Navigate to="/profile/jobs" replace />} />
-          <Route path="interviews" element={<Navigate to="/mocks" replace />} />
-          <Route
-            path="reports"
-            element={<Navigate to="/mocks/reports" replace />}
-          />
-
-          <Route path="*" element={<NotFound />} />
+        <Route path="courses" element={<Courses />} />
+        <Route path="courses/:courseId" element={<Course />} />
+        <Route
+          path="mocks"
+          element={<SectionTabs label="Mock interviews" tabs={MOCK_TABS} />}
+        >
+          <Route index element={<InterviewSetup />} />
+          <Route path="coding" element={<Coding />} />
+          <Route path="reports" element={<Reports />} />
         </Route>
+        <Route
+          path="coding/:problemId"
+          element={
+            <Suspense fallback={loadingEditor("Coding problem")}>
+              <CodingProblem />
+            </Suspense>
+          }
+        />
+        <Route
+          path="frontend/:taskId"
+          element={
+            <Suspense fallback={loadingEditor("React task")}>
+              <FrontendTask />
+            </Suspense>
+          }
+        />
+        <Route path="backlog" element={<Backlog />} />
+        <Route path="reviews" element={<Reviews />} />
+        <Route
+          path="profile"
+          element={<SectionTabs label="Profile" tabs={PROFILE_TABS} />}
+        >
+          <Route index element={<Resumes />} />
+          <Route path="jobs" element={<Jobs />} />
+          <Route path="account" element={<Account />} />
+        </Route>
+
+        {/* Addresses used before the sidebar was reorganised */}
+        <Route path="resumes" element={<Navigate to="/profile" replace />} />
+        <Route path="jobs" element={<Navigate to="/profile/jobs" replace />} />
+        <Route path="interviews" element={<Navigate to="/mocks" replace />} />
+        <Route
+          path="reports"
+          element={<Navigate to="/mocks/reports" replace />}
+        />
+
+        <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
   );

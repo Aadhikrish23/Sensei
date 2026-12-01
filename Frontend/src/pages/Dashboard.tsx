@@ -300,9 +300,16 @@ function Tasks({
               <td
                 role="cell"
                 // Empty when the server is older than the app.
-                className={`py-3.5 max-sm:inline max-sm:p-0 max-sm:before:mx-1.5 max-sm:before:content-['·'] max-sm:empty:hidden ${muted} ${cell}`}
+                className={`py-3.5 max-sm:inline max-sm:p-0 max-sm:empty:hidden ${muted} ${cell}`}
               >
-                {REASONS[step.reason]}
+                {REASONS[step.reason] && (
+                  <>
+                    <span aria-hidden="true" className="mx-1.5 sm:hidden">
+                      ·
+                    </span>
+                    {REASONS[step.reason]}
+                  </>
+                )}
               </td>
             </tr>
           ))}

@@ -1,20 +1,25 @@
+import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { Activity } from "../api/activity.api";
+import { formatDateTime, formatTime } from "../utils/date";
+import { interviewName } from "../utils/interviewName";
+import Table, { Cell, Row } from "./ui/Table";
 import { itemLink } from "./ui/styles";
 
 const LANGUAGE_TYPES = ["CARDS_REVIEWED", "QUIZ_COMPLETED", "CONVERSATION"];
 
+// The kind of thing it was, said the same way on every row.
 const describe = ({ type, detail }: Activity) =>
   LANGUAGE_TYPES.includes(type)
     ? {
         title: detail?.title ?? "Language practice",
-        context: "language",
+        kind: "Language",
         to: "/courses",
       }
     : type === "PROBLEM_SOLVED"
     ? {
         title: `Solved: ${detail?.title ?? "coding problem"}`,
-        context: "coding",
+        kind: "Coding",
         to: detail?.problemId?.startsWith("react:")
           ? `/frontend/${detail.problemId.slice(6)}`
           : detail?.problemId
@@ -24,58 +29,64 @@ const describe = ({ type, detail }: Activity) =>
     : type === "ITEM_COMPLETED"
     ? {
         title: `Finished: ${detail?.title ?? "course item"}`,
-        context: detail?.courseName,
+        kind: detail?.courseName ? `Course, ${detail.courseName}` : "Course",
         to: "/courses",
       }
     : {
-        title: `Mock interview: ${detail?.roleCategory ?? "general"}`,
-        context: detail?.difficulty,
+        title: interviewName(detail?.roleCategory ?? "general"),
+        kind: detail?.difficulty ? `Mock, ${detail.difficulty}` : "Mock",
         to: "/mocks/reports",
       };
 
 export default function ActivityList({
+  title,
   items,
   withDate,
+  empty,
+  footer,
 }: {
+  title: string;
   items: Activity[];
   withDate?: boolean;
+  empty?: ReactNode;
+  footer?: ReactNode;
 }) {
   return (
-    <ul className="divide-y">
+    <Table
+      title={title}
+      empty={empty}
+      footer={footer}
+      columns={[
+        { label: "Activity", className: "w-[45%]" },
+        "When",
+        "Type",
+        "Score",
+      ]}
+    >
       {items.map((item) => {
-        const { title, context, to } = describe(item);
+        const { title: name, kind, to } = describe(item);
 
         return (
-          <li
-            key={item.id}
-            className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3"
-          >
-            <div className="min-w-0">
+          <Row key={item.id} pressable>
+            <Cell kind="main">
               <Link
                 to={to}
-                className={`break-words font-medium ${itemLink}`}
+                className={`inline-flex items-center break-words font-medium focus-visible:!-outline-offset-2 max-sm:after:absolute max-sm:after:inset-0 sm:[@media(pointer:coarse)]:min-h-11 ${itemLink}`}
               >
-                {title}
+                {name}
               </Link>
-              <p className="text-sm text-muted">
-                {withDate &&
-                  `${new Date(item.createdAt).toLocaleDateString([], { dateStyle: "medium" })}, `}
-                {new Date(item.createdAt).toLocaleTimeString([], {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
-                {context && `, ${context}`}
-              </p>
-            </div>
-
-            {item.detail?.score !== undefined && (
-              <p className="tabular-nums text-fg">
-                {item.detail.score} / 100
-              </p>
-            )}
-          </li>
+            </Cell>
+            <Cell kind="detail" className="tabular-nums">
+              {(withDate ? formatDateTime : formatTime)(item.createdAt)}
+            </Cell>
+            <Cell>{kind}</Cell>
+            <Cell className="tabular-nums">
+              {item.detail?.score !== undefined &&
+                `${item.detail.score} / 100`}
+            </Cell>
+          </Row>
         );
       })}
-    </ul>
+    </Table>
   );
 }

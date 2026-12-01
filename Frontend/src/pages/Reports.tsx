@@ -1,25 +1,31 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import interviewApi from "../api/interview.api";
 import type { InterviewSession } from "../types/interview.types";
 
 import {
   button,
-  divider,
-  link,
   muted,
-  pageTitle,
-  text,
+  quietButton,
   sectionTitle,
 } from "../components/ui/styles";
 import { interviewName } from "../utils/interviewName";
+import { formatDateTime } from "../utils/date";
 import { mobile } from "../lib/mobile";
 import EmptyState from "../components/ui/EmptyState";
+import LoadError from "../components/ui/LoadError";
+import Skeleton from "../components/ui/Skeleton";
+import Table, { Cell, Row } from "../components/ui/Table";
+import { pageBody } from "../components/PageHeader";
 
 import { FileText, Download } from "lucide-react";
 import toast from "react-hot-toast";
 import Modal from "../components/ui/Modal";
 import Transcript from "../components/Transcript";
 import mockApi, { type TranscriptEntry } from "../api/mock.api";
+
+// Older reports wait behind a button, so the list stays short.
+const SHOWN = 10;
 
 type Report = {
   candidate_summary?: string;
@@ -28,15 +34,26 @@ type Report = {
 };
 
 export default function Reports() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  // A report asked for from another screen.
+  const asked = useRef<string | undefined>(location.state?.report);
+  // The button that opened the report, to hand the focus back to.
+  const opener = useRef<HTMLElement | null>(null);
   const [sessions, setSessions] = useState<InterviewSession[]>([]);
   const [loadState, setLoadState] = useState<"loading" | "ready" | "failed">(
     "loading",
   );
+  const [all, setAll] = useState(false);
   const [activeReport, setActiveReport] = useState<string | null>(null);
   const [reports, setReports] = useState<Record<string, Report>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [transcripts, setTranscripts] = useState<
     Record<string, TranscriptEntry[]>
+  >({});
+  // The reports whose questions could not be fetched.
+  const [failedTranscripts, setFailedTranscripts] = useState<
+    Record<string, boolean>
   >({});
 
   const loadReports = useCallback(async () => {
@@ -44,7 +61,11 @@ export default function Reports() {
 
     try {
       const data = await interviewApi.getSessions();
-      setSessions(data.filter((s) => s.completed));
+      setSessions(
+        data
+          .filter((s) => s.completed)
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+      );
       setLoadState("ready");
     } catch {
       setLoadState("failed");
@@ -82,13 +103,36 @@ export default function Reports() {
     }
   };
 
+  // The questions arrive after the report is already on screen.
+  const loadTranscript = async (sessionId: string) => {
+    setFailedTranscripts((prev) => ({ ...prev, [sessionId]: false }));
+
+    try {
+      const entries = await mockApi.transcript(sessionId);
+      setTranscripts((prev) => ({ ...prev, [sessionId]: entries }));
+    } catch (error) {
+      console.error(error);
+      setFailedTranscripts((prev) => ({ ...prev, [sessionId]: true }));
+    }
+  };
+
   const openReportModal = (sessionId: string) =>
     runFor(sessionId, async () => {
       await ensureReport(sessionId);
-      const entries = await mockApi.transcript(sessionId);
-      setTranscripts((prev) => ({ ...prev, [sessionId]: entries }));
       setActiveReport(sessionId);
+      loadTranscript(sessionId);
     });
+
+  useEffect(() => {
+    const sessionId = asked.current;
+    if (!sessionId || loadState !== "ready") return;
+    asked.current = undefined;
+    // Forget it, so a reload or going back does not open it again.
+    navigate(location.pathname, { replace: true, state: null });
+    openReportModal(sessionId);
+    // Once, when the list has arrived.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadState]);
 
   const handleDownload = (sessionId: string) =>
     runFor(sessionId, async () => {
@@ -107,67 +151,100 @@ export default function Reports() {
     });
 
   const points = (title: string, list?: string[]) => (
-    <div className="space-y-1">
+    <div className="space-y-1 border-t pt-4">
       <h3 className="font-semibold">{title}</h3>
       {list?.length ? (
-        <ul className="list-disc space-y-1 pl-5 text-sm">
+        <ul className="list-disc space-y-1 pl-5">
           {list.map((point, i) => (
             <li key={i}>{point}</li>
           ))}
         </ul>
       ) : (
-        <p className="text-sm">None noted in this interview.</p>
+        <p className={muted}>None noted in this interview.</p>
       )}
     </div>
   );
 
-  return (
-    <div className="max-w-3xl space-y-8">
-      <div className="space-y-2">
-        <h1 className={pageTitle}>Reports</h1>
-        <p className={muted}>What went well and what to work on, per interview.</p>
-      </div>
+  const active = sessions.find((s) => s.id === activeReport);
 
-      {loadState === "loading" ? (
-        <p role="status" className={muted}>
-          Loading reports...
-        </p>
-      ) : loadState === "failed" ? (
-        <p role="alert" className={text}>
-          We couldn't load your reports.{" "}
-          <button onClick={loadReports} className={link}>
-            Try again
-          </button>
-        </p>
-      ) : sessions.length === 0 ? (
-        <EmptyState
-          icon={FileText}
-          title="No reports yet"
-          description="Finish an interview to get your first report."
-        />
-      ) : (
-        <ul className={`divide-y ${divider}`}>
-          {sessions.map((session) => (
-            <li
-              key={session.id}
-              className="flex flex-wrap items-center justify-between gap-3 py-3"
+  return (
+    <div className={pageBody}>
+      <Table
+        title="Finished interviews"
+        columns={[
+          { label: "Interview", className: "w-[34%]" },
+          "Started",
+          "Score",
+          { label: "Actions", hidden: true },
+        ]}
+        empty={
+          loadState === "loading" ? (
+            <div className="py-4">
+              <Skeleton label="Loading reports..." />
+            </div>
+          ) : loadState === "failed" ? (
+            <div className="py-4">
+              <LoadError
+                message="We couldn't load your reports."
+                retry={loadReports}
+              />
+            </div>
+          ) : sessions.length === 0 ? (
+            <EmptyState
+              icon={FileText}
+              title="No reports yet"
+              description="Finish an interview to get your first report."
+            />
+          ) : undefined
+        }
+        footer={
+          sessions.length > SHOWN && (
+            <button
+              type="button"
+              className={`${quietButton} -mx-3`}
+              aria-expanded={all}
+              onClick={() => setAll(!all)}
             >
-              <div className="min-w-0">
-                <p className={`break-words font-medium ${text}`}>
-                  {interviewName(session.roleCategory)}
-                </p>
-                <p className={`text-sm ${muted}`}>
-                  {new Date(session.createdAt).toLocaleDateString()}
-                </p>
-              </div>
-              <div className="flex gap-2">
+              {all ? "Show fewer" : `Show all ${sessions.length} reports`}
+            </button>
+          )
+        }
+      >
+        {sessions.slice(0, all ? undefined : SHOWN).map((session) => {
+          const name = interviewName(session.roleCategory);
+          const started = formatDateTime(session.createdAt);
+          // Rows can share a name, so the buttons say when as well.
+          const context = (
+            <span className="sr-only">
+              : {name}, {started}
+            </span>
+          );
+
+          return (
+            <Row key={session.id}>
+              <Cell kind="main" className="break-words font-medium">
+                {name}
+              </Cell>
+              <Cell kind="detail" className="tabular-nums">
+                {started}
+              </Cell>
+              <Cell className="tabular-nums">
+                {session.sessionSummary
+                  ? `${Math.round(session.sessionSummary.overallScore)} / 100`
+                  : "No score"}
+              </Cell>
+              <Cell kind="actions">
                 <button
                   type="button"
-                  onClick={() => openReportModal(session.id)}
+                  onClick={(e) => {
+                    opener.current = e.currentTarget;
+                    openReportModal(session.id);
+                  }}
                   disabled={busyId !== null}
                   className={button}
                 >
                   View report
+                  {context}
                 </button>
                 {/* The Android app can't save files yet. */}
                 {!mobile && (
@@ -178,32 +255,46 @@ export default function Reports() {
                     className={`${button} flex items-center gap-1`}
                   >
                     <Download size={16} aria-hidden="true" />
-                    PDF
+                    Download PDF
+                    {context}
                   </button>
                 )}
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+              </Cell>
+            </Row>
+          );
+        })}
+      </Table>
 
       <Modal
         label="Interview report"
         open={activeReport !== null}
-        onClose={() => setActiveReport(null)}
+        onClose={() => {
+          setActiveReport(null);
+          opener.current?.focus();
+        }}
       >
         {activeReport && reports[activeReport] && (
-          <div className="space-y-6">
-            <h2 className={`pr-12 ${sectionTitle}`}>Interview report</h2>
-            <div className="space-y-1">
+          <div className="space-y-4">
+            <div className="pr-12">
+              <h2 className={sectionTitle}>Interview report</h2>
+              {active && (
+                <p className={muted}>
+                  {interviewName(active.roleCategory)},{" "}
+                  {formatDateTime(active.createdAt)}
+                </p>
+              )}
+            </div>
+            <div className="space-y-1 border-t pt-4">
               <h3 className="font-semibold">Summary</h3>
-              <p className="text-sm">{reports[activeReport].candidate_summary}</p>
+              <p>{reports[activeReport].candidate_summary}</p>
             </div>
             {points("Strengths", reports[activeReport].strengths)}
             {points("Weaknesses", reports[activeReport].weaknesses)}
-            {transcripts[activeReport] && (
-              <Transcript entries={transcripts[activeReport]} />
-            )}
+            <Transcript
+              entries={transcripts[activeReport]}
+              failed={failedTranscripts[activeReport] ?? false}
+              retry={() => loadTranscript(activeReport)}
+            />
           </div>
         )}
       </Modal>

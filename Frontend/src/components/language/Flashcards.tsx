@@ -7,6 +7,7 @@ import languageApi, {
   type Language,
 } from "../../api/language.api";
 import ConfirmButton from "../ui/ConfirmButton";
+import Skeleton from "../ui/Skeleton";
 import Summary from "../ui/Summary";
 import {
   button,
@@ -41,6 +42,7 @@ export default function Flashcards({
   const [kind, setKind] = useState(language.cardKinds[0].id);
   const [topic, setTopic] = useState("");
   const [draft, setDraft] = useState(EMPTY);
+  const [failed, setFailed] = useState(false);
 
   const load = useCallback(
     () =>
@@ -55,7 +57,7 @@ export default function Flashcards({
   );
 
   useEffect(() => {
-    load().catch(console.error);
+    load().catch(() => setFailed(true));
   }, [load]);
 
   const run = async (work: () => Promise<unknown>) => {
@@ -103,17 +105,29 @@ export default function Flashcards({
   };
 
   if (!cards) {
-    return (
-      <p role="status" className={muted}>
-        Loading cards...
-      </p>
+    return failed ? (
+      <div role="alert" className="space-y-3">
+        <p className={text}>Your cards didn't load.</p>
+        <button
+          type="button"
+          className={button}
+          onClick={() => {
+            setFailed(false);
+            load().catch(() => setFailed(true));
+          }}
+        >
+          Try again
+        </button>
+      </div>
+    ) : (
+      <Skeleton label="Loading cards..." />
     );
   }
 
   return (
     <div className="space-y-6">
       {card ? (
-        <div className={`space-y-4 rounded-lg border p-6 text-center ${divider}`}>
+        <div className={`mx-auto max-w-xl space-y-4 rounded-lg border bg-surface p-6 text-center ${divider}`}>
           <p className={`text-sm tabular-nums ${muted}`}>
             {queue.length} to review
           </p>
@@ -211,7 +225,7 @@ export default function Flashcards({
             placeholder={language.name}
             value={draft.front}
             onChange={(e) => setDraft({ ...draft, front: e.target.value })}
-            className={field}
+            className={`${field} w-full sm:w-auto`}
           />
           <input
             maxLength={300}
@@ -219,7 +233,7 @@ export default function Flashcards({
             placeholder={language.readingLabel}
             value={draft.reading}
             onChange={(e) => setDraft({ ...draft, reading: e.target.value })}
-            className={field}
+            className={`${field} w-full sm:w-auto`}
           />
           <input
             required
@@ -228,14 +242,14 @@ export default function Flashcards({
             placeholder="Meaning"
             value={draft.back}
             onChange={(e) => setDraft({ ...draft, back: e.target.value })}
-            className={field}
+            className={`${field} w-full sm:w-auto`}
           />
           <button type="submit" disabled={busy} className={button}>
             Add card
           </button>
         </form>
 
-        <ul className={`mt-3 divide-y ${divider}`}>
+        <ul className={`mt-3 divide-y border-t ${divider}`}>
           {cards.map((c) => (
             <li
               key={c.id}
@@ -250,6 +264,8 @@ export default function Flashcards({
                 </span>
               </span>
               <ConfirmButton
+                quiet
+                context={c.front}
                 label="Delete"
                 confirmLabel="Press again to delete"
                 disabled={busy}

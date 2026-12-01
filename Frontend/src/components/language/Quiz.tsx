@@ -57,7 +57,7 @@ export default function Quiz({
         <p className="text-xl font-semibold tabular-nums">
           {result.score} / 100
         </p>
-        <ul className="space-y-1">
+        <ul className="divide-y border-y [&>li]:py-2">
           {result.results.map((r) => (
             <li key={r.cardId}>
               <span className="font-semibold">
@@ -91,10 +91,10 @@ export default function Quiz({
   }
 
   return (
-    <form onSubmit={submit} className="space-y-5">
+    <form onSubmit={submit} className="max-w-2xl space-y-5">
       {questions.map((question, i) => (
         <fieldset key={question.cardId} className="space-y-2">
-          <legend className={`text-lg ${text}`}>
+          <legend className={`text-base font-medium ${text}`}>
             {i + 1}. <span lang={locale}>{question.front}</span>
           </legend>
           {question.choices.map((choice) => (

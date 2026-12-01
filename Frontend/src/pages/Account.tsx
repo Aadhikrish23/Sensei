@@ -4,13 +4,8 @@ import toast from "react-hot-toast";
 import auth from "../api/auth.api";
 import { useAuth } from "../context/AuthContext";
 import ConfirmButton from "../components/ui/ConfirmButton";
-import {
-  divider,
-  field,
-  text,
-  pageTitle,
-  sectionTitle,
-} from "../components/ui/styles";
+import { pageBody } from "../components/PageHeader";
+import { card, field, muted, sectionTitle, text } from "../components/ui/styles";
 
 // Code drafts are the only account data kept in the browser.
 const clearDrafts = () => {
@@ -46,12 +41,10 @@ export default function Account() {
   };
 
   return (
-    <div className="max-w-3xl space-y-8">
-      <h1 className={pageTitle}>Account</h1>
-
-      <section className={`space-y-4 border-t pt-6 ${divider} [&>*:not(button)]:max-w-xl`}>
+    <div className={pageBody}>
+      <section className={`space-y-4 ${card} [&>*:not(button)]:max-w-xl`}>
         <h2 className={sectionTitle}>Delete account</h2>
-        <p className={text}>
+        <p className={muted}>
           This permanently removes your account, resumes and job descriptions,
           interviews and reports, courses, flashcards, coding attempts, backlog
           and review history. It cannot be undone.
