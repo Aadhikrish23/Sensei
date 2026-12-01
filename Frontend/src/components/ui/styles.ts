@@ -1,23 +1,46 @@
-// The one set of control styles used on every screen.
+// The one set of control styles used on every screen. Colours are the tokens in
+// theme/colors.ts. Controls are 44px tall, big enough for a finger.
 const focus =
-  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-samurai-primary dark:focus-visible:outline-ninja-accent";
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
-export const text = "text-samurai-text dark:text-ninja-text";
-export const muted = "text-samurai-muted dark:text-ninja-muted";
-// Colours both borders and the lines "divide-y" draws between list rows.
-export const divider =
-  "border-samurai-border divide-samurai-border dark:border-ninja-border dark:divide-ninja-border";
+export const text = "text-fg";
+export const muted = "text-muted";
+// The hairline. It is also the default border colour, which is what "divide-y"
+// draws with: a divide colour here would repaint the borders of a box's children.
+export const divider = "border-line";
 
-export const pageTitle = `text-3xl font-bold ${text}`;
-export const sectionTitle = `text-lg font-semibold ${text}`;
+export const pageTitle = `text-[22px] leading-tight font-semibold tracking-tight ${text}`;
+export const sectionTitle = `text-base font-semibold ${text}`;
 
-export const field = `rounded-lg border ${divider} bg-white px-3 py-2 text-base ${text} placeholder:text-samurai-muted dark:bg-[#111116] dark:placeholder:text-ninja-muted ${focus}`;
+// 16px on phones, so they don't zoom in on the field.
+export const field = `min-h-11 rounded-lg border border-control bg-surface px-3 py-2 text-base leading-6 lg:text-[15px] ${text} placeholder:text-muted disabled:opacity-50 ${focus}`;
 
-export const primaryButton = `rounded-lg bg-samurai-primary px-4 py-2 font-medium text-white hover:bg-samurai-primaryHover disabled:cursor-not-allowed disabled:opacity-50 dark:bg-ninja-primary dark:hover:bg-ninja-primaryHover ${focus}`;
+export const primaryButton = `min-h-11 rounded-lg border border-accent bg-accent px-4 py-2 text-sm font-semibold text-on-accent enabled:hover:border-accent-hover enabled:hover:bg-accent-hover disabled:cursor-not-allowed disabled:border-line disabled:bg-raised disabled:text-muted ${focus}`;
 
-export const button = `rounded-lg border border-[#c9bfa9] bg-samurai-card px-3 py-1.5 text-sm dark:border-[#45454f] dark:bg-ninja-card ${text} hover:bg-samurai-border/50 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-ninja-border ${focus}`;
+export const button = `min-h-11 rounded-lg border border-control px-4 py-1.5 text-sm ${text} enabled:hover:bg-raised disabled:cursor-not-allowed disabled:border-line disabled:text-muted ${focus}`;
 
-export const link = `text-samurai-primary underline-offset-4 hover:underline dark:text-ninja-accent ${focus}`;
+// A lesser action on a row, without a box.
+export const quietButton = `min-h-11 min-w-11 shrink-0 rounded-lg px-3 text-sm text-muted hover:bg-raised hover:text-fg ${focus}`;
+
+// A button that is only an icon.
+export const iconButton = `flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-raised hover:text-fg ${focus}`;
+
+// Links in prose and the way back.
+export const link = `text-accent underline-offset-4 hover:underline ${focus}`;
+
+// The title of something in a list.
+export const itemLink = `${text} underline-offset-4 hover:underline ${focus}`;
+
+export const summary = `flex w-fit cursor-pointer list-none items-center gap-1 text-sm text-muted hover:text-fg [&::-webkit-details-marker]:hidden [@media(pointer:coarse)]:min-h-11 ${focus}`;
 
 // One surface, never placed inside another.
-export const panel = `rounded-xl border ${divider} bg-samurai-card p-5 sm:p-6 dark:bg-ninja-card`;
+export const panel = `rounded-xl border ${divider} bg-surface p-5 sm:p-6`;
+
+// A row of views within a page, the chosen one underlined. The hairline is an
+// inset shadow, so a tab's own underline covers it in full.
+export const tabList =
+  "flex gap-6 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_theme(colors.line)] [scrollbar-width:none]";
+export const tab = (selected: boolean) =>
+  `flex items-center justify-center whitespace-nowrap border-b-2 pb-2.5 pt-1 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11 ${
+    selected ? `border-accent ${text}` : "border-transparent text-muted hover:text-fg"
+  }`;

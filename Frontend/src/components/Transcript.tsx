@@ -11,7 +11,7 @@ export default function Transcript({ entries }: { entries: TranscriptEntry[] }) 
             <p className="font-medium">
               {entry.questionNumber}. {entry.question}
             </p>
-            <p className="whitespace-pre-wrap break-words text-samurai-muted dark:text-ninja-muted">
+            <p className="whitespace-pre-wrap break-words text-muted">
               {entry.answer || "Not answered"}
             </p>
             {entry.score !== null && (

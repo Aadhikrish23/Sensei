@@ -1,7 +1,14 @@
 import { useState, type FormEvent } from "react";
 import courseApi, { type CourseModule } from "../../api/course.api";
 import ConfirmButton from "../ui/ConfirmButton";
-import { button, divider, field, muted, text } from "../ui/styles";
+import {
+  button,
+  divider,
+  field,
+  muted,
+  quietButton,
+  sectionTitle,
+} from "../ui/styles";
 import ItemRow, { type Run } from "./ItemRow";
 
 export default function ModuleSection({
@@ -36,9 +43,9 @@ export default function ModuleSection({
   return (
     <section>
       <div
-        className={`flex flex-wrap items-center justify-between gap-3 border-b pb-2 ${divider}`}
+        className={`flex items-center justify-between gap-3 border-b pb-2 ${divider}`}
       >
-        <h2 className={`min-w-0 break-words text-xl font-semibold ${text}`}>
+        <h2 className={`min-w-0 break-words ${sectionTitle}`}>
           {module.title}
           <span className={`ml-3 text-sm font-normal tabular-nums ${muted}`}>
             {done}/{module.items.length}
@@ -46,7 +53,7 @@ export default function ModuleSection({
         </h2>
         <button
           type="button"
-          className={button}
+          className={`${quietButton} -mr-3`}
           aria-expanded={editing}
           aria-label={`Edit module ${module.title}`}
           onClick={() => {

@@ -4,7 +4,16 @@ import activityApi, { type Activity } from "../api/activity.api";
 import reviewApi, { type Overview } from "../api/review.api";
 import ActivityList from "../components/ActivityList";
 import EmptyState from "../components/ui/EmptyState";
-import { button, divider, muted, text } from "../components/ui/styles";
+import {
+  button,
+  divider,
+  muted,
+  text,
+  pageTitle,
+  tabList,
+  tab,
+  sectionTitle,
+} from "../components/ui/styles";
 
 const PAGE = 50;
 const VIEWS = ["Today", "This week", "Overall"] as const;
@@ -27,7 +36,7 @@ function Today({ data }: { data: Overview }) {
     <div className="space-y-6">
       {data.today.map((group) => (
         <section key={group.name}>
-          <h2 className={`text-lg font-semibold ${text}`}>{group.name}</h2>
+          <h2 className={sectionTitle}>{group.name}</h2>
           <ActivityList items={group.entries} />
         </section>
       ))}
@@ -46,7 +55,7 @@ function Week({ data: { week, language } }: { data: Overview }) {
       </p>
 
       <section>
-        <h2 className={`mb-2 text-lg font-semibold ${text}`}>Day by day</h2>
+        <h2 className={`mb-2 ${sectionTitle}`}>Day by day</h2>
         <ul className="grid grid-cols-4 gap-2 sm:grid-cols-7">
           {week.days.map(({ day, actions }) => (
             <li key={day} className={`rounded-lg border p-2 ${divider}`}>
@@ -62,7 +71,7 @@ function Week({ data: { week, language } }: { data: Overview }) {
 
       {week.mockScores.length > 0 && (
         <section>
-          <h2 className={`text-lg font-semibold ${text}`}>
+          <h2 className={sectionTitle}>
             Mock scores, oldest first
           </h2>
           <ul className={`divide-y ${divider}`}>
@@ -85,7 +94,7 @@ function Week({ data: { week, language } }: { data: Overview }) {
         language.kanjiKnown > 0 ||
         language.quizScores.length > 0) && (
         <section>
-          <h2 className={`text-lg font-semibold ${text}`}>Language</h2>
+          <h2 className={sectionTitle}>Language</h2>
           <p className={text}>
             {plural(language.wordsKnown, "word")}
             {language.kanjiKnown > 0 && ` and ${language.kanjiKnown} kanji`}{" "}
@@ -108,7 +117,7 @@ function Week({ data: { week, language } }: { data: Overview }) {
       )}
 
       <section>
-        <h2 className={`text-lg font-semibold ${text}`}>Time spent</h2>
+        <h2 className={sectionTitle}>Time spent</h2>
         {week.minutes.length ? (
           <ul className={`divide-y ${divider}`}>
             {week.minutes.map((group) => (
@@ -159,7 +168,7 @@ function Overall({ data }: { data: Overview }) {
   return (
     <div className="space-y-8">
       <section>
-        <h2 className={`text-lg font-semibold ${text}`}>Strength by topic</h2>
+        <h2 className={sectionTitle}>Strength by topic</h2>
         {data.topics.length ? (
           <div className="overflow-x-auto">
             <table className={`w-full text-left ${text}`}>
@@ -185,11 +194,12 @@ function Overall({ data }: { data: Overview }) {
                     <td className="py-2 pr-4">{topic.cleared}</td>
                     <td className="py-2">
                       {topic.weak ? (
-                        <span className="font-semibold text-red-700 dark:text-red-400">
+                        // White marks a weak topic.
+                        <span className="rounded-md bg-fg px-1.5 py-0.5 text-xs font-semibold text-page">
                           Weak
                         </span>
                       ) : (
-                        "OK"
+                        <span className={muted}>OK</span>
                       )}
                     </td>
                   </tr>
@@ -203,7 +213,7 @@ function Overall({ data }: { data: Overview }) {
       </section>
 
       <section>
-        <h2 className={`text-lg font-semibold ${text}`}>Recent history</h2>
+        <h2 className={sectionTitle}>Recent history</h2>
         {history && <ActivityList items={history} withDate />}
         {history && more && (
           <button
@@ -237,7 +247,7 @@ export default function Reviews() {
   return (
     <div className="max-w-3xl space-y-8">
       <div className="space-y-2">
-        <h1 className={`text-3xl font-bold ${text}`}>Reviews</h1>
+        <h1 className={pageTitle}>Reviews</h1>
         <p className={muted}>
           Recorded automatically.
           {data && data.streak > 0 &&
@@ -261,21 +271,13 @@ export default function Reviews() {
         />
       ) : (
         <>
-          <div
-            role="group"
-            aria-label="Period"
-            className={`flex gap-6 border-b ${divider}`}
-          >
+          <div role="group" aria-label="Period" className={tabList}>
             {VIEWS.map((name) => (
               <button
                 key={name}
                 aria-pressed={view === name}
                 onClick={() => setView(name)}
-                className={`-mb-px border-b-2 pb-2 font-medium ${
-                  view === name
-                    ? `border-samurai-primary dark:border-ninja-accent ${text}`
-                    : `border-transparent ${muted}`
-                }`}
+                className={tab(view === name)}
               >
                 {name}
               </button>

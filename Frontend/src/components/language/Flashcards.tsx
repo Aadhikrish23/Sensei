@@ -7,6 +7,7 @@ import languageApi, {
   type Language,
 } from "../../api/language.api";
 import ConfirmButton from "../ui/ConfirmButton";
+import Summary from "../ui/Summary";
 import {
   button,
   divider,
@@ -183,7 +184,7 @@ export default function Flashcards({
             ))}
           </select>
         </label>
-        <label className={`min-w-0 flex-1 text-sm ${text}`}>
+        <label className={`min-w-40 flex-1 text-sm ${text}`}>
           <span className="mb-1 block">Topic</span>
           <input
             required
@@ -194,15 +195,13 @@ export default function Flashcards({
             className={`${field} w-full`}
           />
         </label>
-        <button type="submit" disabled={busy} className={primaryButton}>
+        <button type="submit" disabled={busy} className={button}>
           {busy ? "Working..." : "Make 10 cards"}
         </button>
       </form>
 
       <details>
-        <summary className={`cursor-pointer ${text}`}>
-          All cards ({cards.length}) and adding your own
-        </summary>
+        <Summary>All cards ({cards.length}) and adding your own</Summary>
 
         <form onSubmit={add} className="mt-3 flex flex-wrap gap-2">
           <input

@@ -11,7 +11,7 @@ import problemApi, { type FollowUp } from "../../api/problem.api";
 import ReadAloud from "../ReadAloud";
 import SpeakAnswer from "../SpeakAnswer";
 import { addPhrase } from "../../lib/addPhrase";
-import { button, field, muted, primaryButton, text } from "../ui/styles";
+import { button, field, muted, text, sectionTitle } from "../ui/styles";
 
 function VoiceAnswer({
   index,
@@ -103,7 +103,7 @@ export default function FollowUps({
 
   return (
     <section className="space-y-4">
-      <h2 className={`text-xl font-semibold ${text}`}>Follow-up questions</h2>
+      <h2 className={sectionTitle}>Follow-up questions</h2>
 
       {failed ? (
         <p role="alert" className={text}>
@@ -151,7 +151,7 @@ export default function FollowUps({
                   disabled={
                     busy !== null || recording !== null || !drafts[index]?.trim()
                   }
-                  className={primaryButton}
+                  className={button}
                 >
                   {busy === index ? "Scoring..." : "Answer"}
                 </button>

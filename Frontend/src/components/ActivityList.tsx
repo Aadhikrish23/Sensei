@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import type { Activity } from "../api/activity.api";
+import { itemLink } from "./ui/styles";
 
 const LANGUAGE_TYPES = ["CARDS_REVIEWED", "QUIZ_COMPLETED", "CONVERSATION"];
 
@@ -40,7 +41,7 @@ export default function ActivityList({
   withDate?: boolean;
 }) {
   return (
-    <ul className="divide-y divide-samurai-border dark:divide-ninja-border">
+    <ul className="divide-y">
       {items.map((item) => {
         const { title, context, to } = describe(item);
 
@@ -52,11 +53,11 @@ export default function ActivityList({
             <div className="min-w-0">
               <Link
                 to={to}
-                className="break-words font-medium text-samurai-text underline-offset-4 hover:underline dark:text-ninja-text"
+                className={`break-words font-medium ${itemLink}`}
               >
                 {title}
               </Link>
-              <p className="text-sm text-samurai-muted dark:text-ninja-muted">
+              <p className="text-sm text-muted">
                 {withDate &&
                   `${new Date(item.createdAt).toLocaleDateString([], { dateStyle: "medium" })}, `}
                 {new Date(item.createdAt).toLocaleTimeString([], {
@@ -68,7 +69,7 @@ export default function ActivityList({
             </div>
 
             {item.detail?.score !== undefined && (
-              <p className="tabular-nums text-samurai-text dark:text-ninja-text">
+              <p className="tabular-nums text-fg">
                 {item.detail.score} / 100
               </p>
             )}

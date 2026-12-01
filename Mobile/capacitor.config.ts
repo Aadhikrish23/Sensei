@@ -9,6 +9,10 @@ const config: CapacitorConfig = {
   appName: "Sensei",
   webDir: "www",
   server: { androidScheme: local ? "http" : "https" },
+  // The page colour, so no white shows before the page has drawn.
+  backgroundColor: "#0b0b0c",
+  // "DARK" means light icons for a dark app, whatever the phone is set to.
+  plugins: { SystemBars: { style: "DARK" } },
 };
 
 export default config;

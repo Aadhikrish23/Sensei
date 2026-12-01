@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { Eye, EyeOff } from "lucide-react";
-import ThemeToggle from "./ThemeToggle";
-import { field, panel, pageTitle, text } from "./ui/styles";
+import Logo from "./Logo";
+import { field, panel, pageTitle, text, iconButton } from "./ui/styles";
 
 // The frame around signing in and signing up.
 export default function AuthShell({
@@ -12,12 +12,11 @@ export default function AuthShell({
   children: ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-samurai-bg p-4 dark:bg-ninja-bg">
-      <div className="absolute right-4 top-4">
-        <ThemeToggle />
-      </div>
+    <div className="flex min-h-screen flex-col items-center justify-center bg-page p-4">
       <main className="w-full max-w-sm space-y-6">
-        <p className={`text-lg font-bold ${text}`}>Sensei</p>
+        <p>
+          <Logo size={32} />
+        </p>
         <div className={`space-y-5 ${panel}`}>
           <h1 className={pageTitle}>{title}</h1>
           {children}
@@ -61,7 +60,7 @@ export function PasswordField({
           onClick={() => setShown(!shown)}
           aria-label={toggle}
           title={toggle}
-          className={`absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg ${text}`}
+          className={`${iconButton} absolute inset-y-0 right-0 focus-visible:!-outline-offset-2`}
         >
           {shown ? (
             <EyeOff size={18} aria-hidden="true" />

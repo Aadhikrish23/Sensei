@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import languageApi, { type Language } from "../../api/language.api";
-import { divider, muted, text } from "../ui/styles";
+import { muted, tab, tabList } from "../ui/styles";
 import Conversation from "./Conversation";
 import Flashcards from "./Flashcards";
 import Placement from "./Placement";
@@ -44,21 +44,13 @@ export default function LanguagePanel({
 
   return (
     <section className="space-y-5">
-      <div
-        role="group"
-        aria-label="Practice"
-        className={`flex gap-5 overflow-x-auto overflow-y-hidden border-b [scrollbar-width:none] ${divider}`}
-      >
+      <div role="group" aria-label="Practice" className={tabList}>
         {TOOLS.map((name) => (
           <button
             key={name}
             aria-pressed={tool === name}
             onClick={() => setTool(name)}
-            className={`-mb-px whitespace-nowrap border-b-2 pb-2 font-medium ${
-              tool === name
-                ? `border-samurai-primary dark:border-ninja-accent ${text}`
-                : `border-transparent ${muted}`
-            }`}
+            className={tab(tool === name)}
           >
             {name}
           </button>

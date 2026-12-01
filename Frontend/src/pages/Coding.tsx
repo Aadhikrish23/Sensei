@@ -2,7 +2,14 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import problemApi, { isDue, type ProblemSummary } from "../api/problem.api";
 import frontendApi, { type TaskSummary } from "../api/frontendRound.api";
-import { divider, link, muted, text } from "../components/ui/styles";
+import {
+  divider,
+  muted,
+  text,
+  pageTitle,
+  itemLink,
+  sectionTitle,
+} from "../components/ui/styles";
 
 const status = (problem: ProblemSummary) => {
   if (isDue(problem)) return "Due for revisit";
@@ -30,7 +37,7 @@ export default function Coding() {
   return (
     <div className="max-w-3xl space-y-6">
       <div className="space-y-2">
-        <h1 className={`text-3xl font-bold ${text}`}>Coding practice</h1>
+        <h1 className={pageTitle}>Coding practice</h1>
         <p className={muted}>
           Solve in JavaScript or Python. Your code runs in a sandbox in this
           browser.
@@ -55,7 +62,7 @@ export default function Coding() {
               <div className="min-w-0">
                 <Link
                   to={`/coding/${problem.id}`}
-                  className={`${link} break-words font-medium`}
+                  className={`${itemLink} break-words font-medium`}
                 >
                   {problem.title}
                 </Link>
@@ -73,7 +80,7 @@ export default function Coding() {
 
       {tasks.length > 0 && (
         <section>
-          <h2 className={`text-xl font-semibold ${text}`}>React tasks</h2>
+          <h2 className={sectionTitle}>React tasks</h2>
           <p className={`text-sm ${muted}`}>
             Build a component with a live preview, then get an AI review.
           </p>
@@ -86,7 +93,7 @@ export default function Coding() {
                 <div className="min-w-0">
                   <Link
                     to={`/frontend/${task.id}`}
-                    className={`${link} break-words font-medium`}
+                    className={`${itemLink} break-words font-medium`}
                   >
                     {task.title}
                   </Link>

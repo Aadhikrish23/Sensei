@@ -15,6 +15,8 @@ import {
   muted,
   primaryButton,
   text,
+  pageTitle,
+  sectionTitle,
 } from "../components/ui/styles";
 
 // Redraw the preview once typing pauses.
@@ -56,7 +58,7 @@ function Preview({ code }: { code: string }) {
       // No "allow-same-origin": the preview cannot touch the app.
       sandbox="allow-scripts allow-forms"
       srcDoc={previewDocument(shown)}
-      className={`h-72 w-full rounded-lg border bg-white ${divider}`}
+      className={`h-72 w-full rounded-lg border bg-white [color-scheme:light] ${divider}`}
     />
   );
 }
@@ -145,7 +147,7 @@ function Workspace({ task, initialMode }: { task: Task; initialMode: Mode }) {
           <Link to="/mocks/coding" className={`text-sm ${link}`}>
             All problems
           </Link>
-          <h1 className={`break-words text-3xl font-bold ${text}`}>
+          <h1 className={`break-words ${pageTitle}`}>
             {task.title}
           </h1>
           <p className={`text-sm capitalize ${muted}`}>
@@ -157,7 +159,7 @@ function Workspace({ task, initialMode }: { task: Task; initialMode: Mode }) {
           <>
             <p className={text}>{task.statement}</p>
             <div>
-              <h2 className={`font-semibold ${text}`}>Requirements</h2>
+              <h2 className={sectionTitle}>Requirements</h2>
               <ul className={`list-disc pl-5 ${text}`}>
                 {task.requirements.map((requirement) => (
                   <li key={requirement}>{requirement}</li>
@@ -224,7 +226,7 @@ function Workspace({ task, initialMode }: { task: Task; initialMode: Mode }) {
             <span
               role="timer"
               className={`ml-auto text-lg font-semibold tabular-nums ${
-                remaining < 60 ? "text-red-700 dark:text-red-400" : text
+                remaining < 60 ? "text-danger" : text
               }`}
             >
               {clock(remaining)} left
@@ -270,7 +272,7 @@ function Workspace({ task, initialMode }: { task: Task; initialMode: Mode }) {
                 </button>
               )}
             </div>
-            <h2 className={`font-semibold ${text}`}>Live preview</h2>
+            <h2 className={sectionTitle}>Live preview</h2>
             {previewOn ? (
               <Preview code={code} />
             ) : (

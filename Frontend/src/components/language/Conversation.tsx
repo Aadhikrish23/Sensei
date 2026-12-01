@@ -4,6 +4,7 @@ import languageApi, {
   type Language,
   type Message,
 } from "../../api/language.api";
+import Summary from "../ui/Summary";
 import {
   button,
   divider,
@@ -73,9 +74,7 @@ export default function Conversation({
               <>
                 {message.translation && (
                   <details>
-                    <summary className={`cursor-pointer text-sm ${muted}`}>
-                      Meaning
-                    </summary>
+                    <Summary>Meaning</Summary>
                     <p className={text}>{message.translation}</p>
                   </details>
                 )}

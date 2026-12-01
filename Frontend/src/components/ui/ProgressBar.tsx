@@ -19,10 +19,10 @@ export default function ProgressBar({
       aria-valuemin={known ? 0 : undefined}
       aria-valuemax={known ? max : undefined}
       aria-valuenow={known ? value : undefined}
-      className="h-2 w-full overflow-hidden rounded-full bg-samurai-border dark:bg-ninja-border"
+      className="h-1 w-full overflow-hidden bg-line"
     >
       <div
-        className={`h-full rounded-full bg-samurai-primary transition-[width] duration-500 dark:bg-ninja-primaryHover ${
+        className={`h-full bg-accent transition-[width] duration-500 ${
           known ? "" : "w-full motion-safe:animate-pulse"
         }`}
         style={known ? { width: `${percent}%` } : undefined}

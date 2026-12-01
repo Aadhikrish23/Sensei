@@ -8,8 +8,8 @@ import {
   link,
   muted,
   pageTitle,
-  primaryButton,
   text,
+  sectionTitle,
 } from "../components/ui/styles";
 import { interviewName } from "../utils/interviewName";
 import { mobile } from "../lib/mobile";
@@ -165,7 +165,7 @@ export default function Reports() {
                   type="button"
                   onClick={() => openReportModal(session.id)}
                   disabled={busyId !== null}
-                  className={primaryButton}
+                  className={button}
                 >
                   View report
                 </button>
@@ -194,7 +194,7 @@ export default function Reports() {
       >
         {activeReport && reports[activeReport] && (
           <div className="space-y-6">
-            <h2 className="pr-10 text-xl font-bold">Interview report</h2>
+            <h2 className={`pr-12 ${sectionTitle}`}>Interview report</h2>
             <div className="space-y-1">
               <h3 className="font-semibold">Summary</h3>
               <p className="text-sm">{reports[activeReport].candidate_summary}</p>

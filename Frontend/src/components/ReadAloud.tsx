@@ -7,7 +7,8 @@ import {
   voiceSettings,
   type VoiceId,
 } from "../lib/tts/voices";
-import { button, field, link, muted, text } from "./ui/styles";
+import Summary from "./ui/Summary";
+import { button, field, muted, text } from "./ui/styles";
 
 // Reads the given text aloud.
 export default function ReadAloud({
@@ -81,9 +82,7 @@ export default function ReadAloud({
 
       {withSettings && (
         <details className={`text-sm ${text}`}>
-          <summary className={`w-fit cursor-pointer ${link}`}>
-            Voice settings
-          </summary>
+          <Summary>Voice settings</Summary>
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <label className="flex items-center gap-2">
               {mobile ? "Accent" : "Voice"}
