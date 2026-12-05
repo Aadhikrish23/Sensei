@@ -21,6 +21,7 @@ import InterviewSetup from "./pages/InterviewSetup";
 import Courses from "./pages/Courses";
 import Account from "./pages/Account";
 import Course from "./pages/Course";
+import Group from "./pages/Group";
 import Backlog from "./pages/Backlog";
 import Coding from "./pages/Coding";
 import Reviews from "./pages/Reviews";
@@ -72,6 +73,7 @@ function App() {
         <Route path="interview/:sessionId" element={<Interview />} />
         <Route path="courses" element={<Courses />} />
         <Route path="courses/:courseId" element={<Course />} />
+        <Route path="courses/:courseId/groups/:moduleId" element={<Group />} />
         <Route
           path="mocks"
           element={<SectionTabs label="Mock interviews" tabs={MOCK_TABS} />}

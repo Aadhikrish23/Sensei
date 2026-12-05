@@ -231,6 +231,9 @@ model Course {
   language  String?
   // Placement check in progress, including its answers
   placement Json?
+  // A ready-made course from src/data/curricula, and the version it was last synced to
+  curriculum        String?
+  curriculumVersion Int     @default(0)
   goal      String
   level     String
   createdAt DateTime    @default(now())
@@ -252,6 +255,8 @@ model CourseModule {
   courseId String
   title    String
   order    Int
+  // Ready-made courses only: which curriculum module this is
+  key      String?
 
   course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
   items  Item[]
@@ -270,6 +275,9 @@ model Item {
   status      ItemStatus @default(NOT_STARTED)
   order       Int
   completedAt DateTime?
+  // Ready-made courses only: which curriculum item this is, and its details
+  key         String?
+  data        Json?
 
   module CourseModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
 

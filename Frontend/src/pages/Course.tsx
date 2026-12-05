@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import courseApi, { type Course as CourseData } from "../api/course.api";
 import mockApi from "../api/mock.api";
 import useStudyTime from "../hooks/useStudyTime";
+import CurriculumRoadmap from "../components/course/CurriculumRoadmap";
 import ModuleSection from "../components/course/ModuleSection";
 import LanguagePanel from "../components/language/LanguagePanel";
 import PageHeader, { pageBody } from "../components/PageHeader";
@@ -155,6 +156,26 @@ export default function Course() {
               <Skeleton label="Loading course" lines={5} />
             </div>
           )}
+        </div>
+      </>
+    );
+  }
+
+  if (course.curriculum) {
+    return (
+      <>
+        <PageHeader title={course.name} back={BACK} />
+        <div className={pageBody}>
+          <CurriculumRoadmap course={course} />
+          <div className="flex justify-end">
+            <ConfirmButton
+              quiet
+              label="Delete course"
+              confirmLabel="Press again to delete this course and your progress"
+              disabled={busy}
+              onConfirm={remove}
+            />
+          </div>
         </div>
       </>
     );

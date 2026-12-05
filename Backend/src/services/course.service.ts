@@ -4,6 +4,7 @@ import { AppError } from "../utils/AppError.js";
 import activityService from "./activity.service.js";
 import backlogService from "./backlog.service.js";
 import { isLinkAlive } from "./linkCheck.service.js";
+import curriculumService from "./curriculum.service.js";
 import roadmapService from "./roadmap.service.js";
 import { findLanguage } from "../data/languages.js";
 
@@ -27,25 +28,52 @@ const withProgress = ({ placement: _answers, ...course }: CourseWithContent) => 
   const next =
     items.find((i) => i.status === "IN_PROGRESS") ??
     items.find((i) => i.status === "NOT_STARTED");
+  // A ready-made course counts its problems ("23 of 250"), not its lessons.
+  const counted = course.curriculum
+    ? items.filter((i) => i.type === "problem")
+    : items;
 
   return {
     ...course,
     progress: {
-      done: items.filter((i) => i.status === "DONE").length,
-      total: items.length,
+      done: counted.filter((i) => i.status === "DONE").length,
+      total: counted.length,
     },
     nextItem: next ? { id: next.id, title: next.title } : null,
   };
 };
 
 const getCourse = async (userId: string, courseId: string) => {
-  const course = await prisma.course.findFirst({
-    where: { id: courseId, userId },
-    include: withContent,
-  });
+  const find = () =>
+    prisma.course.findFirst({
+      where: { id: courseId, userId },
+      include: withContent,
+    });
+  let course = await find();
   if (!course) throw notFound("Course");
+
+  // A ready-made course gains whatever its curriculum has added since.
+  if (course.curriculum) {
+    await curriculumService.sync(courseId);
+    course = (await find()) ?? course;
+  }
   return withProgress(course);
 };
+
+// Ready-made courses are fixed: their roadmap is not drafted or redrawn.
+const notDrafted = () =>
+  new AppError(
+    "This course is ready-made, so it has no roadmap to draft",
+    409,
+    "READY_MADE",
+  );
+
+const partOfCourse = () =>
+  new AppError(
+    "This is part of the ready-made course. Mark it done instead.",
+    409,
+    "READY_MADE",
+  );
 
 const listCourses = async (userId: string) => {
   const courses = await prisma.course.findMany({
@@ -101,6 +129,7 @@ const generateRoadmap = async (
     409,
     "ROADMAP_EXISTS",
   );
+  if (course.curriculum) throw notDrafted();
   if (course.modules.length) throw exists;
 
   const { name, track, goal, level } = course;
@@ -155,6 +184,7 @@ const regenerateModule = async (
 ) => {
   const module = await ownedModule(userId, moduleId);
   const { course } = module;
+  if (course.curriculum) throw notDrafted();
   const kept = module.items.filter((i) => i.status !== "NOT_STARTED");
   const others = await prisma.courseModule.findMany({
     where: { courseId: course.id, id: { not: moduleId } },
@@ -246,7 +276,8 @@ const updateModule = async (
 };
 
 const deleteModule = async (userId: string, moduleId: string) => {
-  const { courseId } = await ownedModule(userId, moduleId);
+  const { courseId, key } = await ownedModule(userId, moduleId);
+  if (key) throw partOfCourse();
   await prisma.courseModule.delete({ where: { id: moduleId } });
   return getCourse(userId, courseId);
 };
@@ -279,6 +310,9 @@ const updateItem = async (
 ) => {
   const item = await ownedItem(userId, itemId);
   const { course } = item.module;
+  if (status && item.type === "quiz" && item.key) {
+    throw new AppError("Pass the quiz to finish it", 409, "QUIZ_GRADED");
+  }
 
   await prisma.item.update({
     where: { id: itemId },
@@ -322,6 +356,7 @@ const updateItem = async (
 
 const deleteItem = async (userId: string, itemId: string) => {
   const item = await ownedItem(userId, itemId);
+  if (item.key) throw partOfCourse();
   await prisma.item.delete({ where: { id: itemId } });
   return getCourse(userId, item.module.courseId);
 };
