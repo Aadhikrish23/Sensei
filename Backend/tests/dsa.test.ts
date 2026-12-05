@@ -289,6 +289,39 @@ describe("DSA course", () => {
     expect(items.at(-1).title).toBe("My own note");
     expect(again.modules).toHaveLength(18);
   });
+
+  it("keeps a quiz score through a sync", async () => {
+    const { auth } = await makeUser();
+    const courseId = (await startDsa(auth).expect(201)).body.data.id;
+    const course = await openCourse(auth, courseId);
+    const quiz = course.modules[1].items.find((i: { type: string }) => i.type === "quiz");
+    const answers = LESSONS["two-pointers"].quiz.map((q) => q.answer);
+    await request(app).post(`/api/courses/items/${quiz.id}/quiz`).set(auth).send({ answers }).expect(200);
+
+    await prisma.course.update({ where: { id: courseId }, data: { curriculumVersion: 0 } });
+    const again = await openCourse(auth, courseId);
+    const kept = again.modules[1].items.find((i: { id: string }) => i.id === quiz.id);
+    expect(kept.data).toMatchObject({ group: "two-pointers", score: 4, total: 4, attempts: 1 });
+  });
+
+  it("starts one copy when asked twice at once", async () => {
+    const { auth, id: userId } = await makeUser();
+    const results = await Promise.all([startDsa(auth), startDsa(auth), startDsa(auth)]);
+    expect(new Set(results.map((r) => r.body.data.id)).size).toBe(1);
+    expect(await prisma.course.count({ where: { userId, curriculum: "dsa" } })).toBe(1);
+  });
+
+  it("does not let a quiz be marked done without passing it", async () => {
+    const { auth } = await makeUser();
+    const courseId = (await startDsa(auth).expect(201)).body.data.id;
+    const course = await openCourse(auth, courseId);
+    const quiz = course.modules[0].items.find((i: { type: string }) => i.type === "quiz");
+    await request(app)
+      .patch(`/api/courses/items/${quiz.id}`)
+      .set(auth)
+      .send({ status: "DONE" })
+      .expect(409);
+  });
 });
 
 describe("DSA checkpoint", () => {

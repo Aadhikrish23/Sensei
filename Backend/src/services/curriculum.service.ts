@@ -13,6 +13,11 @@ const catalog = () =>
 const toData = (data: ModuleSeed["items"][number]["data"]) =>
   data ?? undefined;
 
+const asObject = (value: Prisma.JsonValue | null | undefined): Prisma.InputJsonObject =>
+  value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Prisma.InputJsonObject)
+    : {};
+
 // Brings a started course up to date with its curriculum. It adds what is
 // missing and refreshes titles, links and notes; it never touches progress.
 const sync = async (courseId: string) => {
@@ -74,7 +79,12 @@ const sync = async (courseId: string) => {
           if (!old) continue;
           await tx.item.update({
             where: { id: old.id },
-            data: { title: s.title, resourceUrl: s.resourceUrl ?? null, data: toData(s.data) },
+            // Merged, not replaced: a quiz keeps its score in the same column.
+            data: {
+              title: s.title,
+              resourceUrl: s.resourceUrl ?? null,
+              data: { ...asObject(old.data), ...s.data },
+            },
           });
         }
 
@@ -117,22 +127,28 @@ const start = async (userId: string, id: string) => {
   const curriculum = findCurriculum(id);
   if (!curriculum) throw new AppError("Course not found", 404, "NOT_FOUND");
 
-  const existing = await prisma.course.findFirst({
-    where: { userId, curriculum: curriculum.id },
-    select: { id: true },
-  });
-  if (existing) return existing;
+  // The lock makes two simultaneous starts take turns, so the second finds the
+  // first one's course instead of making its own.
+  const courseId = await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${userId}:${curriculum.id}`}))`;
+    const existing = await tx.course.findFirst({
+      where: { userId, curriculum: curriculum.id },
+      select: { id: true },
+    });
+    if (existing) return existing.id;
 
-  const { id: courseId } = await prisma.course.create({
-    data: {
-      userId,
-      name: curriculum.name,
-      track: "TECH",
-      goal: curriculum.goal,
-      level: curriculum.level,
-      curriculum: curriculum.id,
-    },
-    select: { id: true },
+    const created = await tx.course.create({
+      data: {
+        userId,
+        name: curriculum.name,
+        track: "TECH",
+        goal: curriculum.goal,
+        level: curriculum.level,
+        curriculum: curriculum.id,
+      },
+      select: { id: true },
+    });
+    return created.id;
   });
   await sync(courseId);
   return { id: courseId };

@@ -43,6 +43,8 @@ export type Step = "lesson" | "quiz" | "practice" | "checkpoint";
 
 // Where to send someone who wants to carry on with a group.
 export const nextStep = (stats: GroupStats): Step => {
+  // Once problems are under way, the lesson and quiz are not in the way.
+  if (stats.problems.some((i) => i.status !== "NOT_STARTED")) return "practice";
   if (stats.lesson && stats.lesson.status !== "DONE") return "lesson";
   if (stats.quiz && stats.quiz.status !== "DONE") return "quiz";
   return "practice";

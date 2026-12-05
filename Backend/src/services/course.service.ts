@@ -310,6 +310,9 @@ const updateItem = async (
 ) => {
   const item = await ownedItem(userId, itemId);
   const { course } = item.module;
+  if (status && item.type === "quiz" && item.key) {
+    throw new AppError("Pass the quiz to finish it", 409, "QUIZ_GRADED");
+  }
 
   await prisma.item.update({
     where: { id: itemId },
