@@ -4,10 +4,40 @@ export type Track = "TECH" | "LANGUAGE";
 export type ItemStatus = "NOT_STARTED" | "IN_PROGRESS" | "DONE";
 export type Move = "up" | "down";
 
+export type ItemType =
+  | "learn"
+  | "practice"
+  | "lesson"
+  | "quiz"
+  | "problem"
+  | "checkpoint";
+
+export type Difficulty = "Easy" | "Medium" | "Hard";
+
+// What a ready-made course keeps on an item. A problem has the first group, a
+// quiz has the second; the rest is shared.
+export interface ItemData {
+  group?: string;
+  // On a group's checkpoint: what the group is about.
+  about?: string;
+  difficulty?: Difficulty;
+  shape?: string;
+  shapeAbout?: string;
+  note?: string;
+  premium?: boolean;
+  neetcode?: string;
+  score?: number;
+  total?: number;
+  attempts?: number;
+}
+
 export interface Item {
   id: string;
+  // Set on the items a ready-made course owns.
+  key: string | null;
   title: string;
-  type: "learn" | "practice";
+  type: ItemType;
+  data: ItemData | null;
   resourceUrl: string | null;
   linkOk: boolean | null;
   status: ItemStatus;
@@ -15,6 +45,7 @@ export interface Item {
 
 export interface CourseModule {
   id: string;
+  key: string | null;
   title: string;
   items: Item[];
 }
@@ -26,6 +57,8 @@ export interface CourseSummary {
   goal: string;
   level: string;
   language: string | null;
+  // The ready-made course this is a copy of, if any.
+  curriculum: string | null;
   progress: { done: number; total: number };
   nextItem: { id: string; title: string } | null;
 }
@@ -38,6 +71,50 @@ export type NewCourse = Pick<Course, "name" | "track" | "goal" | "level"> & {
   language?: string;
 };
 
+export interface Curriculum {
+  id: string;
+  name: string;
+  summary: string;
+  goal: string;
+  level: string;
+  groups: number;
+  problems: number;
+}
+
+export type LessonBlock =
+  | { t: "h"; text: string }
+  | { t: "p"; text: string }
+  | { t: "list"; items: string[] }
+  | { t: "code"; lang: "python" | "text"; text: string }
+  | { t: "cards"; items: { title: string; text: string }[] }
+  | { t: "table"; caption: string; head: string[]; rows: string[][] }
+  | {
+      t: "trace";
+      label: string;
+      values: (string | number)[];
+      steps: {
+        pointers: Record<string, number>;
+        window?: [number, number];
+        hit?: number[];
+        text: string;
+      }[];
+    };
+
+export interface Lesson {
+  title: string;
+  minutes: number;
+  intro: string;
+  blocks: LessonBlock[];
+  quiz: { q: string; options: string[] }[];
+}
+
+export interface QuizResult {
+  score: number;
+  total: number;
+  passed: boolean;
+  results: { correct: boolean; answer: number; why: string }[];
+}
+
 // Drafting a roadmap takes far longer than other requests.
 const SLOW = { timeout: 90000 };
 
@@ -48,6 +125,18 @@ export default {
   list: () => apiClient.get<Body<CourseSummary[]>>("/courses").then(unwrap),
   get: (id: string) =>
     apiClient.get<Body<Course>>(`/courses/${id}`).then(unwrap),
+  curricula: () =>
+    apiClient.get<Body<Curriculum[]>>("/courses/curricula").then(unwrap),
+  startCurriculum: (curriculum: string) =>
+    apiClient
+      .post<Body<{ id: string }>>("/courses", { curriculum })
+      .then(unwrap),
+  lesson: (group: string) =>
+    apiClient.get<Body<Lesson>>(`/courses/lessons/${group}`).then(unwrap),
+  quiz: (itemId: string, answers: number[]) =>
+    apiClient
+      .post<Body<QuizResult>>(`/courses/items/${itemId}/quiz`, { answers })
+      .then(unwrap),
   create: (course: NewCourse) =>
     apiClient.post<Body<{ id: string }>>("/courses", course).then(unwrap),
   update: (id: string, changes: Partial<NewCourse>) =>

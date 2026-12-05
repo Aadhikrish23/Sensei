@@ -2,6 +2,7 @@ import express, { type Request, type Response } from "express";
 import authenticate from "../middlewares/auth.middleware.js";
 import { aiPerUserLimiter } from "../middlewares/aiLimit.middleware.js";
 import courseService from "../services/course.service.js";
+import curriculumService from "../services/curriculum.service.js";
 import studyTimeService from "../services/studyTime.service.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import * as schema from "../validations/course.validation.js";
@@ -21,13 +22,28 @@ const handle = (
 courseRouter.get("/", handle((_req, userId) => courseService.listCourses(userId)));
 courseRouter.post(
   "/",
-  handle(
-    (req, userId) =>
-      courseService.createCourse(
-        userId,
-        schema.createCourseSchema.parse(req.body),
-      ),
-    201,
+  handle((req, userId) => {
+    const ready = schema.startCurriculumSchema.safeParse(req.body);
+    if (ready.success) return curriculumService.start(userId, ready.data.curriculum);
+    return courseService.createCourse(
+      userId,
+      schema.createCourseSchema.parse(req.body),
+    );
+  }, 201),
+);
+
+courseRouter.get(
+  "/curricula",
+  handle(async () => curriculumService.catalog()),
+);
+courseRouter.get(
+  "/lessons/:id",
+  handle(async (_req, _userId, id) => curriculumService.getLesson(id)),
+);
+courseRouter.post(
+  "/items/:id/quiz",
+  handle((req, userId, id) =>
+    curriculumService.gradeQuiz(userId, id, schema.quizSchema.parse(req.body).answers),
   ),
 );
 
