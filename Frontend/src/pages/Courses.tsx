@@ -8,6 +8,7 @@ import {
 import { flushSync } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
 import courseApi, {
+  type Curriculum,
   type CourseSummary,
   type NewCourse,
   type Track,
@@ -57,10 +58,13 @@ export default function Courses() {
   const [creating, setCreating] = useState(false);
   const [adding, setAdding] = useState(false);
   const [languages, setLanguages] = useState<Language[]>([]);
+  const [ready, setReady] = useState<Curriculum[]>([]);
+  const [starting, setStarting] = useState<string | null>(null);
   const newButton = useRef<HTMLButtonElement>(null);
 
   const load = useCallback(() => {
     languageApi.languages().then(setLanguages).catch(console.error);
+    courseApi.curricula().then(setReady).catch(console.error);
     courseApi
       .list()
       .then(setCourses)
@@ -94,6 +98,18 @@ export default function Courses() {
     } catch (error) {
       console.error(error);
       setCreating(false);
+    }
+  };
+
+  // Opens the person's copy of a ready-made course, making it the first time.
+  const open = async (curriculum: string) => {
+    setStarting(curriculum);
+    try {
+      const { id } = await courseApi.startCurriculum(curriculum);
+      navigate(`/courses/${id}`);
+    } catch (error) {
+      console.error(error);
+      setStarting(null);
     }
   };
 
@@ -147,6 +163,49 @@ export default function Courses() {
           <div className="rounded-xl border p-5">
             <Skeleton label="Loading your courses" lines={5} />
           </div>
+        )}
+
+        {courses && ready.length > 0 && (
+          <section aria-labelledby="ready-made" className={`space-y-4 ${panel}`}>
+            <div>
+              <h2 id="ready-made" className={sectionTitle}>
+                Ready-made courses
+              </h2>
+              <p className="text-muted">
+                Written once and the same for everyone. Nothing here is drafted by AI.
+              </p>
+            </div>
+            <ul className="space-y-3">
+              {ready.map((course) => {
+                const mine = courses.find((c) => c.curriculum === course.id);
+                return (
+                  <li
+                    key={course.id}
+                    className="flex flex-wrap items-center justify-between gap-4 rounded-lg border p-4"
+                  >
+                    <div className="min-w-0 flex-[1_1_320px]">
+                      <h3 className="font-semibold">{course.name}</h3>
+                      <p className="text-sm text-muted">{course.summary}</p>
+                      {mine && (
+                        <p className="mt-1 text-sm tabular-nums text-muted">
+                          {mine.progress.done} of {mine.progress.total} problems done
+                        </p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      className={mine ? button : primaryButton}
+                      disabled={starting !== null}
+                      onClick={() => open(course.id)}
+                    >
+                      {starting === course.id ? "Opening..." : mine ? "Open" : "Start course"}
+                      <span className="sr-only">: {course.name}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
         )}
 
         {showForm && (

@@ -7,6 +7,8 @@ export type Difficulty = "easy" | "medium" | "hard";
 export interface MockOptions {
   round: Round;
   courseId?: string;
+  // One group of a ready-made course.
+  moduleId?: string;
   difficulty: Difficulty;
   durationMinutes: number;
   company?: string;

@@ -36,6 +36,13 @@ export const createCourseSchema = courseFields
     language: c.track === "LANGUAGE" ? c.language : undefined,
   }));
 
+// Starting a ready-made course sends only which one.
+export const startCurriculumSchema = z.object({ curriculum: z.enum(["dsa"]) });
+
+export const quizSchema = z.object({
+  answers: z.array(z.number().int().min(0).max(10)).min(1).max(30),
+});
+
 // The track and language are fixed once a course exists.
 export const updateCourseSchema = courseFields.omit({ track: true }).partial();
 

@@ -56,7 +56,12 @@ const ROUNDS: Record<Exclude<Round, "TOPIC">, { title: string; topics: string[];
 };
 
 // What the interviewer may ask about. A course mock covers only studied items.
-const scopeFor = async (userId: string, round: Round, courseId?: string) => {
+const scopeFor = async (
+  userId: string,
+  round: Round,
+  courseId?: string,
+  moduleId?: string,
+) => {
   if (round !== "TOPIC") return { ...ROUNDS[round], courseId: undefined };
 
   const course = await prisma.course.findFirst({
@@ -75,7 +80,16 @@ const scopeFor = async (userId: string, round: Round, courseId?: string) => {
   });
   if (!course) throw new AppError("Course not found", 404, "NOT_FOUND");
 
-  const studied = course.modules.flatMap((m) => m.items.map((i) => i.title));
+  // A checkpoint covers one module; a course test covers everything studied.
+  const modules = moduleId
+    ? course.modules.filter((m) => m.id === moduleId)
+    : course.modules;
+  if (moduleId && !modules.length) {
+    throw new AppError("Module not found", 404, "NOT_FOUND");
+  }
+  const studied = modules.flatMap((m) =>
+    m.items.filter((i) => i.type !== "checkpoint").map((i) => i.title),
+  );
   if (!studied.length) {
     throw new AppError(
       "Mark at least one item as in progress or done before testing yourself",
@@ -91,10 +105,11 @@ const scopeFor = async (userId: string, round: Round, courseId?: string) => {
     .slice(0, MAX_TOPICS)
     .map((t) => t.title);
 
+  const name = moduleId ? `${course.name}: ${modules[0].title}` : course.name;
   return {
-    title: course.name,
+    title: name,
     topics,
-    style: `This is a test on the course "${course.name}". Ask ONLY about these studied items and nothing else: ${studied.slice(0, 40).join("; ")}.`,
+    style: `This is a test on the course "${name}". Ask ONLY about these studied items and nothing else: ${studied.slice(0, 40).join("; ")}.`,
     courseId: course.id,
   };
 };
@@ -104,6 +119,7 @@ const start = async (
   options: {
     round: Round;
     courseId?: string;
+    moduleId?: string;
     difficulty: Difficulty;
     durationMinutes: number;
     company?: string;
@@ -111,7 +127,7 @@ const start = async (
   requestId: string,
 ) => {
   const { round, difficulty, durationMinutes, company } = options;
-  const scope = await scopeFor(userId, round, options.courseId);
+  const scope = await scopeFor(userId, round, options.courseId, options.moduleId);
 
   const context: MockContext = {
     topics: scope.topics,
