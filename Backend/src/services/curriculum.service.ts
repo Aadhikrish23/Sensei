@@ -47,6 +47,21 @@ const sync = async (courseId: string) => {
         orderBy: { order: "asc" },
       });
 
+      // A key used once in the whole curriculum (a problem) names one item
+      // wherever it sits, so a problem moved to another group moves with its
+      // progress. Keys every group repeats ("lesson", "quiz") belong to their group.
+      const uses = new Map<string, number>();
+      for (const seed of seeds) {
+        for (const s of seed.items) uses.set(s.key, (uses.get(s.key) ?? 0) + 1);
+      }
+      const unique = (key: string) => uses.get(key) === 1;
+      const byKey = new Map(
+        modules.flatMap((m) =>
+          m.items.filter((i) => i.key && unique(i.key)).map((i) => [i.key!, i] as const),
+        ),
+      );
+      const kept = new Set<string>();
+
       for (const [index, seed] of seeds.entries()) {
         let module = modules.find((m) => m.key === seed.key);
         if (!module) {
@@ -58,29 +73,36 @@ const sync = async (courseId: string) => {
           };
           modules.push(module);
         }
+        const here = module;
 
-        const items = new Map(module.items.map((i) => [i.key, i]));
-        const missing = seed.items.filter((s) => !items.has(s.key));
+        const local = new Map(
+          here.items.filter((i) => i.key).map((i) => [i.key!, i] as const),
+        );
+        const found = (key: string) => (unique(key) ? byKey.get(key) : local.get(key));
+        const missing = seed.items.filter((s) => !found(s.key));
         if (missing.length) {
           await tx.item.createMany({
             data: missing.map((s) => ({
-              moduleId: module.id,
+              moduleId: here.id,
               key: s.key,
               title: s.title,
               type: s.type,
               resourceUrl: s.resourceUrl ?? null,
               data: toData(s.data),
-              order: 0,
+              // Already in place, so the reorder below has little to do.
+              order: seed.items.indexOf(s),
             })),
           });
         }
         for (const s of seed.items) {
-          const old = items.get(s.key);
+          const old = found(s.key);
           if (!old) continue;
+          kept.add(old.id);
           await tx.item.update({
             where: { id: old.id },
             // Merged, not replaced: a quiz keeps its score in the same column.
             data: {
+              moduleId: here.id,
               title: s.title,
               resourceUrl: s.resourceUrl ?? null,
               data: { ...asObject(old.data), ...s.data },
@@ -90,7 +112,7 @@ const sync = async (courseId: string) => {
 
         // Curriculum items first, in their written order; the learner's own after.
         const all = await tx.item.findMany({
-          where: { moduleId: module.id },
+          where: { moduleId: here.id },
           orderBy: { order: "asc" },
         });
         const position = new Map(seed.items.map((s, i) => [s.key, i]));
@@ -102,6 +124,22 @@ const sync = async (courseId: string) => {
           if (item.order !== order) {
             await tx.item.update({ where: { id: item.id }, data: { order } });
           }
+        }
+      }
+
+      // What the curriculum dropped becomes the learner's own, so it can be
+      // deleted; their progress on it stays.
+      const dropped = modules.flatMap((m) =>
+        m.items.filter((i) => i.key && !kept.has(i.id)).map((i) => i.id),
+      );
+      if (dropped.length) {
+        await tx.item.updateMany({ where: { id: { in: dropped } }, data: { key: null } });
+      }
+      const seedModules = new Set(seeds.map((s) => s.key));
+      for (const module of modules) {
+        if (module.key && !seedModules.has(module.key)) {
+          await tx.courseModule.update({ where: { id: module.id }, data: { key: null } });
+          module.key = null;
         }
       }
 
@@ -155,8 +193,12 @@ const start = async (userId: string, id: string) => {
 };
 
 // Quiz answers stay on the server until a quiz is handed in.
+// Only the lessons' own keys: "constructor" or "__proto__" are not groups.
+const lessonOf = (groupId: string | null) =>
+  groupId && Object.hasOwn(LESSONS, groupId) ? LESSONS[groupId] : undefined;
+
 const getLesson = (groupId: string) => {
-  const lesson = LESSONS[groupId];
+  const lesson = lessonOf(groupId);
   if (!lesson) throw new AppError("Lesson not found", 404, "NOT_FOUND");
   const { quiz, ...rest } = lesson;
   return { ...rest, quiz: quiz.map(({ q, options }) => ({ q, options })) };
@@ -174,7 +216,7 @@ const gradeQuiz = async (userId: string, itemId: string, answers: number[]) => {
   });
   if (!item) throw new AppError("Item not found", 404, "NOT_FOUND");
 
-  const lesson = item.type === "quiz" ? LESSONS[groupOf(item.data) ?? ""] : undefined;
+  const lesson = item.type === "quiz" ? lessonOf(groupOf(item.data)) : undefined;
   if (!lesson) throw new AppError("This item is not a quiz", 400, "NOT_A_QUIZ");
   if (
     answers.length !== lesson.quiz.length ||
@@ -191,27 +233,37 @@ const gradeQuiz = async (userId: string, itemId: string, answers: number[]) => {
   const score = results.filter((r) => r.correct).length;
   const total = results.length;
   const passed = score / total >= PASS_MARK;
-  const wasDone = item.status === "DONE";
 
-  const old = (item.data ?? {}) as Prisma.JsonObject;
-  await prisma.item.update({
-    where: { id: itemId },
-    data: {
+  // Read and write under a row lock, so two hand-ins at once (a double click)
+  // count two attempts and finish the quiz only once.
+  const finished = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "Item" WHERE id = ${itemId} FOR UPDATE`;
+    const now = await tx.item.findUniqueOrThrow({
+      where: { id: itemId },
+      select: { status: true, data: true },
+    });
+    const old = (now.data ?? {}) as Prisma.JsonObject;
+    const wasDone = now.status === "DONE";
+    await tx.item.update({
+      where: { id: itemId },
       data: {
-        ...old,
-        score: Math.max(score, typeof old.score === "number" ? old.score : 0),
-        total,
-        attempts: (typeof old.attempts === "number" ? old.attempts : 0) + 1,
+        data: {
+          ...old,
+          score: Math.max(score, typeof old.score === "number" ? old.score : 0),
+          total,
+          attempts: (typeof old.attempts === "number" ? old.attempts : 0) + 1,
+        },
+        ...(passed && !wasDone
+          ? { status: "DONE", completedAt: new Date() }
+          : !passed && now.status === "NOT_STARTED"
+            ? { status: "IN_PROGRESS" }
+            : {}),
       },
-      ...(passed && !wasDone
-        ? { status: "DONE", completedAt: new Date() }
-        : !passed && item.status === "NOT_STARTED"
-          ? { status: "IN_PROGRESS" }
-          : {}),
-    },
+    });
+    return passed && !wasDone;
   });
 
-  if (passed && !wasDone) {
+  if (finished) {
     await activityService.recordActivity(
       userId,
       "ITEM_COMPLETED",

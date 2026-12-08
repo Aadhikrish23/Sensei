@@ -41,7 +41,7 @@ const dsa: Curriculum = {
   id: "dsa",
   name: "Data structures and algorithms",
   summary:
-    "The NeetCode 250 problems in 18 groups. Each group has a lesson, a quiz, problems grouped by solution shape, and a checkpoint mock interview.",
+    "The NeetCode 250 problems in 18 groups, grouped by solution shape, each with a checkpoint mock interview. Lessons and quizzes are being added group by group.",
   goal: "Pass data structures and algorithms interviews",
   level: "Beginner",
   version: DSA_VERSION,
