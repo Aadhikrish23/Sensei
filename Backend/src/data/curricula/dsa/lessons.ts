@@ -1,10 +1,14 @@
 import type { Lesson } from "../lesson.types.js";
+import { LESSONS_A } from "./lessons/partA.js";
+import { LESSONS_B } from "./lessons/partB.js";
+import { LESSONS_C } from "./lessons/partC.js";
+import { LESSONS_D } from "./lessons/partD.js";
 
 // One lesson per group, written for Sensei. A group without an entry here has
 // no lesson or quiz yet, only its problems. tests/dsa.test.ts checks every
 // quiz answer points at a real option.
 
-export const LESSONS: Record<string, Lesson> = {
+const WRITTEN: Record<string, Lesson> = {
   "arrays-hashing": {
     title: "Arrays & Hashing",
     minutes: 9,
@@ -295,4 +299,12 @@ export const LESSONS: Record<string, Lesson> = {
       },
     ],
   },
+};
+
+export const LESSONS: Record<string, Lesson> = {
+  ...WRITTEN,
+  ...LESSONS_A,
+  ...LESSONS_B,
+  ...LESSONS_C,
+  ...LESSONS_D,
 };

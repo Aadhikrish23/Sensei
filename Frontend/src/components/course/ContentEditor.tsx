@@ -36,6 +36,7 @@ export default function ContentEditor({
   const [attempt, setAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<string[]>([]);
+  const [drafting, setDrafting] = useState(false);
 
   useEffect(() => {
     if (!itemId) return;
@@ -54,6 +55,34 @@ export default function ContentEditor({
       })
       .catch(() => setFailed(true));
   }, [itemId, attempt]);
+
+  const hasText =
+    kind === "lesson"
+      ? Boolean(intro.trim() || body.trim())
+      : questions.some((q) => q.q.trim() || q.options.some((o) => o.trim()));
+
+  // Fills the editor with an AI draft for the learner to read, change and save.
+  const writeWithAi = async () => {
+    if (!itemId) return;
+    if (hasText && !window.confirm("Replace the text in the editor with a draft from the AI? Nothing is saved until you press Save.")) return;
+    setDrafting(true);
+    setProblem([]);
+    try {
+      const draft = await courseApi.draftContent(itemId);
+      if (draft.type === "lesson") {
+        setIntro(draft.intro ?? "");
+        setBody(blocksToText(draft.blocks ?? []));
+        setHadExamples(false);
+      } else if (draft.type === "quiz") {
+        setQuestions(draft.questions.map((q) => ({ ...q, why: q.why ?? "" })));
+      }
+    } catch (error) {
+      const message = (error as { response?: { data?: { message?: string } } }).response?.data?.message;
+      setProblem([message ?? "The AI could not write a draft. Please try again."]);
+    } finally {
+      setDrafting(false);
+    }
+  };
 
   const setQuestion = (i: number, changes: Partial<Question>) =>
     setQuestions((list) => list.map((q, n) => (n === i ? { ...q, ...changes } : q)));
@@ -91,6 +120,19 @@ export default function ContentEditor({
 
   return (
     <form onSubmit={save} className="flex flex-col gap-4 rounded-xl border bg-surface p-4 sm:p-5">
+      {itemId && (
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" className={button} onClick={writeWithAi} disabled={drafting || saving} aria-busy={drafting}>
+            {drafting ? "Writing..." : "Write with AI"}
+          </button>
+          <p className={`text-sm ${muted}`} aria-live="polite">
+            {drafting
+              ? `Writing a ${kind === "lesson" ? "lesson" : "quiz"}, this can take a minute.`
+              : "Check the draft before you save it: the AI can be wrong."}
+          </p>
+        </div>
+      )}
+
       <label className={labelled}>
         Title
         <input required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} className={field} />
@@ -227,7 +269,7 @@ export default function ContentEditor({
       )}
 
       <div className="sticky bottom-0 -mx-4 -mb-4 flex flex-wrap gap-2 border-t bg-surface px-4 py-3 sm:-mx-5 sm:-mb-5 sm:px-5">
-        <button type="submit" className={primaryButton} disabled={saving}>
+        <button type="submit" className={primaryButton} disabled={saving || drafting}>
           {saving ? "Saving..." : itemId ? "Save" : kind === "lesson" ? "Add lesson" : "Add quiz"}
         </button>
         <button type="button" className={button} onClick={onCancel}>

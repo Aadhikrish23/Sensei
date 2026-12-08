@@ -2,6 +2,8 @@ import type { Prisma } from "@prisma/client";
 import prisma from "../lib/prisma.js";
 import { AppError } from "../utils/AppError.js";
 import { LESSONS } from "../data/curricula/lessons.js";
+import aiClient from "../lib/aiClient.js";
+import { contentSchema } from "../validations/course.validation.js";
 import courseService, { notFound, partOfCourse } from "./course.service.js";
 import { storedLesson, storedQuestions, toItem } from "./courseImport.service.js";
 import type { FileItem } from "../validations/curriculumFile.validation.js";
@@ -235,4 +237,66 @@ const addItem = async (
   return courseService.getCourse(userId, module.courseId);
 };
 
-export default { getContent, makeOwn, updateContent, reorderModules, reorderItems, updateGroup, addItem, checkAfter };
+// A first draft of a lesson's or quiz's text, written by the AI. Nothing is
+// saved: the editor shows it, and the learner reviews it and saves it.
+const draftContent = async (userId: string, itemId: string, requestId: string) => {
+  const item = await prisma.item.findFirst({
+    where: { id: itemId, module: { course: { userId } } },
+    include: { module: { include: { course: true } } },
+  });
+  if (!item) throw notFound("Item");
+  if (item.key) throw partOfCourse();
+  if (item.type !== "lesson" && item.type !== "quiz") {
+    throw new AppError("Only lessons and quizzes have text to write", 400, "NO_CONTENT");
+  }
+  const failed = new AppError("The draft could not be written. Please try again.", 502, "DRAFT_FAILED");
+  const { course } = item.module;
+  const response = await aiClient
+    .post(
+      "/write-lesson",
+      {
+        topic: (item.title || item.module.title).slice(0, 200),
+        groupTitle: item.module.title.slice(0, 200),
+        courseTitle: course.name.slice(0, 200),
+        level: course.level.slice(0, 100),
+        kind: item.type,
+      },
+      { headers: { "x-request-id": requestId, "x-ai-type": "other" } },
+    )
+    .catch(() => {
+      throw failed;
+    });
+  const raw = asObject(response.data as Prisma.JsonValue);
+  // The model's output passes the same gate as anything the learner saves.
+  const checked = contentSchema.safeParse(
+    item.type === "lesson"
+      ? { type: "lesson", title: item.title, minutes: raw.minutes, intro: raw.intro, blocks: raw.blocks }
+      : {
+          type: "quiz",
+          title: item.title,
+          questions: Array.isArray(raw.questions)
+            ? raw.questions.map((q) => {
+                const one = asObject(q);
+                return { ...one, answer: typeof one.answer === "number" ? one.answer + 1 : one.answer };
+              })
+            : [],
+        },
+  );
+  if (!checked.success) throw failed;
+  const draft = checked.data;
+  if (draft.type === "lesson") {
+    if (!draft.blocks?.length) throw failed;
+    return { type: "lesson", title: item.title, minutes: draft.minutes, intro: draft.intro ?? "", blocks: draft.blocks };
+  }
+  if (draft.type === "quiz") {
+    // Numbered from 1, as getContent returns them.
+    return {
+      type: "quiz",
+      title: item.title,
+      questions: draft.questions.map((q) => ({ q: q.q, options: q.options, answer: q.answer + 1, why: q.why })),
+    };
+  }
+  throw failed;
+};
+
+export default { getContent, draftContent, makeOwn, updateContent, reorderModules, reorderItems, updateGroup, addItem, checkAfter };

@@ -40,7 +40,8 @@ export type Curriculum = {
 };
 
 // 2: groups carry their description and the groups to learn first.
-export const DSA_VERSION = 2;
+// 3: every group has its lesson and quiz.
+export const DSA_VERSION = 3;
 
 // The order NeetCode's roadmap draws: each group and the groups it builds on.
 const DSA_AFTER: Record<string, string[]> = {
@@ -67,7 +68,7 @@ const dsa: Curriculum = {
   id: "dsa",
   name: "Data structures and algorithms",
   summary:
-    "The NeetCode 250 problems in 18 groups, grouped by solution shape, each with a checkpoint mock interview. Lessons and quizzes are being added group by group.",
+    "The NeetCode 250 problems in 18 groups, grouped by solution shape, each with a checkpoint mock interview. Every group has a lesson and quiz.",
   aliases: ["dsa", "data structures", "algorithms", "data structures and algorithms", "leetcode", "neetcode", "coding interview"],
   goal: "Pass data structures and algorithms interviews",
   level: "Beginner",
