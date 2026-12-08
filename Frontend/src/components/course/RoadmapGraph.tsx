@@ -1,6 +1,16 @@
 import { useMemo } from "react";
-import { useNavigate } from "react-router-dom";
-import { Background, Controls, MarkerType, Position, ReactFlow, type Edge, type Node } from "@xyflow/react";
+import { Link } from "react-router-dom";
+import {
+  Background,
+  Controls,
+  Handle,
+  MarkerType,
+  Position,
+  ReactFlow,
+  type Edge,
+  type Node,
+  type NodeProps,
+} from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import type { CourseModule } from "../../api/course.api";
 import { colors } from "../../theme/colors";
@@ -48,10 +58,31 @@ const STYLE = {
   "Not started": { background: colors.surface, color: colors.fg, border: `1px solid ${colors.control}` },
 } as const;
 
+type GroupData = { title: string; count: string; to: string; label: string };
+
+// Each box is a real link, so it opens from the keyboard and reads as one.
+function GroupNode({ data }: NodeProps<Node<GroupData>>) {
+  return (
+    <>
+      <Handle type="target" position={Position.Left} isConnectable={false} className="!opacity-0" />
+      <Link
+        to={data.to}
+        aria-label={data.label}
+        className="flex h-full w-full flex-col items-center justify-center rounded-[9px] px-2 text-center text-inherit no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      >
+        <span className="font-semibold leading-tight">{data.title}</span>
+        <span className="mt-0.5 font-mono text-xs opacity-80">{data.count}</span>
+      </Link>
+      <Handle type="source" position={Position.Right} isConnectable={false} className="!opacity-0" />
+    </>
+  );
+}
+
+const nodeTypes = { group: GroupNode };
+
 // The course's groups as boxes joined by "learn this first" arrows. The
 // arrows advise an order; every group can still be opened.
 export default function RoadmapGraph({ modules }: { modules: CourseModule[] }) {
-  const navigate = useNavigate();
   const { nodes, edges } = useMemo(() => {
     const { after, place } = layout(modules);
     const done = new Set(modules.filter((m) => stepOf(m).status === "Done").map((m) => m.id));
@@ -60,20 +91,23 @@ export default function RoadmapGraph({ modules }: { modules: CourseModule[] }) {
       const waiting = stats.status === "Not started" && (after.get(m.id) ?? []).some((id) => !done.has(id));
       return {
         id: m.id,
+        type: "group",
         position: place.get(m.id)!,
         data: {
-          label: `${m.title} · ${stats.workDone} of ${stats.work.length}`,
-          step: nextStep(stats),
+          title: m.title,
+          count: `${stats.workDone}/${stats.work.length}`,
+          to: `groups/${m.id}?step=${nextStep(stats)}`,
+          label: `${m.title}, ${stats.status.toLowerCase()}, ${stats.workDone} of ${stats.work.length} ${stats.noun} done${waiting ? ", earlier groups not finished" : ""}`,
         },
+        focusable: false,
         draggable: false,
         connectable: false,
         // Arrows run left to right, from what comes first.
         sourcePosition: Position.Right,
         targetPosition: Position.Left,
-        ariaLabel: `${m.title}, ${stats.status.toLowerCase()}, ${stats.workDone} of ${stats.work.length} ${stats.noun} done${waiting ? ", earlier groups not finished" : ""}`,
         style: {
           ...STYLE[stats.status],
-          ...(waiting ? { border: `1px dashed ${colors.control}`, color: colors.muted, background: colors.page } : {}),
+          ...(waiting ? { border: `1px dashed ${colors.control}`, background: colors.page } : {}),
           width: WIDTH,
           minHeight: HEIGHT,
           display: "flex",
@@ -81,9 +115,7 @@ export default function RoadmapGraph({ modules }: { modules: CourseModule[] }) {
           justifyContent: "center",
           borderRadius: 10,
           fontSize: 14,
-          fontWeight: 600,
-          padding: 10,
-          cursor: "pointer",
+          padding: 0,
         },
       };
     });
@@ -111,6 +143,7 @@ export default function RoadmapGraph({ modules }: { modules: CourseModule[] }) {
       aria-label={`Roadmap graph, ${modules.length} groups in ${columns} steps`}
     >
       <ReactFlow
+        nodeTypes={nodeTypes}
         nodes={nodes}
         edges={edges}
         fitView
@@ -120,13 +153,16 @@ export default function RoadmapGraph({ modules }: { modules: CourseModule[] }) {
         maxZoom={1.5}
         nodesDraggable={false}
         nodesConnectable={false}
-        elementsSelectable
+        elementsSelectable={false}
+        edgesFocusable={false}
         proOptions={{ hideAttribution: false }}
         colorMode="dark"
-        onNodeClick={(_event, node) => navigate(`groups/${node.id}?step=${(node.data as { step: string }).step}`)}
       >
         <Background color={colors.line} gap={24} />
-        <Controls showInteractive={false} />
+        <Controls
+          showInteractive={false}
+          className="!shadow-none [&_button]:!h-11 [&_button]:!w-11 [&_button]:!border-line [&_button]:!bg-raised [&_button]:!fill-fg [&_button:hover]:!bg-surface"
+        />
       </ReactFlow>
     </div>
   );

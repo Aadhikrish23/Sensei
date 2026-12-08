@@ -33,6 +33,7 @@ export default function ContentEditor({
   const [questions, setQuestions] = useState<Question[]>([{ q: "", options: ["", ""], answer: 1 }]);
   const [loaded, setLoaded] = useState(!itemId);
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<string[]>([]);
 
@@ -52,13 +53,18 @@ export default function ContentEditor({
         setLoaded(true);
       })
       .catch(() => setFailed(true));
-  }, [itemId]);
+  }, [itemId, attempt]);
 
   const setQuestion = (i: number, changes: Partial<Question>) =>
     setQuestions((list) => list.map((q, n) => (n === i ? { ...q, ...changes } : q)));
 
   const save = async (event: FormEvent) => {
     event.preventDefault();
+    const unpicked = kind === "quiz" ? questions.findIndex((q) => q.answer < 1) : -1;
+    if (unpicked >= 0) {
+      setProblem([`Question ${unpicked + 1}: pick the right option.`]);
+      return;
+    }
     setSaving(true);
     setProblem([]);
     const content: FileItem =
@@ -77,7 +83,10 @@ export default function ContentEditor({
     }
   };
 
-  if (failed) return <LoadError message="We couldn't load this text." retry={() => setFailed(false)} />;
+  if (failed) return <LoadError message="We couldn't load this text." retry={() => {
+          setFailed(false);
+          setAttempt((n) => n + 1);
+        }} />;
   if (!loaded) return <Skeleton label="Loading" lines={4} />;
 
   return (
@@ -164,7 +173,8 @@ export default function ContentEditor({
                         onClick={() =>
                           setQuestion(i, {
                             options: question.options.filter((_x, n) => n !== o),
-                            answer: question.answer > o + 1 ? question.answer - 1 : Math.min(question.answer, question.options.length - 1),
+                            // Removing the right option leaves none picked, so a wrong one is never saved by accident.
+                            answer: question.answer === o + 1 ? 0 : question.answer > o + 1 ? question.answer - 1 : question.answer,
                           })
                         }
                       >
@@ -216,7 +226,7 @@ export default function ContentEditor({
         </ul>
       )}
 
-      <div className="flex flex-wrap gap-2">
+      <div className="sticky bottom-0 -mx-4 -mb-4 flex flex-wrap gap-2 border-t bg-surface px-4 py-3 sm:-mx-5 sm:-mb-5 sm:px-5">
         <button type="submit" className={primaryButton} disabled={saving}>
           {saving ? "Saving..." : itemId ? "Save" : kind === "lesson" ? "Add lesson" : "Add quiz"}
         </button>

@@ -99,9 +99,7 @@ export default function CurriculumRoadmap({ course }: { course: Course }) {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className={muted}>
-          {view === "graph"
-            ? "Arrows show what to learn first. Click a group to open it."
-            : `${groups.length} groups, in the order to learn them.`}
+          {view === "graph" ? "Arrows show what to learn first. Select a group to open it." : ""}
         </p>
         <div role="group" aria-label="Roadmap view" className="flex overflow-hidden rounded-lg border border-control">
           {(["list", "graph"] as const).map((v) => (

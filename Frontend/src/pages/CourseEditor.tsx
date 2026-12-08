@@ -1,6 +1,6 @@
 import { useEffect, useState, type DragEvent, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ChevronDown, ChevronUp, GripVertical } from "lucide-react";
+import { ChevronDown, ChevronUp, GripVertical, X } from "lucide-react";
 import courseApi, { type Course, type CourseModule, type Item } from "../api/course.api";
 import ContentEditor from "../components/course/ContentEditor";
 import PageHeader, { pageBody } from "../components/PageHeader";
@@ -17,7 +17,6 @@ import {
   primaryButton,
   quietButton,
   sectionTitle,
-  text,
 } from "../components/ui/styles";
 
 const KIND: Record<string, { label: string; color: string }> = {
@@ -50,8 +49,14 @@ function ItemRow({
   onMove,
   onWrite,
   onDragStart,
+  onDrop,
+  groups,
+  onMoveTo,
 }: {
   item: Item;
+  groups: { id: string; title: string }[];
+  onMoveTo: (moduleId: string) => void;
+  onDrop: () => void;
   index: number;
   count: number;
   busy: boolean;
@@ -60,6 +65,7 @@ function ItemRow({
   onWrite: () => void;
   onDragStart: (event: DragEvent) => void;
 }) {
+  const single = item.type === "lesson" || item.type === "quiz" || item.type === "checkpoint";
   const [title, setTitle] = useState(item.title);
   const [url, setUrl] = useState(item.resourceUrl ?? "");
   const kind = KIND[item.type] ?? KIND.learn;
@@ -77,13 +83,15 @@ function ItemRow({
     <li
       draggable
       onDragStart={onDragStart}
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={onDrop}
       className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-3 py-2.5 last:border-b-0 sm:px-4"
     >
       <GripVertical size={16} aria-hidden="true" className="shrink-0 cursor-grab text-control" />
       <span className={`w-[92px] shrink-0 font-mono text-xs font-medium ${kind.color}`}>{kind.label}</span>
       {linked ? (
         <div className="flex min-w-0 flex-[1_1_300px] flex-wrap gap-2">
-          <label className="min-w-0 flex-[1_1_140px]">
+          <label className="min-w-0 flex-[2_1_200px]">
             <span className="sr-only">Title</span>
             <input
               value={title}
@@ -109,7 +117,25 @@ function ItemRow({
           {item.type === "checkpoint" ? "15-minute mock on this group" : item.title}
         </span>
       )}
-      <div className="ml-auto flex shrink-0 items-center">
+      <div className="ml-auto flex shrink-0 items-center whitespace-nowrap">
+        {!single && groups.length > 0 && (
+          <label className="mr-1">
+            <span className="sr-only">Move {item.title} to another group</span>
+            <select
+              value=""
+              disabled={busy}
+              onChange={(e) => e.target.value && onMoveTo(e.target.value)}
+              className={`${field} max-w-[132px] !py-1 text-sm`}
+            >
+              <option value="">Move to...</option>
+              {groups.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {written && (
           <button type="button" className={quietButton} disabled={busy} onClick={onWrite}>
             {item.type === "lesson" ? "Edit text" : "Edit questions"}
@@ -257,6 +283,12 @@ export default function CourseEditor() {
   const orderItems = (from: number, to: number) =>
     group && run(() => courseApi.orderItems(group.id, moved(items, from, to).map((i) => i.id)));
 
+  // An item moved to another group goes last there, with its progress.
+  const moveTo = (itemId: string, target: string) => {
+    const to = modules.find((m) => m.id === target);
+    if (to) run(() => courseApi.orderItems(to.id, [...to.items.map((i) => i.id), itemId]));
+  };
+
   // A dragged item dropped on another group moves there, last.
   const dropOnGroup = (target: CourseModule, index: number) => {
     if (!dragging) return;
@@ -313,7 +345,7 @@ export default function CourseEditor() {
 
   return (
     <>
-      <PageHeader title={`Edit: ${course.name}`} back={back}>
+      <PageHeader title="Edit" back={back}>
         <button type="button" className={button} disabled={busy} onClick={exportJson}>
           Download
         </button>
@@ -323,7 +355,27 @@ export default function CourseEditor() {
       </PageHeader>
 
       <div className={`${pageBody} md:flex-row md:flex-wrap md:items-start`}>
-        <aside aria-labelledby="groups-title" className="flex flex-col overflow-hidden rounded-xl border md:w-[300px] md:shrink-0">
+        {/* On a phone the groups are a menu, so the open group's items come first. */}
+        <label className={`flex flex-col gap-1.5 text-sm md:hidden ${muted}`}>
+          Group
+          <select
+            value={group?.id ?? ""}
+            onChange={(e) => {
+              setSelected(e.target.value);
+              setWriting(null);
+              setAdding(null);
+            }}
+            className={field}
+          >
+            {modules.map((m, i) => (
+              <option key={m.id} value={m.id}>
+                {i + 1}. {m.title}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <aside aria-labelledby="groups-title" className="order-last flex flex-col overflow-hidden rounded-xl border md:order-none md:w-[300px] md:shrink-0">
           <div className="flex items-baseline justify-between gap-2 border-b px-4 py-3">
             <h2 id="groups-title" className={sectionTitle}>
               {modules.length} {modules.length === 1 ? "group" : "groups"}
@@ -337,7 +389,12 @@ export default function CourseEditor() {
                 <li
                   key={module.id}
                   draggable
-                  onDragStart={() => setDragging({ kind: "group", id: module.id })}
+                  onDragStart={(e) => {
+                    // Firefox starts a drag only when it carries data.
+                    e.dataTransfer.setData("text/plain", module.id);
+                    e.dataTransfer.effectAllowed = "move";
+                    setDragging({ kind: "group", id: module.id });
+                  }}
                   onDragOver={(e) => e.preventDefault()}
                   onDrop={() => dropOnGroup(module, index)}
                   className={`flex items-center gap-1 rounded-lg ${current ? "bg-raised outline outline-1 outline-accent" : ""}`}
@@ -359,7 +416,7 @@ export default function CourseEditor() {
                   <span className="flex shrink-0">
                     <button
                       type="button"
-                      className={`${iconButton} !w-9`}
+                      className={iconButton}
                       aria-label={`Move ${module.title} up`}
                       disabled={busy || index === 0}
                       onClick={() => orderGroups(index, index - 1)}
@@ -368,7 +425,7 @@ export default function CourseEditor() {
                     </button>
                     <button
                       type="button"
-                      className={`${iconButton} !w-9`}
+                      className={iconButton}
                       aria-label={`Move ${module.title} down`}
                       disabled={busy || index === modules.length - 1}
                       onClick={() => orderGroups(index, index + 1)}
@@ -421,34 +478,63 @@ export default function CourseEditor() {
                   value={about}
                   maxLength={1000}
                   onChange={(e) => setAbout(e.target.value)}
-                  onBlur={() => about !== (group.about ?? "") && run(() => courseApi.updateGroup(group.id, { about }))}
+                  onBlur={() =>
+                    about.trim() !== (group.about ?? "") && run(() => courseApi.updateGroup(group.id, { about: about.trim() }))
+                  }
                   className={field}
                 />
               </label>
               {others.length > 0 && (
-                <fieldset className="flex flex-col gap-1.5">
-                  <legend className={`mb-1.5 text-sm ${muted}`}>Learn these first (the graph's arrows)</legend>
-                  <div className="flex flex-wrap gap-x-4 gap-y-1">
-                    {others.map((m) => (
-                      <label key={m.id} className={`flex min-h-11 items-center gap-2 text-sm ${text}`}>
-                        <input
-                          type="checkbox"
-                          checked={group.after.includes(m.id)}
+                <div className="flex flex-col gap-2">
+                  <span id="first-label" className={`text-sm ${muted}`}>
+                    Learn first
+                  </span>
+                  <ul aria-labelledby="first-label" className="flex flex-wrap items-center gap-2">
+                    {group.after.map((id) => {
+                      const m = modules.find((x) => x.id === id);
+                      if (!m) return null;
+                      return (
+                        <li key={id} className="flex items-center rounded-lg border border-control bg-raised pl-3 text-sm">
+                          {m.title}
+                          <button
+                            type="button"
+                            disabled={busy}
+                            aria-label={`Remove ${m.title} from learn first`}
+                            onClick={() =>
+                              run(() => courseApi.updateGroup(group.id, { after: group.after.filter((x) => x !== id) }))
+                            }
+                            className={`${iconButton} !h-9 !w-9`}
+                          >
+                            <X size={14} aria-hidden="true" />
+                          </button>
+                        </li>
+                      );
+                    })}
+                    <li>
+                      <label>
+                        <span className="sr-only">Add a group to learn first</span>
+                        <select
+                          value=""
                           disabled={busy}
                           onChange={(e) =>
-                            run(() =>
-                              courseApi.updateGroup(group.id, {
-                                after: e.target.checked ? [...group.after, m.id] : group.after.filter((id) => id !== m.id),
-                              }),
-                            )
+                            e.target.value &&
+                            run(() => courseApi.updateGroup(group.id, { after: [...group.after, e.target.value] }))
                           }
-                          className="h-[18px] w-[18px] accent-[#c8f542]"
-                        />
-                        {m.title}
+                          className={`${field} text-sm`}
+                        >
+                          <option value="">{group.after.length ? "+ Another group" : "None yet: add a group"}</option>
+                          {others
+                            .filter((m) => !group.after.includes(m.id))
+                            .map((m) => (
+                              <option key={m.id} value={m.id}>
+                                {m.title}
+                              </option>
+                            ))}
+                        </select>
                       </label>
-                    ))}
-                  </div>
-                </fieldset>
+                    </li>
+                  </ul>
+                </div>
               )}
             </div>
 
@@ -468,22 +554,27 @@ export default function CourseEditor() {
             ) : (
               <>
                 {items.length ? (
-                  <ul className="overflow-hidden rounded-xl border" onDragOver={(e) => e.preventDefault()}>
+                  <ul className="overflow-hidden rounded-xl border">
                     {items.map((item, index) => (
-                      <div key={item.id} onDragOver={(e) => e.preventDefault()} onDrop={() => dropOnItem(index)}>
-                        <ItemRow
-                          // A saved change comes back as a fresh row.
-                          key={`${item.title}|${item.resourceUrl ?? ""}`}
-                          item={item}
-                          index={index}
-                          count={items.length}
-                          busy={busy}
-                          run={run}
-                          onMove={(to) => orderItems(index, to)}
-                          onWrite={() => setWriting({ kind: item.type as "lesson" | "quiz", itemId: item.id })}
-                          onDragStart={() => setDragging({ kind: "item", id: item.id })}
-                        />
-                      </div>
+                      <ItemRow
+                        // A saved change comes back as a fresh row.
+                        key={`${item.id}|${item.title}|${item.resourceUrl ?? ""}`}
+                        item={item}
+                        index={index}
+                        count={items.length}
+                        busy={busy}
+                        run={run}
+                        groups={others}
+                        onMoveTo={(target) => moveTo(item.id, target)}
+                        onMove={(to) => orderItems(index, to)}
+                        onWrite={() => setWriting({ kind: item.type as "lesson" | "quiz", itemId: item.id })}
+                        onDragStart={(e) => {
+                          e.dataTransfer.setData("text/plain", item.id);
+                          e.dataTransfer.effectAllowed = "move";
+                          setDragging({ kind: "item", id: item.id });
+                        }}
+                        onDrop={() => dropOnItem(index)}
+                      />
                     ))}
                   </ul>
                 ) : (
@@ -568,7 +659,7 @@ export default function CourseEditor() {
                 )}
                 <p className={`text-sm ${muted}`}>
                   Changes save as you go. Items you have started or finished keep their progress when moved or renamed.
-                  Drag an item onto a group on the left to move it there.
+                  To move an item to another group, drag it onto the group or use its Move to menu.
                 </p>
               </>
             )}

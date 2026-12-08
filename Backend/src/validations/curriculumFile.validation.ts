@@ -198,13 +198,23 @@ export const curriculumFileSchema = z
   })
   .superRefine((f, ctx) => {
     const index = new Map<string, number>();
+    const twice = new Set<string>();
     f.groups.forEach((g, i) => {
       const key = g.title.toLowerCase();
-      if (!index.has(key)) index.set(key, i);
+      if (index.has(key)) twice.add(key);
+      else index.set(key, i);
     });
     const edges = f.groups.map((g, i) =>
       (g.after ?? []).flatMap((title, j) => {
         const at = index.get(title.toLowerCase());
+        if (twice.has(title.toLowerCase())) {
+          ctx.addIssue({
+            code: "custom",
+            message: `Two groups are called "${title}"; rename one so "after" can tell them apart`,
+            path: ["groups", i, "after", j],
+          });
+          return [];
+        }
         if (at === undefined || at === i) {
           ctx.addIssue({
             code: "custom",

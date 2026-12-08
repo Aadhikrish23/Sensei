@@ -10,12 +10,12 @@ import languageApi, { type Language } from "../api/language.api";
 import PageHeader, { pageBody } from "../components/PageHeader";
 import {
   button,
-  buttonLink,
   field,
   link,
   muted,
   panel,
   primaryButton,
+  primaryLink,
   sectionTitle,
   text,
 } from "../components/ui/styles";
@@ -48,7 +48,9 @@ export default function NewCourse() {
   const navigate = useNavigate();
   const [topic, setTopic] = useState("");
   const [ready, setReady] = useState<Curriculum[]>([]);
-  const [mine, setMine] = useState<CourseSummary[]>([]);
+  // Null until the learner's courses have loaded: "Change it first" waits for
+  // it, so an existing copy is never made their own without asking.
+  const [mine, setMine] = useState<CourseSummary[] | null>(null);
   const [languages, setLanguages] = useState<Language[]>([]);
   const [drafting, setDrafting] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -65,7 +67,7 @@ export default function NewCourse() {
   }, []);
 
   const match = useMemo(() => matchOf(topic, ready), [topic, ready]);
-  const existing = match && mine.find((c) => c.curriculum === match.id);
+  const existing = match && mine?.find((c) => c.curriculum === match.id);
   // With nothing ready-made, drafting is the way in, so its form is open.
   const showDraft = drafting || (topic.trim().length >= 3 && !match);
 
@@ -173,7 +175,7 @@ export default function NewCourse() {
               </p>
               <div className="mt-1 flex flex-wrap gap-2.5">
                 {existing ? (
-                  <Link to={`/courses/${existing.id}`} className={`${buttonLink} !border-accent !bg-accent font-semibold !text-on-accent`}>
+                  <Link to={`/courses/${existing.id}`} className={primaryLink}>
                     Open your course
                   </Link>
                 ) : (
@@ -181,7 +183,7 @@ export default function NewCourse() {
                     <button type="button" className={primaryButton} disabled={busy !== null} onClick={() => start(false)}>
                       {busy === "start" ? "Starting..." : "Start this course"}
                     </button>
-                    <button type="button" className={button} disabled={busy !== null} onClick={() => start(true)}>
+                    <button type="button" className={button} disabled={busy !== null || mine === null} onClick={() => start(true)}>
                       {busy === "edit" ? "Making your copy..." : "Change it first"}
                     </button>
                   </>
@@ -281,7 +283,7 @@ export default function NewCourse() {
           <h2 id="other" className={sectionTitle}>
             {match || showDraft ? "Or start another way" : "Ways to start"}
           </h2>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className={`grid gap-3 ${showDraft ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}>
             {!showDraft && (
               <button type="button" className={way} onClick={() => setDrafting(true)}>
                 <span className="font-semibold">Draft with AI</span>
@@ -303,7 +305,7 @@ export default function NewCourse() {
               {ready.map((c, i) => (
                 <span key={c.id}>
                   {i > 0 && ", "}
-                  <button type="button" className={link} onClick={() => setTopic(c.name)}>
+                  <button type="button" className={`${link} inline-flex min-h-11 items-center`} onClick={() => setTopic(c.name)}>
                     {c.name}
                   </button>
                 </span>

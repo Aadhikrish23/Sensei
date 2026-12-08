@@ -132,7 +132,7 @@ const reorderItems = async (userId: string, moduleId: string, ids: string[]) => 
   if (module.course.curriculum) throw partOfCourse();
   const items = await prisma.item.findMany({
     where: { id: { in: ids }, module: { courseId: module.courseId } },
-    select: { id: true, moduleId: true },
+    select: { id: true, moduleId: true, type: true },
   });
   const here = module.items.map((i) => i.id);
   if (
@@ -141,6 +141,12 @@ const reorderItems = async (userId: string, moduleId: string, ids: string[]) => 
     here.some((id) => !ids.includes(id))
   ) {
     throw new AppError("Send every item of the group once, plus any moved in", 400, "BAD_ORDER");
+  }
+  // A group keeps at most one lesson, quiz and checkpoint.
+  for (const type of ["lesson", "quiz", "checkpoint"]) {
+    if (items.filter((i) => i.type === type).length > 1) {
+      throw new AppError(`That group already has a ${type}`, 409, "ONE_PER_GROUP");
+    }
   }
   const from = [...new Set(items.filter((i) => i.moduleId !== moduleId).map((i) => i.moduleId))];
   await prisma.$transaction(async (tx) => {
@@ -154,7 +160,7 @@ const reorderItems = async (userId: string, moduleId: string, ids: string[]) => 
         await tx.item.update({ where: { id: item.id }, data: { order } });
       }
     }
-  });
+  }, { timeout: 60000, maxWait: 10000 });
   return courseService.getCourse(userId, module.courseId);
 };
 
@@ -184,19 +190,23 @@ const updateGroup = async (
 ) => {
   const module = await ownedModule(userId, moduleId);
   if (module.course.curriculum) throw partOfCourse();
-  if (after) {
-    const modules = await prisma.courseModule.findMany({
-      where: { courseId: module.courseId },
-      select: { id: true, after: true },
+  // Checked and saved under a lock on the course, so two tabs cannot save a loop.
+  await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "Course" WHERE id = ${module.courseId} FOR UPDATE`;
+    if (after) {
+      const modules = await tx.courseModule.findMany({
+        where: { courseId: module.courseId },
+        select: { id: true, after: true },
+      });
+      checkAfter(moduleId, [...new Set(after)], modules);
+    }
+    await tx.courseModule.update({
+      where: { id: moduleId },
+      data: {
+        ...(about !== undefined ? { about } : {}),
+        ...(after ? { after: [...new Set(after)] } : {}),
+      },
     });
-    checkAfter(moduleId, [...new Set(after)], modules);
-  }
-  await prisma.courseModule.update({
-    where: { id: moduleId },
-    data: {
-      ...(about !== undefined ? { about } : {}),
-      ...(after ? { after: [...new Set(after)] } : {}),
-    },
   });
   return courseService.getCourse(userId, module.courseId);
 };

@@ -149,6 +149,18 @@ describe("editing on the page", () => {
     expect(target.items[0]).toMatchObject({ id: moved.id, status: "DONE" });
     expect(now.find((m) => m.id === a.id)!.items.some((i) => i.id === moved.id)).toBe(false);
 
+    // A group cannot end up with two quizzes.
+    const groupA = (await open(auth, id)).modules.find((m) => m.id === a.id)!;
+    await request(app).post(`/api/courses/modules/${a.id}/items`).set(auth)
+      .send({ type: "quiz", title: "Qa", questions: [{ q: "a", options: ["1", "2"], answer: 1 }] }).expect(201);
+    await request(app).post(`/api/courses/modules/${c.id}/items`).set(auth)
+      .send({ type: "quiz", title: "Qc", questions: [{ q: "c", options: ["1", "2"], answer: 1 }] }).expect(201);
+    const both = await open(auth, id);
+    const quizA = both.modules.find((m) => m.id === a.id)!.items.find((i) => i.type === "quiz")!;
+    const cItems = both.modules.find((m) => m.id === c.id)!.items.map((i) => i.id);
+    await request(app).put(`/api/courses/modules/${c.id}/items/order`).set(auth).send({ ids: [...cItems, quizA.id] }).expect(409);
+    void groupA;
+
     // Leaving an item of the group out is refused.
     await request(app).put(`/api/courses/modules/${b.id}/items/order`).set(auth).send({ ids: [moved.id] }).expect(400);
   });
