@@ -146,11 +146,11 @@ function Block({ block }: { block: LessonBlock }) {
 }
 
 export default function LessonView({
-  group,
+  itemId,
   onNext,
   onSkip,
 }: {
-  group: string;
+  itemId: string;
   onNext: () => void;
   onSkip: () => void;
 }) {
@@ -161,13 +161,13 @@ export default function LessonView({
   useEffect(() => {
     let current = true;
     courseApi
-      .lesson(group)
+      .lesson(itemId)
       .then((loaded) => current && setLesson(loaded))
       .catch(() => current && setFailed(true));
     return () => {
       current = false;
     };
-  }, [group, attempt]);
+  }, [itemId, attempt]);
 
   if (failed) {
     return (

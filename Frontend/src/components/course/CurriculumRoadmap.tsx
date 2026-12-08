@@ -24,6 +24,9 @@ export default function CurriculumRoadmap({ course }: { course: Course }) {
   const current = groups.find((g) => g.stats.status !== "Done");
   const { done, total } = course.progress;
   const compare = COMPARE[course.curriculum ?? ""];
+  const readyMade = Boolean(course.curriculum);
+  // Counted as the server counts them: problems, or all the work in an imported course.
+  const unit = readyMade || groups.every((g) => g.stats.noun === "problems") ? "problems" : "items";
 
   return (
     <>
@@ -34,7 +37,7 @@ export default function CurriculumRoadmap({ course }: { course: Course }) {
           </h2>
           <p className={`mt-1 ${muted}`}>
             {current
-              ? `Next up is the ${STEP_LABEL[nextStep(current.stats)].toLowerCase()}. ${current.stats.done} of ${current.stats.problems.length} problems done in this group.`
+              ? `Next up is the ${STEP_LABEL[nextStep(current.stats)].toLowerCase()}. ${current.stats.workDone} of ${current.stats.work.length} ${current.stats.noun} done in this group.`
               : "Go back to any group to practise it again."}
           </p>
         </div>
@@ -42,7 +45,7 @@ export default function CurriculumRoadmap({ course }: { course: Course }) {
           <p className={`flex justify-between ${muted}`}>
             <span>Whole course</span>
             <span className="tabular-nums">
-              {done} of {total} problems
+              {done} of {total} {unit}
             </span>
           </p>
           <ProgressBar label="Course progress" value={done} max={total || 1} />
@@ -86,11 +89,13 @@ export default function CurriculumRoadmap({ course }: { course: Course }) {
           <h2 id="groups" className={sectionTitle}>
             {groups.length} groups, in the order to learn them
           </h2>
-          <p className={muted}>Each group: problems and a checkpoint, and a lesson and quiz where written.</p>
+          {readyMade && (
+            <p className={muted}>Each group: problems and a checkpoint, and a lesson and quiz where written.</p>
+          )}
         </div>
         <ol>
           {groups.map(({ module, stats }, index) => {
-            const count = `${stats.done} of ${stats.problems.length} problems`;
+            const count = `${stats.workDone} of ${stats.work.length} ${stats.noun}`;
             return (
               <li
                 key={module.id}
@@ -119,8 +124,8 @@ export default function CurriculumRoadmap({ course }: { course: Course }) {
                   <span className={`block text-sm tabular-nums ${muted}`}>{count}</span>
                   <ProgressBar
                     label={`${module.title}: ${count}`}
-                    value={stats.done}
-                    max={stats.problems.length || 1}
+                    value={stats.workDone}
+                    max={stats.work.length || 1}
                   />
                 </div>
                 <span
@@ -134,6 +139,7 @@ export default function CurriculumRoadmap({ course }: { course: Course }) {
         </ol>
       </section>
 
+      {readyMade && (
       <p className={`text-sm ${muted}`}>
         Problem names, difficulty and links follow the NeetCode 250 list. Lessons
         and hints are written for Sensei.{" "}
@@ -147,6 +153,7 @@ export default function CurriculumRoadmap({ course }: { course: Course }) {
         </a>{" "}
         <span className={text}>has the video walkthroughs.</span>
       </p>
+      )}
     </>
   );
 }

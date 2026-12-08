@@ -16,24 +16,32 @@ export const errorHandler = (
   // 🧠 Determine status code
   let statusCode = 500;
 
-  if (!req.logger) {
-  console.error("LOGGER NOT FOUND");
-}
+  // The body parser fails before the request logger is attached.
+  const bodyError = (err as { type?: string; status?: number }).type;
 
   if (err instanceof ZodError) statusCode = 400;
   else if (err instanceof AppError) statusCode = err.statusCode;
+  else if (bodyError === "entity.too.large") statusCode = 413;
+  else if (bodyError === "entity.parse.failed") statusCode = 400;
 
   // 🔥 Choose log level
   const level = statusCode >= 500 ? "error" : "warn";
 
   // 🔥 Structured logging
-  req.logger[level]({
+  (req.logger ?? { error: console.error, warn: console.warn })[level]({
     message: error.message,
     stack: isProduction ? undefined : error.stack,
     url: req.originalUrl,
     method: req.method,
     statusCode,
   });
+
+  if (statusCode === 413) {
+    return res.status(413).json({ status: "FAIL", message: "This is too large to send. Split it into smaller parts." });
+  }
+  if (bodyError === "entity.parse.failed") {
+    return res.status(400).json({ status: "FAIL", message: "The request was not valid JSON." });
+  }
 
   // 🧪 Zod Error
   if (err instanceof ZodError) {

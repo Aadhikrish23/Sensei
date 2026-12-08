@@ -30,7 +30,7 @@ export default function CheckpointPanel({
         <p className={muted}>
           {open
             ? "Questions come only from what you studied here. Misses can go to your backlog."
-            : `Opens after ${stats.unlockAt} problems. ${left} to go.`}
+            : `Opens after ${stats.unlockAt} ${stats.noun}. ${left} to go.`}
         </p>
       </div>
       <button

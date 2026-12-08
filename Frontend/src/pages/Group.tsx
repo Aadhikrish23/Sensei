@@ -114,7 +114,10 @@ export default function Group() {
       label: `Practice, ${stats.done} of ${stats.problems.length} done`,
       done: stats.status === "Done",
     },
-    { step: "checkpoint", label: "Checkpoint, 15 minutes", done: false },
+    // An imported group may have its checkpoint turned off.
+    ...(stats.checkpoint || course.curriculum
+      ? [{ step: "checkpoint" as const, label: "Checkpoint, 15 minutes", done: false }]
+      : []),
   ];
 
   const finishLesson = () =>
@@ -175,12 +178,12 @@ export default function Group() {
 
         <div className="min-w-0 max-w-[820px] flex-[1_1_520px]">
           {step === "lesson" && (
-            <LessonView key={module.id} group={module.key ?? ""} onNext={finishLesson} onSkip={() => go("practice")} />
+            <LessonView key={module.id} itemId={stats.lesson?.id ?? ""} onNext={finishLesson} onSkip={() => go("practice")} />
           )}
           {step === "quiz" && stats.quiz && (
             <QuizView
               key={module.id}
-              group={module.key ?? ""}
+              itemId={stats.quiz.id}
               item={stats.quiz}
               onGraded={() => run(() => courseApi.get(courseId))}
               onNext={() => go("practice")}
@@ -194,8 +197,11 @@ export default function Group() {
                 run={run}
                 busy={busy}
                 onLesson={stats.lesson ? () => go("lesson") : undefined}
+                readyMade={Boolean(course.curriculum)}
               />
-              <CheckpointPanel stats={stats} busy={busy} onStart={startCheckpoint} />
+              {(stats.checkpoint || course.curriculum) && (
+                <CheckpointPanel stats={stats} busy={busy} onStart={startCheckpoint} />
+              )}
             </div>
           )}
           {step === "checkpoint" && (
