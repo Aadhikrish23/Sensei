@@ -98,6 +98,10 @@ const importCourse = async (userId: string, file: CurriculumFile) => {
 const asObject = (value: Prisma.JsonValue | null): Prisma.JsonObject =>
   value && typeof value === "object" && !Array.isArray(value) ? value : {};
 
+// Only the lessons' own keys: "constructor" or "__proto__" are not groups.
+const readyLesson = (group: string | null) =>
+  group && Object.hasOwn(LESSONS, group) ? LESSONS[group] : undefined;
+
 const groupOf = (data: Prisma.JsonValue | null) => {
   const group = asObject(data).group;
   return typeof group === "string" ? group : null;
@@ -134,7 +138,7 @@ const lessonFor = async (userId: string, itemId: string) => {
   if (!item) throw new AppError("Item not found", 404, "NOT_FOUND");
 
   const siblings = item.module.items;
-  const ready = LESSONS[groupOf(item.data) ?? ""];
+  const ready = readyLesson(groupOf(item.data));
   if (ready) {
     const { quiz, ...rest } = ready;
     return { ...rest, quiz: quiz.map(({ q, options }) => ({ q, options })) };
@@ -175,7 +179,7 @@ const exportCourse = async (userId: string, courseId: string) => {
     const about = checkpoint ? asObject(checkpoint.data).about : undefined;
     const items = module.items.flatMap((item): Record<string, unknown>[] => {
       const data = asObject(item.data);
-      const ready = LESSONS[groupOf(item.data) ?? ""];
+      const ready = readyLesson(groupOf(item.data));
       if (item.type === "lesson") {
         const lesson = ready ?? storedLesson(item.data);
         if (!lesson) return [];

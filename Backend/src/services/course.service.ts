@@ -36,10 +36,12 @@ const withProgress = ({ placement: _answers, ...full }: CourseWithContent) => {
     })),
   };
   const items = course.modules.flatMap((m) => m.items);
-  // Finish what is started before suggesting something new.
+  // Finish what is started before suggesting something new. A checkpoint is a
+  // mock to take, never ticked, so it is never the next item.
+  const open = items.filter((i) => i.type !== "checkpoint");
   const next =
-    items.find((i) => i.status === "IN_PROGRESS") ??
-    items.find((i) => i.status === "NOT_STARTED");
+    open.find((i) => i.status === "IN_PROGRESS") ??
+    open.find((i) => i.status === "NOT_STARTED");
   // A ready-made course counts its problems ("23 of 250"). Others count the
   // work to get through (problems, resources, practice) when they have any,
   // as the group pages do; a checkpoint is a mock to take, never an item to tick.
@@ -276,6 +278,8 @@ const updateModule = async (
 ) => {
   const module = await ownedModule(userId, moduleId);
   const { courseId } = module;
+  // The curriculum sets these; the next sync would undo the change.
+  if (module.key) throw partOfCourse();
 
   if (title) {
     await prisma.courseModule.update({
@@ -334,6 +338,10 @@ const updateItem = async (
 ) => {
   const item = await ownedItem(userId, itemId);
   const { course } = item.module;
+  // Title, link and place come from the curriculum; only progress is the learner's.
+  if (item.key && (title !== undefined || resourceUrl !== undefined || move)) {
+    throw partOfCourse();
+  }
   if (status && item.type === "quiz" && (item.key || storedQuestions(item.data))) {
     throw new AppError("Pass the quiz to finish it", 409, "QUIZ_GRADED");
   }

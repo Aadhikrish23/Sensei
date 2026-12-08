@@ -89,7 +89,9 @@ export default function CurriculumRoadmap({ course }: { course: Course }) {
           <h2 id="groups" className={sectionTitle}>
             {groups.length} groups, in the order to learn them
           </h2>
-          {readyMade && <p className={muted}>Each group: a lesson, a quiz, problems, a checkpoint.</p>}
+          {readyMade && (
+            <p className={muted}>Each group: problems and a checkpoint, and a lesson and quiz where written.</p>
+          )}
         </div>
         <ol>
           {groups.map(({ module, stats }, index) => {

@@ -304,6 +304,87 @@ describe("DSA course", () => {
     expect(kept.data).toMatchObject({ group: "two-pointers", score: 4, total: 4, attempts: 1 });
   });
 
+  it("moves a problem to its new group on sync, with its progress and no copy", async () => {
+    const { auth } = await makeUser();
+    const courseId = (await startDsa(auth).expect(201)).body.data.id;
+    const course = await openCourse(auth, courseId);
+    const problem = course.modules[0].items.find((i: { type: string }) => i.type === "problem");
+    await request(app).patch(`/api/courses/items/${problem.id}`).set(auth).send({ status: "DONE" }).expect(200);
+
+    // As if an older version had it in the second group.
+    await prisma.item.update({ where: { id: problem.id }, data: { moduleId: course.modules[1].id } });
+    await prisma.course.update({ where: { id: courseId }, data: { curriculumVersion: 0 } });
+
+    const again = await openCourse(auth, courseId);
+    const copies = again.modules.flatMap((m: { items: { key: string }[] }) => m.items).filter((i: { key: string }) => i.key === problem.key);
+    expect(copies).toHaveLength(1);
+    expect(copies[0]).toMatchObject({ id: problem.id, status: "DONE" });
+    expect(again.modules[0].items.some((i: { id: string }) => i.id === problem.id)).toBe(true);
+  });
+
+  it("hands what the curriculum dropped to the learner, who can delete it", async () => {
+    const { auth } = await makeUser();
+    const courseId = (await startDsa(auth).expect(201)).body.data.id;
+    const course = await openCourse(auth, courseId);
+    const old = await prisma.courseModule.create({
+      data: { courseId, key: "retired-group", title: "Retired", order: 99, items: { create: { title: "Gone", key: "p:gone", type: "problem", order: 0 } } },
+      include: { items: true },
+    });
+    await prisma.course.update({ where: { id: courseId }, data: { curriculumVersion: 0 } });
+
+    await openCourse(auth, courseId);
+    await request(app).delete(`/api/courses/items/${old.items[0].id}`).set(auth).expect(200);
+    await request(app).delete(`/api/courses/modules/${old.id}`).set(auth).expect(200);
+    expect((await openCourse(auth, courseId)).modules).toHaveLength(course.modules.length);
+  });
+
+  it("never suggests a checkpoint as the next item", async () => {
+    const { auth } = await makeUser();
+    const courseId = (await startDsa(auth).expect(201)).body.data.id;
+    const course = await openCourse(auth, courseId);
+    await prisma.item.updateMany({
+      where: { moduleId: course.modules[0].id, type: { not: "checkpoint" } },
+      data: { status: "DONE" },
+    });
+    const next = (await openCourse(auth, courseId)).nextItem;
+    const item = await prisma.item.findUniqueOrThrow({ where: { id: next.id } });
+    expect(item.type).not.toBe("checkpoint");
+    expect(item.moduleId).toBe(course.modules[1].id);
+  });
+
+  it("counts two hand-ins at once as two attempts and one completion", async () => {
+    const { auth, id: userId } = await makeUser();
+    const courseId = (await startDsa(auth).expect(201)).body.data.id;
+    const course = await openCourse(auth, courseId);
+    const quiz = course.modules[1].items.find((i: { type: string }) => i.type === "quiz");
+    const answers = LESSONS["two-pointers"].quiz.map((q) => q.answer);
+    const send = () => request(app).post(`/api/courses/items/${quiz.id}/quiz`).set(auth).send({ answers });
+    await Promise.all([send(), send()]);
+    const item = await prisma.item.findUniqueOrThrow({ where: { id: quiz.id } });
+    expect(item.data).toMatchObject({ attempts: 2 });
+    expect(
+      await prisma.activityLog.count({ where: { userId, type: "ITEM_COMPLETED", referenceId: quiz.id } }),
+    ).toBe(1);
+  });
+
+  it("keeps the curriculum's titles, links and order out of the learner's edits", async () => {
+    const { auth } = await makeUser();
+    const courseId = (await startDsa(auth).expect(201)).body.data.id;
+    const course = await openCourse(auth, courseId);
+    const problem = course.modules[0].items.find((i: { type: string }) => i.type === "problem");
+    await request(app).patch(`/api/courses/items/${problem.id}`).set(auth).send({ title: "Mine" }).expect(409);
+    await request(app).patch(`/api/courses/items/${problem.id}`).set(auth).send({ move: "down" }).expect(409);
+    await request(app).patch(`/api/courses/modules/${course.modules[1].id}`).set(auth).send({ move: "up" }).expect(409);
+    await request(app).patch(`/api/courses/items/${problem.id}`).set(auth).send({ status: "DONE" }).expect(200);
+  });
+
+  it("does not treat built-in names as lessons", async () => {
+    const { auth } = await makeUser();
+    for (const name of ["constructor", "toString", "__proto__"]) {
+      await request(app).get(`/api/courses/lessons/${name}`).set(auth).expect(404);
+    }
+  });
+
   it("starts one copy when asked twice at once", async () => {
     const { auth, id: userId } = await makeUser();
     const results = await Promise.all([startDsa(auth), startDsa(auth), startDsa(auth)]);
