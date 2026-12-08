@@ -4,6 +4,7 @@ import { aiPerUserLimiter } from "../middlewares/aiLimit.middleware.js";
 import courseService from "../services/course.service.js";
 import curriculumService from "../services/curriculum.service.js";
 import courseImportService from "../services/courseImport.service.js";
+import courseEditService from "../services/courseEdit.service.js";
 import { curriculumFileSchema, describeIssues } from "../validations/curriculumFile.validation.js";
 import studyTimeService from "../services/studyTime.service.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
@@ -87,8 +88,30 @@ courseRouter.post(
   "/modules/:id/items",
   handle(
     (req, userId, id) =>
-      courseService.addItem(userId, id, schema.createItemSchema.parse(req.body)),
+      courseEditService.addItem(userId, id, schema.newItemSchema.parse(req.body)),
     201,
+  ),
+);
+courseRouter.patch(
+  "/modules/:id/group",
+  handle((req, userId, id) =>
+    courseEditService.updateGroup(userId, id, schema.groupSchema.parse(req.body)),
+  ),
+);
+courseRouter.put(
+  "/modules/:id/items/order",
+  handle((req, userId, id) =>
+    courseEditService.reorderItems(userId, id, schema.orderSchema.parse(req.body).ids),
+  ),
+);
+courseRouter.get(
+  "/items/:id/content",
+  handle((_req, userId, id) => courseEditService.getContent(userId, id)),
+);
+courseRouter.put(
+  "/items/:id/content",
+  handle((req, userId, id) =>
+    courseEditService.updateContent(userId, id, schema.contentSchema.parse(req.body)),
   ),
 );
 
@@ -115,6 +138,16 @@ courseRouter.post(
 courseRouter.get(
   "/:id",
   handle((_req, userId, id) => courseService.getCourse(userId, id)),
+);
+courseRouter.post(
+  "/:id/own",
+  handle((_req, userId, id) => courseEditService.makeOwn(userId, id)),
+);
+courseRouter.put(
+  "/:id/modules/order",
+  handle((req, userId, id) =>
+    courseEditService.reorderModules(userId, id, schema.orderSchema.parse(req.body).ids),
+  ),
 );
 courseRouter.get(
   "/:id/export",

@@ -8,8 +8,12 @@ import { storedQuestions } from "./courseImport.service.js";
 
 const PASS_MARK = 0.75;
 
+// What the new-course page shows of each: its facts and its groups' names.
 const catalog = () =>
-  Object.values(CURRICULA).map(({ modules: _modules, ...course }) => course);
+  Object.values(CURRICULA).map(({ modules, ...course }) => ({
+    ...course,
+    outline: modules().map((m) => m.title),
+  }));
 
 const toData = (data: ModuleSeed["items"][number]["data"]) =>
   data ?? undefined;
@@ -142,6 +146,21 @@ const sync = async (courseId: string) => {
           await tx.courseModule.update({ where: { id: module.id }, data: { key: null } });
           module.key = null;
         }
+      }
+
+      // Each group's description and the groups to learn first, by id.
+      const idOf = new Map(modules.filter((m) => m.key).map((m) => [m.key!, m.id]));
+      for (const seed of seeds) {
+        const id = idOf.get(seed.key);
+        if (!id) continue;
+        await tx.courseModule.update({
+          where: { id },
+          data: {
+            title: seed.title,
+            about: seed.about,
+            after: (seed.after ?? []).flatMap((k) => idOf.get(k) ?? []),
+          },
+        });
       }
 
       const modulesInOrder = [

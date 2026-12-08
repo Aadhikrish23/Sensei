@@ -194,7 +194,7 @@ export default function Course() {
       m.items.some((i) => i.type === "lesson" || i.type === "quiz" || i.type === "checkpoint"),
     );
 
-  if (grouped && !(managing && !course.curriculum)) {
+  if (grouped) {
     return (
       <>
         <PageHeader title={course.name} back={BACK} />
@@ -202,11 +202,9 @@ export default function Course() {
           <CurriculumRoadmap course={course} />
           <div className="flex flex-wrap items-center justify-between gap-3">
             {exportButtons}
-            {!course.curriculum && (
-              <button type="button" className={button} onClick={() => setManaging(true)}>
-                Edit roadmap
-              </button>
-            )}
+            <Link to={`/courses/${course.id}/edit`} className={buttonLink}>
+              Edit course
+            </Link>
             <ConfirmButton
               className="ml-auto"
               quiet
@@ -316,13 +314,18 @@ export default function Course() {
               <h2 id="roadmap" className={sectionTitle}>
                 Roadmap
               </h2>
-              <button
-                type="button"
-                className={button}
-                onClick={() => setManaging(!managing)}
-              >
-                {managing ? "Done editing" : "Edit roadmap"}
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <Link to={`/courses/${course.id}/edit`} className={buttonLink}>
+                  Open the editor
+                </Link>
+                <button
+                  type="button"
+                  className={button}
+                  onClick={() => setManaging(!managing)}
+                >
+                  {managing ? "Done editing" : "Quick edit"}
+                </button>
+              </div>
             </div>
 
             {course.modules.map((module) => (

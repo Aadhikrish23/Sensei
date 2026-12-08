@@ -1,5 +1,5 @@
 import apiClient from "./axios";
-import type { CurriculumFile } from "../lib/curriculumFile";
+import type { CurriculumFile, FileItem } from "../lib/curriculumFile";
 
 export type Track = "TECH" | "LANGUAGE";
 export type ItemStatus = "NOT_STARTED" | "IN_PROGRESS" | "DONE";
@@ -48,6 +48,8 @@ export interface CourseModule {
   id: string;
   key: string | null;
   about: string | null;
+  // Ids of the groups to learn first.
+  after: string[];
   title: string;
   items: Item[];
 }
@@ -77,6 +79,8 @@ export interface Curriculum {
   id: string;
   name: string;
   summary: string;
+  aliases: string[];
+  outline: string[];
   goal: string;
   level: string;
   groups: number;
@@ -141,6 +145,21 @@ export default {
     apiClient
       .post<Body<{ id: string }>>("/courses/import", file, { silent: true })
       .then(unwrap),
+  // Editing on the page.
+  makeOwn: (id: string) =>
+    apiClient.post<Body<Course>>(`/courses/${id}/own`).then(unwrap),
+  orderGroups: (id: string, ids: string[]) =>
+    apiClient.put<Body<Course>>(`/courses/${id}/modules/order`, { ids }).then(unwrap),
+  orderItems: (moduleId: string, ids: string[]) =>
+    apiClient.put<Body<Course>>(`/courses/modules/${moduleId}/items/order`, { ids }).then(unwrap),
+  updateGroup: (moduleId: string, changes: { about?: string | null; after?: string[] }) =>
+    apiClient.patch<Body<Course>>(`/courses/modules/${moduleId}/group`, changes).then(unwrap),
+  addAnyItem: (moduleId: string, item: FileItem | { type: "checkpoint" }) =>
+    apiClient.post<Body<Course>>(`/courses/modules/${moduleId}/items`, item).then(unwrap),
+  content: (itemId: string) =>
+    apiClient.get<Body<FileItem>>(`/courses/items/${itemId}/content`).then(unwrap),
+  updateContent: (itemId: string, content: FileItem) =>
+    apiClient.put<Body<Course>>(`/courses/items/${itemId}/content`, content).then(unwrap),
   exportFile: (id: string) =>
     apiClient.get<Body<CurriculumFile>>(`/courses/${id}/export`).then(unwrap),
   quiz: (itemId: string, answers: number[]) =>
