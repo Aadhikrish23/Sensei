@@ -1,5 +1,7 @@
 import { dsaGroups, DSA_PROBLEM_COUNT } from "./dsa/index.js";
 import type { Prisma } from "@prisma/client";
+import { topicModules, type TopicCourse } from "./topic.js";
+import { TOPIC_COURSES } from "./courses.js";
 
 // Ready-made courses. Unlike a drafted roadmap these are written once, checked
 // in tests, and the same for everyone. Raise `version` when the content grows:
@@ -23,10 +25,8 @@ export type ModuleSeed = {
   items: ItemSeed[];
 };
 
-export type CurriculumId = "dsa";
-
 export type Curriculum = {
-  id: CurriculumId;
+  id: string;
   name: string;
   summary: string;
   // Words a learner may type for this course, lower case.
@@ -40,7 +40,8 @@ export type Curriculum = {
 };
 
 // 2: groups carry their description and the groups to learn first.
-export const DSA_VERSION = 2;
+// 3: every group has its lesson and quiz.
+export const DSA_VERSION = 3;
 
 // The order NeetCode's roadmap draws: each group and the groups it builds on.
 const DSA_AFTER: Record<string, string[]> = {
@@ -67,7 +68,7 @@ const dsa: Curriculum = {
   id: "dsa",
   name: "Data structures and algorithms",
   summary:
-    "The NeetCode 250 problems in 18 groups, grouped by solution shape, each with a checkpoint mock interview. Lessons and quizzes are being added group by group.",
+    "The NeetCode 250 problems in 18 groups, grouped by solution shape, each with a checkpoint mock interview. Every group has a lesson and quiz.",
   aliases: ["dsa", "data structures", "algorithms", "data structures and algorithms", "leetcode", "neetcode", "coding interview"],
   goal: "Pass data structures and algorithms interviews",
   level: "Beginner",
@@ -126,7 +127,18 @@ const dsa: Curriculum = {
     })),
 };
 
-export const CURRICULA: Record<CurriculumId, Curriculum> = { dsa };
+const fromTopics = ({ groups, lessons: _lessons, ...rest }: TopicCourse): Curriculum => ({
+  ...rest,
+  groups: groups.length,
+  problems: groups.reduce((n, g) => n + g.practice.length, 0),
+  modules: () => topicModules({ groups, lessons: _lessons, ...rest }),
+});
+
+export const CURRICULA: Record<string, Curriculum> = Object.fromEntries(
+  [dsa, ...TOPIC_COURSES.map(fromTopics)].map((c) => [c.id, c]),
+);
+
+export const CURRICULUM_IDS = Object.keys(CURRICULA) as [string, ...string[]];
 
 export const findCurriculum = (id: string | null | undefined) =>
-  id && Object.hasOwn(CURRICULA, id) ? CURRICULA[id as CurriculumId] : undefined;
+  id && Object.hasOwn(CURRICULA, id) ? CURRICULA[id] : undefined;

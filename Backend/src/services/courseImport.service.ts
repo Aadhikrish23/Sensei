@@ -1,7 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import prisma from "../lib/prisma.js";
 import { AppError } from "../utils/AppError.js";
-import { LESSONS } from "../data/curricula/dsa/lessons.js";
+import { LESSONS } from "../data/curricula/lessons.js";
 import type { Block, Question } from "../data/curricula/lesson.types.js";
 import {
   FORMAT,

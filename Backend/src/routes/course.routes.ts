@@ -108,6 +108,11 @@ courseRouter.get(
   "/items/:id/content",
   handle((_req, userId, id) => courseEditService.getContent(userId, id)),
 );
+courseRouter.post(
+  "/items/:id/draft",
+  aiPerUserLimiter,
+  handle((req, userId, id) => courseEditService.draftContent(userId, id, req.requestId)),
+);
 courseRouter.put(
   "/items/:id/content",
   handle((req, userId, id) =>

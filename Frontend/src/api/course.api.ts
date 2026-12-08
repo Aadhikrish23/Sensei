@@ -158,6 +158,9 @@ export default {
     apiClient.post<Body<Course>>(`/courses/modules/${moduleId}/items`, item).then(unwrap),
   content: (itemId: string) =>
     apiClient.get<Body<FileItem>>(`/courses/items/${itemId}/content`).then(unwrap),
+  // A first draft written by the AI; nothing is saved until the learner saves it.
+  draftContent: (itemId: string) =>
+    apiClient.post<Body<FileItem>>(`/courses/items/${itemId}/draft`).then(unwrap),
   updateContent: (itemId: string, content: FileItem) =>
     apiClient.put<Body<Course>>(`/courses/items/${itemId}/content`, content).then(unwrap),
   exportFile: (id: string) =>
