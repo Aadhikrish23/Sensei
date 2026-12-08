@@ -168,6 +168,8 @@ const group = z
     about: optionalText(1000),
     // Every group ends with a 15-minute mock on it unless the file says not to.
     checkpoint: z.preprocess(absent, z.boolean().default(true)),
+    // Titles of the groups to learn before this one (the graph's arrows).
+    after: optional(z.array(text(200)).max(LIMITS.groups)),
     items: z.array(fileItem).min(1).max(LIMITS.itemsPerGroup),
   })
   .refine((g) => g.items.filter((i) => i.type === "lesson").length <= 1, {
@@ -193,6 +195,45 @@ export const curriculumFileSchema = z
   .refine((f) => f.groups.reduce((n, g) => n + g.items.length, 0) <= LIMITS.items, {
     message: `A curriculum can have at most ${LIMITS.items} items`,
     path: ["groups"],
+  })
+  .superRefine((f, ctx) => {
+    const index = new Map<string, number>();
+    f.groups.forEach((g, i) => {
+      const key = g.title.toLowerCase();
+      if (!index.has(key)) index.set(key, i);
+    });
+    const edges = f.groups.map((g, i) =>
+      (g.after ?? []).flatMap((title, j) => {
+        const at = index.get(title.toLowerCase());
+        if (at === undefined || at === i) {
+          ctx.addIssue({
+            code: "custom",
+            message: `"${title}" must be the title of another group`,
+            path: ["groups", i, "after", j],
+          });
+          return [];
+        }
+        return [at];
+      }),
+    );
+    // A group cannot, through others, come after itself.
+    const state: number[] = [];
+    const loops = (i: number): boolean => {
+      if (state[i] === 1) return true;
+      if (state[i] === 2) return false;
+      state[i] = 1;
+      const found = edges[i].some(loops);
+      state[i] = 2;
+      return found;
+    };
+    const looped = f.groups.findIndex((_g, i) => loops(i));
+    if (looped >= 0) {
+      ctx.addIssue({
+        code: "custom",
+        message: "The groups' \"after\" lists make a loop",
+        path: ["groups", looped, "after"],
+      });
+    }
   });
 
 export type CurriculumFile = z.infer<typeof curriculumFileSchema>;

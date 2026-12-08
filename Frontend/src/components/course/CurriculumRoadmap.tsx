@@ -1,9 +1,15 @@
+import { lazy, Suspense, useState } from "react";
 import { Link } from "react-router-dom";
 import { ExternalLink } from "lucide-react";
 import type { Course } from "../../api/course.api";
 import ProgressBar from "../ui/ProgressBar";
 import { itemLink, link, muted, primaryLink, buttonLink, sectionTitle, text } from "../ui/styles";
 import { nextStep, STEP_LABEL, stepOf } from "./groupStats";
+import Skeleton from "../ui/Skeleton";
+
+// The graph library is only fetched when someone opens the graph.
+const RoadmapGraph = lazy(() => import("./RoadmapGraph"));
+const VIEW_KEY = "sensei.roadmapView";
 
 // Where to compare a ready-made course with the public roadmap of the same name.
 const COMPARE: Record<string, string> = {
@@ -17,6 +23,13 @@ const chip = (status: string) =>
 
 // The ready-made course: a card to carry on from, then every group in order.
 export default function CurriculumRoadmap({ course }: { course: Course }) {
+  const [view, setView] = useState<"list" | "graph">(() =>
+    localStorage.getItem(VIEW_KEY) === "graph" ? "graph" : "list",
+  );
+  const choose = (next: "list" | "graph") => {
+    setView(next);
+    localStorage.setItem(VIEW_KEY, next);
+  };
   const groups = course.modules.map((module) => ({
     module,
     stats: stepOf(module),
@@ -84,6 +97,32 @@ export default function CurriculumRoadmap({ course }: { course: Course }) {
         </div>
       </section>
 
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className={muted}>
+          {view === "graph"
+            ? "Arrows show what to learn first. Click a group to open it."
+            : `${groups.length} groups, in the order to learn them.`}
+        </p>
+        <div role="group" aria-label="Roadmap view" className="flex overflow-hidden rounded-lg border border-control">
+          {(["list", "graph"] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={view === v}
+              onClick={() => choose(v)}
+              className={`min-h-11 px-4 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${view === v ? "bg-raised font-semibold text-fg" : "text-muted hover:text-fg"}`}
+            >
+              {v === "list" ? "List" : "Graph"}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {view === "graph" ? (
+        <Suspense fallback={<Skeleton label="Loading graph" lines={6} />}>
+          <RoadmapGraph modules={course.modules} />
+        </Suspense>
+      ) : (
       <section aria-labelledby="groups" className="overflow-hidden rounded-xl border">
         <div className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-3.5 sm:px-[18px]">
           <h2 id="groups" className={sectionTitle}>
@@ -138,6 +177,7 @@ export default function CurriculumRoadmap({ course }: { course: Course }) {
           })}
         </ol>
       </section>
+      )}
 
       {readyMade && (
       <p className={`text-sm ${muted}`}>

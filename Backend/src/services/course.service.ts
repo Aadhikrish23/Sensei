@@ -10,7 +10,7 @@ import { publicData, storedQuestions } from "./courseImport.service.js";
 import { findLanguage } from "../data/languages.js";
 
 // Someone else's record looks exactly like a missing one.
-const notFound = (what: string) =>
+export const notFound = (what: string) =>
   new AppError(`${what} not found`, 404, "NOT_FOUND");
 
 const ordered = { orderBy: { order: "asc" } } as const;
@@ -91,7 +91,7 @@ const notDrafted = () =>
     "READY_MADE",
   );
 
-const partOfCourse = () =>
+export const partOfCourse = () =>
   new AppError(
     "This is part of the ready-made course. Mark it done instead.",
     409,
@@ -308,7 +308,11 @@ const updateModule = async (
 const deleteModule = async (userId: string, moduleId: string) => {
   const { courseId, key } = await ownedModule(userId, moduleId);
   if (key) throw partOfCourse();
-  await prisma.courseModule.delete({ where: { id: moduleId } });
+  await prisma.$transaction([
+    prisma.courseModule.delete({ where: { id: moduleId } }),
+    // No group still waits for the one that is gone.
+    prisma.$executeRaw`UPDATE "CourseModule" SET "after" = array_remove("after", ${moduleId}) WHERE "courseId" = ${courseId}`,
+  ]);
   return getCourse(userId, courseId);
 };
 

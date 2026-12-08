@@ -23,6 +23,8 @@ import Account from "./pages/Account";
 import Course from "./pages/Course";
 import Group from "./pages/Group";
 import ImportCourse from "./pages/ImportCourse";
+import NewCourse from "./pages/NewCourse";
+import CourseEditor from "./pages/CourseEditor";
 import Backlog from "./pages/Backlog";
 import Coding from "./pages/Coding";
 import Reviews from "./pages/Reviews";
@@ -74,6 +76,8 @@ function App() {
         <Route path="interview/:sessionId" element={<Interview />} />
         <Route path="courses" element={<Courses />} />
         <Route path="courses/import" element={<ImportCourse />} />
+        <Route path="courses/new" element={<NewCourse />} />
+        <Route path="courses/:courseId/edit" element={<CourseEditor />} />
         <Route path="courses/:courseId" element={<Course />} />
         <Route path="courses/:courseId/groups/:moduleId" element={<Group />} />
         <Route

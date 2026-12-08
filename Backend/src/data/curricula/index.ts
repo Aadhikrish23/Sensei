@@ -18,6 +18,8 @@ export type ModuleSeed = {
   key: string;
   title: string;
   about: string;
+  // Keys of the groups to learn first; drawn as the graph's arrows.
+  after?: string[];
   items: ItemSeed[];
 };
 
@@ -27,6 +29,8 @@ export type Curriculum = {
   id: CurriculumId;
   name: string;
   summary: string;
+  // Words a learner may type for this course, lower case.
+  aliases: string[];
   goal: string;
   level: string;
   version: number;
@@ -35,13 +39,36 @@ export type Curriculum = {
   modules: () => ModuleSeed[];
 };
 
-export const DSA_VERSION = 1;
+// 2: groups carry their description and the groups to learn first.
+export const DSA_VERSION = 2;
+
+// The order NeetCode's roadmap draws: each group and the groups it builds on.
+const DSA_AFTER: Record<string, string[]> = {
+  "two-pointers": ["arrays-hashing"],
+  stack: ["arrays-hashing"],
+  "binary-search": ["two-pointers"],
+  "sliding-window": ["two-pointers"],
+  "linked-list": ["two-pointers"],
+  trees: ["binary-search", "linked-list"],
+  tries: ["trees"],
+  heap: ["trees"],
+  backtracking: ["trees"],
+  intervals: ["heap"],
+  greedy: ["heap"],
+  graphs: ["backtracking"],
+  "dp-1d": ["backtracking"],
+  "advanced-graphs": ["heap", "graphs"],
+  "dp-2d": ["graphs", "dp-1d"],
+  "bit-manipulation": ["dp-1d"],
+  "math-geometry": ["dp-2d", "bit-manipulation"],
+};
 
 const dsa: Curriculum = {
   id: "dsa",
   name: "Data structures and algorithms",
   summary:
     "The NeetCode 250 problems in 18 groups, grouped by solution shape, each with a checkpoint mock interview. Lessons and quizzes are being added group by group.",
+  aliases: ["dsa", "data structures", "algorithms", "data structures and algorithms", "leetcode", "neetcode", "coding interview"],
   goal: "Pass data structures and algorithms interviews",
   level: "Beginner",
   version: DSA_VERSION,
@@ -52,6 +79,7 @@ const dsa: Curriculum = {
       key: group.id,
       title: group.name,
       about: group.about,
+      after: DSA_AFTER[group.id] ?? [],
       items: [
         ...(group.hasLesson
           ? ([
@@ -101,4 +129,4 @@ const dsa: Curriculum = {
 export const CURRICULA: Record<CurriculumId, Curriculum> = { dsa };
 
 export const findCurriculum = (id: string | null | undefined) =>
-  id && id in CURRICULA ? CURRICULA[id as CurriculumId] : undefined;
+  id && Object.hasOwn(CURRICULA, id) ? CURRICULA[id as CurriculumId] : undefined;

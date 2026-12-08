@@ -256,7 +256,7 @@ export const readCurriculum = async (file: File): Promise<CurriculumFile> => {
 
 // A lesson written back as the plain text the CSV column takes. Worked
 // examples cannot be written as text, so they are left out.
-const blocksToText = (blocks: LessonBlock[]) =>
+export const blocksToText = (blocks: LessonBlock[]) =>
   blocks
     .flatMap((b): string[] => {
       switch (b.t) {

@@ -259,6 +259,8 @@ model CourseModule {
   key      String?
   // One sentence on what the group covers, from a curriculum or an imported file
   about    String?
+  // Ids of the groups in the same course to learn first (the graph's arrows)
+  after    String[] @default([])
 
   course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
   items  Item[]

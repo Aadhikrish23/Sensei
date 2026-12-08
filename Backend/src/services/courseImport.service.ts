@@ -31,7 +31,7 @@ const readingMinutes = (blocks: Block[]) => {
   return Math.max(1, Math.round(words / 200));
 };
 
-const toItem = (item: FileItem, order: number) => {
+export const toItem = (item: FileItem, order: number) => {
   const base = { title: item.title, type: ITEM_TYPE[item.type], order };
   switch (item.type) {
     case "lesson": {
@@ -69,6 +69,7 @@ const importCourse = async (userId: string, file: CurriculumFile) => {
         },
         select: { id: true },
       });
+      const ids: string[] = [];
       for (const [order, group] of file.groups.entries()) {
         const items = group.items.map(toItem);
         if (group.checkpoint) {
@@ -79,7 +80,7 @@ const importCourse = async (userId: string, file: CurriculumFile) => {
             data: { about: group.about ?? "" },
           });
         }
-        await tx.courseModule.create({
+        const module = await tx.courseModule.create({
           data: {
             courseId: created.id,
             title: group.title,
@@ -87,6 +88,20 @@ const importCourse = async (userId: string, file: CurriculumFile) => {
             order,
             items: { create: items },
           },
+          select: { id: true },
+        });
+        ids.push(module.id);
+      }
+      // The groups to learn first, named by title in the file, become ids.
+      const byTitle = new Map<string, string>();
+      file.groups.forEach((g, i) => {
+        if (!byTitle.has(g.title.toLowerCase())) byTitle.set(g.title.toLowerCase(), ids[i]);
+      });
+      for (const [i, group] of file.groups.entries()) {
+        if (!group.after?.length) continue;
+        await tx.courseModule.update({
+          where: { id: ids[i] },
+          data: { after: [...new Set(group.after.map((t) => byTitle.get(t.toLowerCase())!))] },
         });
       }
       return created;
@@ -208,10 +223,13 @@ const exportCourse = async (userId: string, courseId: string) => {
         },
       ];
     });
+    const titles = new Map(course.modules.map((m) => [m.id, m.title]));
+    const after = module.after.flatMap((id) => titles.get(id) ?? []);
     return {
       title: module.title,
       about: typeof about === "string" && about ? about : undefined,
       checkpoint: Boolean(checkpoint),
+      ...(after.length ? { after } : {}),
       items,
     };
   });
