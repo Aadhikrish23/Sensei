@@ -1,5 +1,7 @@
 import { dsaGroups, DSA_PROBLEM_COUNT } from "./dsa/index.js";
 import type { Prisma } from "@prisma/client";
+import { topicModules, type TopicCourse } from "./topic.js";
+import { TOPIC_COURSES } from "./courses.js";
 
 // Ready-made courses. Unlike a drafted roadmap these are written once, checked
 // in tests, and the same for everyone. Raise `version` when the content grows:
@@ -23,10 +25,8 @@ export type ModuleSeed = {
   items: ItemSeed[];
 };
 
-export type CurriculumId = "dsa";
-
 export type Curriculum = {
-  id: CurriculumId;
+  id: string;
   name: string;
   summary: string;
   // Words a learner may type for this course, lower case.
@@ -126,7 +126,18 @@ const dsa: Curriculum = {
     })),
 };
 
-export const CURRICULA: Record<CurriculumId, Curriculum> = { dsa };
+const fromTopics = ({ groups, lessons: _lessons, ...rest }: TopicCourse): Curriculum => ({
+  ...rest,
+  groups: groups.length,
+  problems: groups.reduce((n, g) => n + g.practice.length, 0),
+  modules: () => topicModules({ groups, lessons: _lessons, ...rest }),
+});
+
+export const CURRICULA: Record<string, Curriculum> = Object.fromEntries(
+  [dsa, ...TOPIC_COURSES.map(fromTopics)].map((c) => [c.id, c]),
+);
+
+export const CURRICULUM_IDS = Object.keys(CURRICULA) as [string, ...string[]];
 
 export const findCurriculum = (id: string | null | undefined) =>
-  id && Object.hasOwn(CURRICULA, id) ? CURRICULA[id as CurriculumId] : undefined;
+  id && Object.hasOwn(CURRICULA, id) ? CURRICULA[id] : undefined;

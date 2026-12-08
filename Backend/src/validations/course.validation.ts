@@ -1,3 +1,4 @@
+import { CURRICULUM_IDS } from "../data/curricula/index.js";
 import { z } from "zod";
 import { toWebUrl } from "../utils/url.js";
 import { findLanguage } from "../data/languages.js";
@@ -38,7 +39,7 @@ export const createCourseSchema = courseFields
   }));
 
 // Starting a ready-made course sends only which one.
-export const startCurriculumSchema = z.object({ curriculum: z.enum(["dsa"]) });
+export const startCurriculumSchema = z.object({ curriculum: z.enum(CURRICULUM_IDS) });
 
 export const quizSchema = z.object({
   answers: z.array(z.number().int().min(0).max(10)).min(1).max(30),

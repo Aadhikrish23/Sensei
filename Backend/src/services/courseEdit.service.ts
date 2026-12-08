@@ -1,7 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import prisma from "../lib/prisma.js";
 import { AppError } from "../utils/AppError.js";
-import { LESSONS } from "../data/curricula/dsa/lessons.js";
+import { LESSONS } from "../data/curricula/lessons.js";
 import courseService, { notFound, partOfCourse } from "./course.service.js";
 import { storedLesson, storedQuestions, toItem } from "./courseImport.service.js";
 import type { FileItem } from "../validations/curriculumFile.validation.js";

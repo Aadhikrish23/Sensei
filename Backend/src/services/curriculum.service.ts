@@ -2,7 +2,7 @@ import type { Prisma } from "@prisma/client";
 import prisma from "../lib/prisma.js";
 import { AppError } from "../utils/AppError.js";
 import { CURRICULA, findCurriculum, type ModuleSeed } from "../data/curricula/index.js";
-import { LESSONS } from "../data/curricula/dsa/lessons.js";
+import { LESSONS } from "../data/curricula/lessons.js";
 import activityService from "./activity.service.js";
 import { storedQuestions } from "./courseImport.service.js";
 
