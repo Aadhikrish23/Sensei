@@ -48,11 +48,13 @@ const withProgress = ({ placement: _answers, ...full }: CourseWithContent) => {
   const work = items.filter(
     (i) => i.type === "problem" || i.type === "learn" || i.type === "practice",
   );
+  // A group with nothing to work through counts its lesson and quiz instead.
   const counted = course.curriculum
     ? items.filter((i) => i.type === "problem")
-    : work.length
-      ? work
-      : items.filter((i) => i.type !== "checkpoint");
+    : course.modules.flatMap((m) => {
+        const own = m.items.filter((i) => work.includes(i));
+        return own.length ? own : m.items.filter((i) => i.type !== "checkpoint");
+      });
 
   return {
     ...course,

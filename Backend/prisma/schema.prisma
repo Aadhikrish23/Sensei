@@ -257,6 +257,8 @@ model CourseModule {
   order    Int
   // Ready-made courses only: which curriculum module this is
   key      String?
+  // One sentence on what the group covers, from a curriculum or an imported file
+  about    String?
 
   course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
   items  Item[]

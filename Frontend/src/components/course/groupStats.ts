@@ -7,6 +7,10 @@ export interface GroupStats {
   checkpoint?: Item;
   problems: Item[];
   done: number;
+  // What the group's progress counts: its problems, or its lesson and quiz
+  // when an imported group has nothing else.
+  work: Item[];
+  workDone: number;
   about: string;
   status: "Not started" | "In progress" | "Done";
   // Problems to finish before the checkpoint opens.
@@ -27,6 +31,10 @@ export const stepOf = (module: CourseModule): GroupStats => {
     (i) => i.type !== "checkpoint" && i.status !== "NOT_STARTED",
   );
   const checkpoint = byType("checkpoint");
+  const work = problems.length
+    ? problems
+    : module.items.filter((i) => i.type === "lesson" || i.type === "quiz");
+  const workDone = work.filter((i) => i.status === "DONE").length;
 
   return {
     lesson: byType("lesson"),
@@ -34,15 +42,17 @@ export const stepOf = (module: CourseModule): GroupStats => {
     checkpoint,
     problems,
     done,
-    about: checkpoint?.data?.about ?? "",
+    work,
+    workDone,
+    about: module.about || checkpoint?.data?.about || "",
     status:
-      problems.length > 0 && done === problems.length
+      work.length > 0 && workDone === work.length
         ? "Done"
         : started
           ? "In progress"
           : "Not started",
     unlockAt: Math.min(8, Math.ceil(problems.length / 2)),
-    noun: problems.every((i) => i.type === "problem") ? "problems" : "items",
+    noun: problems.length && problems.every((i) => i.type === "problem") ? "problems" : "items",
   };
 };
 

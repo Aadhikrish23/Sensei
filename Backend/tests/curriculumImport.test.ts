@@ -170,6 +170,73 @@ describe("importing a curriculum", () => {
   });
 });
 
+describe("files written by an AI", () => {
+  it("treats null and empty optional fields as not given", async () => {
+    const { auth } = await makeUser();
+    const body = {
+      course: { name: "Nulls", goal: "", level: null },
+      groups: [
+        {
+          title: "G",
+          about: null,
+          checkpoint: null,
+          items: [{ type: "practice", title: "Build X", url: null, note: null, difficulty: "" }],
+        },
+      ],
+    };
+    const { id } = (await importFile(auth, body).expect(201)).body.data;
+    const course = (await request(app).get(`/api/courses/${id}`).set(auth)).body.data;
+    expect(course).toMatchObject({ goal: "Follow my own plan", level: "Any" });
+    expect(course.modules[0].items.map((i: { type: string }) => i.type)).toEqual(["practice", "checkpoint"]);
+  });
+
+  it("holds lesson text to the block limits, so every export imports again", async () => {
+    const { auth } = await makeUser();
+    const long = file();
+    (long.groups[0].items[0] as { text: string }).text = "x".repeat(4500);
+    const res = await importFile(auth, long).expect(400);
+    expect(res.body.errors[0]).toContain("paragraph) is too long");
+
+    const emptyCode = file();
+    (emptyCode.groups[0].items[0] as { text: string }).text = "Intro\n\n```js\n```";
+    const { id } = (await importFile(auth, emptyCode).expect(201)).body.data;
+    const exported = (await request(app).get(`/api/courses/${id}/export`).set(auth)).body.data;
+    await importFile(auth, exported).expect(201);
+  });
+
+  it("keeps a group's description when its checkpoint is off", async () => {
+    const { auth } = await makeUser();
+    const body = file();
+    body.groups[1] = { ...body.groups[1], about: "Async basics", checkpoint: false } as never;
+    const { id } = (await importFile(auth, body).expect(201)).body.data;
+    const course = (await request(app).get(`/api/courses/${id}`).set(auth)).body.data;
+    expect(course.modules[1].about).toBe("Async basics");
+    const exported = (await request(app).get(`/api/courses/${id}/export`).set(auth)).body.data;
+    expect(exported.groups[1]).toMatchObject({ about: "Async basics", checkpoint: false });
+  });
+
+  it("counts a group's lesson and quiz when it has nothing else", async () => {
+    const { auth } = await makeUser();
+    const body = { course: { name: "Reading" }, groups: [{ title: "Only reading", items: [file().groups[0].items[0], file().groups[0].items[1]] }] };
+    const { id } = (await importFile(auth, body).expect(201)).body.data;
+    const course = (await request(app).get(`/api/courses/${id}`).set(auth)).body.data;
+    expect(course.progress).toEqual({ done: 0, total: 2 });
+    await request(app).patch(`/api/courses/items/${course.modules[0].items[0].id}`).set(auth).send({ status: "DONE" }).expect(200);
+    expect((await request(app).get(`/api/courses/${id}`).set(auth)).body.data.progress).toEqual({ done: 1, total: 2 });
+  });
+
+  it("answers an oversized file with a clear 413", async () => {
+    const { auth } = await makeUser();
+    const res = await request(app)
+      .post("/api/courses/import")
+      .set(auth)
+      .set("Content-Type", "application/json")
+      .send(JSON.stringify({ pad: "x".repeat(3.2 * 1024 * 1024) }));
+    expect(res.status).toBe(413);
+    expect(res.body.message).toContain("too large");
+  });
+});
+
 describe("editing an imported course", () => {
   it("keeps written lessons, quizzes and checkpoints when a module is redrawn", async () => {
     const { auth } = await makeUser();

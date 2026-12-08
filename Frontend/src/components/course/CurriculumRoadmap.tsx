@@ -37,7 +37,7 @@ export default function CurriculumRoadmap({ course }: { course: Course }) {
           </h2>
           <p className={`mt-1 ${muted}`}>
             {current
-              ? `Next up is the ${STEP_LABEL[nextStep(current.stats)].toLowerCase()}. ${current.stats.done} of ${current.stats.problems.length} ${current.stats.noun} done in this group.`
+              ? `Next up is the ${STEP_LABEL[nextStep(current.stats)].toLowerCase()}. ${current.stats.workDone} of ${current.stats.work.length} ${current.stats.noun} done in this group.`
               : "Go back to any group to practise it again."}
           </p>
         </div>
@@ -95,7 +95,7 @@ export default function CurriculumRoadmap({ course }: { course: Course }) {
         </div>
         <ol>
           {groups.map(({ module, stats }, index) => {
-            const count = `${stats.done} of ${stats.problems.length} ${stats.noun}`;
+            const count = `${stats.workDone} of ${stats.work.length} ${stats.noun}`;
             return (
               <li
                 key={module.id}
@@ -124,8 +124,8 @@ export default function CurriculumRoadmap({ course }: { course: Course }) {
                   <span className={`block text-sm tabular-nums ${muted}`}>{count}</span>
                   <ProgressBar
                     label={`${module.title}: ${count}`}
-                    value={stats.done}
-                    max={stats.problems.length || 1}
+                    value={stats.workDone}
+                    max={stats.work.length || 1}
                   />
                 </div>
                 <span

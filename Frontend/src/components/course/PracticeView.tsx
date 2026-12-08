@@ -155,7 +155,10 @@ export default function PracticeView({
         <section key={shape.name} className="overflow-hidden rounded-xl border">
           <div className="px-4 py-3.5 sm:px-[18px]">
             <h3 className="text-[15px] font-semibold">
-              {shape.name}, {shape.items.length}
+              {shape.name}, {shape.items.length}{" "}
+              {readyMade
+                ? shape.items.length === 1 ? "problem" : "problems"
+                : shape.items.length === 1 ? "item" : "items"}
             </h3>
             {shape.about && <p className={muted}>{shape.about}</p>}
           </div>

@@ -83,6 +83,7 @@ const importCourse = async (userId: string, file: CurriculumFile) => {
           data: {
             courseId: created.id,
             title: group.title,
+            about: group.about ?? null,
             order,
             items: { create: items },
           },
@@ -176,7 +177,7 @@ const exportCourse = async (userId: string, courseId: string) => {
 
   const groups = course.modules.map((module) => {
     const checkpoint = module.items.find((i) => i.type === "checkpoint");
-    const about = checkpoint ? asObject(checkpoint.data).about : undefined;
+    const about = module.about ?? (checkpoint ? asObject(checkpoint.data).about : undefined);
     const items = module.items.flatMap((item): Record<string, unknown>[] => {
       const data = asObject(item.data);
       const ready = readyLesson(groupOf(item.data));

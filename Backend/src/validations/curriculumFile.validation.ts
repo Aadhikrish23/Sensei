@@ -22,18 +22,14 @@ export const LIMITS = {
 };
 
 const text = (max: number) => z.string().trim().min(1).max(max);
+// AIs write a missing field as null or ""; both mean "not given".
+const absent = (v: unknown) => (v === null || v === "" ? undefined : v);
+const optional = <T extends z.ZodType>(schema: T) => z.preprocess(absent, schema.optional());
 const optionalText = (max: number) =>
-  z
-    .string()
-    .trim()
-    .max(max)
-    .optional()
-    .transform((v) => v || undefined);
+  optional(z.string().trim().max(max)).transform((v) => v || undefined);
 
 const link = z
-  .string()
-  .trim()
-  .optional()
+  .preprocess(absent, z.string().trim().optional())
   .transform((value, ctx) => {
     if (!value) return null;
     const url = toWebUrl(value);
@@ -46,9 +42,7 @@ const link = z
 
 // Spreadsheets write "Medium", "medium" or "MEDIUM".
 const difficulty = z
-  .string()
-  .trim()
-  .optional()
+  .preprocess(absent, z.string().trim().optional())
   .transform((value, ctx) => {
     if (!value) return undefined;
     const known = ["Easy", "Medium", "Hard"].find((d) => d.toLowerCase() === value.toLowerCase());
@@ -115,7 +109,7 @@ const question = z
 const lesson = z.object({
   type: z.literal("lesson"),
   title: text(200),
-  minutes: z.coerce.number().int().min(1).max(240).optional(),
+  minutes: optional(z.coerce.number().int().min(1).max(240)),
   intro: optionalText(2000),
   text: z.string().max(LIMITS.lessonText).optional(),
   blocks: z.array(block).max(LIMITS.blocks).optional(),
@@ -147,10 +141,21 @@ export const fileItem = z
   .transform((item, ctx) => {
     if (item.type !== "lesson") return item;
     const { text: body, blocks, ...rest } = item;
-    const written = blocks?.length ? blocks : textToBlocks(body ?? "");
+    if (blocks?.length) return { ...rest, blocks };
+    // Text is held to the same limits as blocks, so an export imports again.
+    const written = textToBlocks(body ?? "");
     if (!written.length) ctx.addIssue({ code: "custom", message: "A lesson needs some text", path: ["text"] });
-    if (written.length > LIMITS.blocks) {
-      ctx.addIssue({ code: "custom", message: `A lesson can have at most ${LIMITS.blocks} parts`, path: ["text"] });
+    const checked = z.array(block).max(LIMITS.blocks).safeParse(written);
+    if (!checked.success) {
+      const issue = checked.error.issues[0];
+      const part = typeof issue.path[0] === "number" ? `part ${issue.path[0] + 1} ` : "";
+      ctx.addIssue({
+        code: "custom",
+        message: issue.path.length
+          ? `${part}(a ${written[issue.path[0] as number]?.t === "code" ? "code block" : written[issue.path[0] as number]?.t === "h" ? "heading" : written[issue.path[0] as number]?.t === "list" ? "list" : "paragraph"}) is ${issue.code === "too_big" ? "too long" : "empty"}`
+          : `A lesson can have at most ${LIMITS.blocks} parts`,
+        path: ["text"],
+      });
     }
     return { ...rest, blocks: written };
   });
@@ -162,7 +167,7 @@ const group = z
     title: text(200),
     about: optionalText(1000),
     // Every group ends with a 15-minute mock on it unless the file says not to.
-    checkpoint: z.boolean().default(true),
+    checkpoint: z.preprocess(absent, z.boolean().default(true)),
     items: z.array(fileItem).min(1).max(LIMITS.itemsPerGroup),
   })
   .refine((g) => g.items.filter((i) => i.type === "lesson").length <= 1, {
@@ -180,8 +185,8 @@ export const curriculumFileSchema = z
     version: z.literal(FORMAT_VERSION).optional(),
     course: z.object({
       name: text(120),
-      goal: text(300).default("Follow my own plan"),
-      level: text(60).default("Any"),
+      goal: z.preprocess(absent, text(300).default("Follow my own plan")),
+      level: z.preprocess(absent, text(60).default("Any")),
     }),
     groups: z.array(group).min(1).max(LIMITS.groups),
   })

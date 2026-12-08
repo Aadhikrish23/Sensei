@@ -47,6 +47,7 @@ export interface Item {
 export interface CourseModule {
   id: string;
   key: string | null;
+  about: string | null;
   title: string;
   items: Item[];
 }

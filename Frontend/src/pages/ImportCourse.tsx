@@ -21,6 +21,7 @@ import {
   download,
   readCurriculum,
   SheetError,
+  tooLarge,
   type CurriculumFile,
 } from "../lib/curriculumFile";
 
@@ -83,7 +84,11 @@ export default function ImportCourse() {
     setProblems([]);
     setFile(null);
     try {
-      setFile(await readCurriculum(chosen));
+      const read = await readCurriculum(chosen);
+      if (tooLarge(read)) {
+        throw new SheetError(["This curriculum is over 3 MB once read. Split it into two courses."]);
+      }
+      setFile(read);
     } catch (error) {
       setProblems(
         error instanceof SheetError ? error.problems : ["This file could not be read. Check it opens in a spreadsheet or text editor."],
@@ -183,6 +188,10 @@ export default function ImportCourse() {
                 </li>
               </ul>
               <p>Each group ends with a 15-minute mock interview on it.</p>
+              <p className={muted}>
+                A CSV cannot turn off a group&apos;s checkpoint or hold worked examples, the course goal or
+                level. Download JSON for a full copy of a course.
+              </p>
             </div>
           </details>
         </section>

@@ -138,7 +138,8 @@ export default function Course() {
       }
     });
 
-  const exportButtons = (
+  // A language course has no place in the file format, so it is not offered.
+  const exportButtons = course?.language ? null : (
     <div className="flex flex-wrap items-center gap-2">
       <span className={`text-sm ${muted}`}>Download as</span>
       <button type="button" className={button} disabled={busy} onClick={() => exportAs("json")}>

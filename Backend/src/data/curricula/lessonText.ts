@@ -38,7 +38,10 @@ export const textToBlocks = (source: string): Block[] => {
       const code: string[] = [];
       // Keep the code's own indentation; an unclosed fence runs to the end.
       while (++i < lines.length && !lines[i].trim().startsWith("```")) code.push(lines[i]);
-      blocks.push({ t: "code", lang: codeLang(fence[1]), text: code.join("\n") });
+      // An empty fence has nothing to show.
+      if (code.join("").trim()) {
+        blocks.push({ t: "code", lang: codeLang(fence[1]), text: code.join("\n") });
+      }
       continue;
     }
     const heading = line.match(/^#{1,3}\s+(.+)/);

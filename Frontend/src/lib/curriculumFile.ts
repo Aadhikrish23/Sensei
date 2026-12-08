@@ -189,8 +189,30 @@ export const rowsToFile = (table: string[][], course: CurriculumFile["course"]):
 const nameFromFile = (fileName: string) =>
   fileName.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim().slice(0, 120) || "My course";
 
-const isFile = (value: unknown): value is CurriculumFile =>
-  !!value && typeof value === "object" && Array.isArray((value as CurriculumFile).groups);
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === "object" && !Array.isArray(value);
+
+// Enough of the shape for the preview to show it; the server checks the rest
+// and names every problem it finds.
+const shapeProblems = (value: unknown): string[] => {
+  if (!isObject(value) || !Array.isArray(value.groups)) {
+    return ['The JSON needs a "groups" list. Compare it with the JSON template.'];
+  }
+  const problems: string[] = [];
+  if (value.course !== undefined && !isObject(value.course)) problems.push('"course" must be an object with a name.');
+  value.groups.forEach((group, g) => {
+    const where = `Group ${g + 1}`;
+    if (!isObject(group)) return void problems.push(`${where} is not an object.`);
+    if (typeof group.title !== "string") problems.push(`${where} needs a "title".`);
+    if (!Array.isArray(group.items)) return void problems.push(`${where} needs an "items" list.`);
+    group.items.forEach((item, i) => {
+      const at = `${where}, item ${i + 1}`;
+      if (!isObject(item) || typeof item.type !== "string") return void problems.push(`${at} needs a "type".`);
+      if (item.type === "quiz" && !Array.isArray(item.questions)) problems.push(`${at} is a quiz without a "questions" list.`);
+    });
+  });
+  return problems.slice(0, 50);
+};
 
 // Reads whatever was picked: JSON, CSV or an Excel workbook's first sheet.
 export const readCurriculum = async (file: File): Promise<CurriculumFile> => {
@@ -205,8 +227,18 @@ export const readCurriculum = async (file: File): Promise<CurriculumFile> => {
     } catch {
       throw new SheetError(["This is not valid JSON. If an AI wrote it, ask it to send only the JSON."]);
     }
-    if (!isFile(parsed)) throw new SheetError(['The JSON needs a "groups" list. Compare it with the JSON template.']);
-    return { ...parsed, course: { ...course, ...parsed.course } };
+    const problems = shapeProblems(parsed);
+    if (problems.length) throw new SheetError(problems);
+    const read = parsed as CurriculumFile;
+    const given: Record<string, unknown> = isObject(read.course) ? read.course : {};
+    return {
+      ...read,
+      course: {
+        name: typeof given.name === "string" && given.name.trim() ? given.name : course.name,
+        goal: typeof given.goal === "string" ? given.goal : undefined,
+        level: typeof given.level === "string" ? given.level : undefined,
+      },
+    };
   }
   if (name.endsWith(".csv") || name.endsWith(".txt")) {
     return rowsToFile(parseCsv(await file.text()), course);
@@ -245,6 +277,10 @@ const blocksToText = (blocks: LessonBlock[]) =>
       }
     })
     .join("\n\n");
+
+// The server takes up to 3 MB of JSON; a sheet grows when turned into JSON.
+export const tooLarge = (file: CurriculumFile) =>
+  new Blob([JSON.stringify(file)]).size > 3 * 1024 * 1024;
 
 export const fileToCsv = (file: CurriculumFile) => {
   const rows: (string | number | undefined)[][] = [[...CSV_COLUMNS]];
