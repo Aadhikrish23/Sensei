@@ -1,4 +1,5 @@
 import apiClient from "./axios";
+import type { CurriculumFile } from "../lib/curriculumFile";
 
 export type Track = "TECH" | "LANGUAGE";
 export type ItemStatus = "NOT_STARTED" | "IN_PROGRESS" | "DONE";
@@ -85,7 +86,7 @@ export type LessonBlock =
   | { t: "h"; text: string }
   | { t: "p"; text: string }
   | { t: "list"; items: string[] }
-  | { t: "code"; lang: "python" | "text"; text: string }
+  | { t: "code"; lang: string; text: string }
   | { t: "cards"; items: { title: string; text: string }[] }
   | { t: "table"; caption: string; head: string[]; rows: string[][] }
   | {
@@ -131,8 +132,16 @@ export default {
     apiClient
       .post<Body<{ id: string }>>("/courses", { curriculum })
       .then(unwrap),
-  lesson: (group: string) =>
-    apiClient.get<Body<Lesson>>(`/courses/lessons/${group}`).then(unwrap),
+  // The lesson and quiz of the group an item belongs to.
+  lesson: (itemId: string) =>
+    apiClient.get<Body<Lesson>>(`/courses/items/${itemId}/lesson`).then(unwrap),
+  // The page shows the file's problems itself, so the request stays quiet.
+  importFile: (file: CurriculumFile) =>
+    apiClient
+      .post<Body<{ id: string }>>("/courses/import", file, { silent: true })
+      .then(unwrap),
+  exportFile: (id: string) =>
+    apiClient.get<Body<CurriculumFile>>(`/courses/${id}/export`).then(unwrap),
   quiz: (itemId: string, answers: number[]) =>
     apiClient
       .post<Body<QuizResult>>(`/courses/items/${itemId}/quiz`, { answers })

@@ -14,7 +14,7 @@ export type Block =
   | { t: "h"; text: string }
   | { t: "p"; text: string }
   | { t: "list"; items: string[] }
-  | { t: "code"; lang: "python" | "text"; text: string }
+  | { t: "code"; lang: "python" | "javascript" | "typescript" | "java" | "cpp" | "go" | "sql" | "text"; text: string }
   | { t: "cards"; items: { title: string; text: string }[] }
   | { t: "table"; caption: string; head: string[]; rows: string[][] }
   // A worked example the learner steps through.

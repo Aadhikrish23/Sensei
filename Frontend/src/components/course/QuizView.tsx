@@ -6,12 +6,12 @@ import { button, muted, primaryButton } from "../ui/styles";
 
 // Handing in is the only time the answers are seen; the server marks it.
 export default function QuizView({
-  group,
+  itemId,
   item,
   onGraded,
   onNext,
 }: {
-  group: string;
+  itemId: string;
   item: Item;
   // The course has changed (the quiz may now be done).
   onGraded: () => void;
@@ -27,7 +27,7 @@ export default function QuizView({
   useEffect(() => {
     let current = true;
     courseApi
-      .lesson(group)
+      .lesson(itemId)
       .then((loaded) => {
         if (!current) return;
         setLesson(loaded);
@@ -37,7 +37,7 @@ export default function QuizView({
     return () => {
       current = false;
     };
-  }, [group, attempt]);
+  }, [itemId, attempt]);
 
   if (failed) {
     return (

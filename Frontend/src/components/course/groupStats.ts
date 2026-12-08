@@ -11,11 +11,17 @@ export interface GroupStats {
   status: "Not started" | "In progress" | "Done";
   // Problems to finish before the checkpoint opens.
   unlockAt: number;
+  // What the group's work is called: an imported group may hold more than problems.
+  noun: "problems" | "items";
 }
 
 export const stepOf = (module: CourseModule): GroupStats => {
   const byType = (type: Item["type"]) => module.items.find((i) => i.type === type);
-  const problems = module.items.filter((i) => i.type === "problem");
+  // What there is to work through: problems, and in an imported course its
+  // resources and practice tasks too.
+  const problems = module.items.filter(
+    (i) => i.type === "problem" || i.type === "learn" || i.type === "practice",
+  );
   const done = problems.filter((i) => i.status === "DONE").length;
   const started = module.items.some(
     (i) => i.type !== "checkpoint" && i.status !== "NOT_STARTED",
@@ -36,6 +42,7 @@ export const stepOf = (module: CourseModule): GroupStats => {
           ? "In progress"
           : "Not started",
     unlockAt: Math.min(8, Math.ceil(problems.length / 2)),
+    noun: problems.every((i) => i.type === "problem") ? "problems" : "items",
   };
 };
 

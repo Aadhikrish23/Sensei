@@ -100,7 +100,9 @@ export default function PracticeView({
   run,
   busy,
   onLesson,
+  readyMade,
 }: {
+  readyMade: boolean;
   stats: GroupStats;
   title: string;
   run: Run;
@@ -109,7 +111,10 @@ export default function PracticeView({
 }) {
   const shapes: { name: string; about: string; items: Item[] }[] = [];
   for (const item of stats.problems) {
-    const name = item.data?.shape ?? "Problems";
+    // An imported course has no solution shapes: its items go under their kind.
+    const name =
+      item.data?.shape ??
+      (item.type === "learn" ? "Resources" : item.type === "practice" ? "Practice" : "Problems");
     let shape = shapes.find((s) => s.name === name);
     if (!shape) {
       shape = { name, about: item.data?.shapeAbout ?? "", items: [] };
@@ -126,8 +131,9 @@ export default function PracticeView({
           Practice: {title}
         </h2>
         <p className={`text-[17px] leading-relaxed ${muted}`}>
-          {count} problems, grouped by the shape of the solution. Solve each on LeetCode, then
-          mark it done here.
+          {readyMade
+            ? `${count} problems, grouped by the shape of the solution. Solve each on LeetCode, then mark it done here.`
+            : `${count} ${stats.noun}. Open each one, then mark it done here.`}
           {onLesson && (
             <>
               {" "}
@@ -149,8 +155,7 @@ export default function PracticeView({
         <section key={shape.name} className="overflow-hidden rounded-xl border">
           <div className="px-4 py-3.5 sm:px-[18px]">
             <h3 className="text-[15px] font-semibold">
-              {shape.name}, {shape.items.length}{" "}
-              {shape.items.length === 1 ? "problem" : "problems"}
+              {shape.name}, {shape.items.length}
             </h3>
             {shape.about && <p className={muted}>{shape.about}</p>}
           </div>
@@ -162,10 +167,12 @@ export default function PracticeView({
         </section>
       ))}
 
-      <p className={`text-sm ${muted}`}>
-        Problem names, difficulty and links follow the NeetCode 250 list. The short notes are
-        written for Sensei.
-      </p>
+      {readyMade && (
+        <p className={`text-sm ${muted}`}>
+          Problem names, difficulty and links follow the NeetCode 250 list. The short notes are
+          written for Sensei.
+        </p>
+      )}
     </section>
   );
 }

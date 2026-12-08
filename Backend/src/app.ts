@@ -78,6 +78,8 @@ app.use(
 | Parsers
 |--------------------------------------------------------------------------
 */
+// A whole curriculum file, lessons included, is the one large body.
+app.use("/api/courses/import", express.json({ limit: "3mb" }));
 app.use(express.json({ limit: "500kb" }));
 app.use(cookieParser());
 

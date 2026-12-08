@@ -12,6 +12,7 @@ import ProgressBar from "../components/ui/ProgressBar";
 import Skeleton from "../components/ui/Skeleton";
 import type { Run } from "../components/course/ItemRow";
 import ConfirmButton from "../components/ui/ConfirmButton";
+import { download, fileName, fileToCsv } from "../lib/curriculumFile";
 import {
   button,
   buttonLink,
@@ -126,6 +127,29 @@ export default function Course() {
     });
   };
 
+  // The course as a file to edit anywhere and import again.
+  const exportAs = (kind: "json" | "csv") =>
+    run(async () => {
+      const file = await courseApi.exportFile(courseId);
+      if (kind === "json") {
+        download(fileName(file.course.name, "json"), JSON.stringify(file, null, 2), "application/json");
+      } else {
+        download(fileName(file.course.name, "csv"), fileToCsv(file), "text/csv");
+      }
+    });
+
+  const exportButtons = (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className={`text-sm ${muted}`}>Download as</span>
+      <button type="button" className={button} disabled={busy} onClick={() => exportAs("json")}>
+        JSON
+      </button>
+      <button type="button" className={button} disabled={busy} onClick={() => exportAs("csv")}>
+        CSV
+      </button>
+    </div>
+  );
+
   const remove = () =>
     run(async () => {
       await courseApi.remove(courseId);
@@ -161,14 +185,29 @@ export default function Course() {
     );
   }
 
-  if (course.curriculum) {
+  // Courses with lessons, quizzes or checkpoints are laid out by group, as the
+  // ready-made ones are. An imported one can still switch to the editable list.
+  const grouped =
+    Boolean(course.curriculum) ||
+    course.modules.some((m) =>
+      m.items.some((i) => i.type === "lesson" || i.type === "quiz" || i.type === "checkpoint"),
+    );
+
+  if (grouped && !(managing && !course.curriculum)) {
     return (
       <>
         <PageHeader title={course.name} back={BACK} />
         <div className={pageBody}>
           <CurriculumRoadmap course={course} />
-          <div className="flex justify-end">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {exportButtons}
+            {!course.curriculum && (
+              <button type="button" className={button} onClick={() => setManaging(true)}>
+                Edit roadmap
+              </button>
+            )}
             <ConfirmButton
+              className="ml-auto"
               quiet
               label="Delete course"
               confirmLabel="Press again to delete this course and your progress"
@@ -297,6 +336,8 @@ export default function Course() {
             ))}
           </section>
         )}
+
+        {!empty && !drafting && exportButtons}
 
         {showManage && (
           <div className="flex flex-wrap items-center justify-between gap-4">

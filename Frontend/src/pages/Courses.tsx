@@ -21,6 +21,7 @@ import Skeleton from "../components/ui/Skeleton";
 import Table, { Cell, Row } from "../components/ui/Table";
 import {
   button,
+  buttonLink,
   field,
   itemLink,
   panel,
@@ -141,6 +142,11 @@ export default function Courses() {
   return (
     <>
       <PageHeader title="Courses">
+        {courses && (
+          <Link to="/courses/import" className={buttonLink}>
+            Import a curriculum
+          </Link>
+        )}
         {!showForm && courses && (
           <button
             ref={newButton}

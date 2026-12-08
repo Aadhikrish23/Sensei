@@ -3,6 +3,8 @@ import authenticate from "../middlewares/auth.middleware.js";
 import { aiPerUserLimiter } from "../middlewares/aiLimit.middleware.js";
 import courseService from "../services/course.service.js";
 import curriculumService from "../services/curriculum.service.js";
+import courseImportService from "../services/courseImport.service.js";
+import { curriculumFileSchema, describeIssues } from "../validations/curriculumFile.validation.js";
 import studyTimeService from "../services/studyTime.service.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import * as schema from "../validations/course.validation.js";
@@ -35,6 +37,23 @@ courseRouter.post(
 courseRouter.get(
   "/curricula",
   handle(async () => curriculumService.catalog()),
+);
+// A curriculum file, already turned into JSON by the page if it was a sheet.
+courseRouter.post(
+  "/import",
+  asyncHandler(async (req: Request, res: Response) => {
+    const file = curriculumFileSchema.safeParse(req.body);
+    if (!file.success) {
+      res.status(400).json({ status: "FAIL", errors: describeIssues(file.error, req.body) });
+      return;
+    }
+    const data = await courseImportService.importCourse(req.user!.id, file.data);
+    res.status(201).json({ status: "SUCCESS", data });
+  }),
+);
+courseRouter.get(
+  "/items/:id/lesson",
+  handle((_req, userId, id) => courseImportService.lessonFor(userId, id)),
 );
 courseRouter.get(
   "/lessons/:id",
@@ -96,6 +115,10 @@ courseRouter.post(
 courseRouter.get(
   "/:id",
   handle((_req, userId, id) => courseService.getCourse(userId, id)),
+);
+courseRouter.get(
+  "/:id/export",
+  handle((_req, userId, id) => courseImportService.exportCourse(userId, id)),
 );
 courseRouter.patch(
   "/:id",

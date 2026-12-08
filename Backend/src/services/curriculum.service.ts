@@ -4,6 +4,7 @@ import { AppError } from "../utils/AppError.js";
 import { CURRICULA, findCurriculum, type ModuleSeed } from "../data/curricula/index.js";
 import { LESSONS } from "../data/curricula/dsa/lessons.js";
 import activityService from "./activity.service.js";
+import { storedQuestions } from "./courseImport.service.js";
 
 const PASS_MARK = 0.75;
 
@@ -174,16 +175,20 @@ const gradeQuiz = async (userId: string, itemId: string, answers: number[]) => {
   });
   if (!item) throw new AppError("Item not found", 404, "NOT_FOUND");
 
-  const lesson = item.type === "quiz" ? LESSONS[groupOf(item.data) ?? ""] : undefined;
-  if (!lesson) throw new AppError("This item is not a quiz", 400, "NOT_A_QUIZ");
+  // A ready-made quiz ships with Sensei; an imported one is kept on the item.
+  const quiz =
+    item.type === "quiz"
+      ? (LESSONS[groupOf(item.data) ?? ""]?.quiz ?? storedQuestions(item.data))
+      : null;
+  if (!quiz?.length) throw new AppError("This item is not a quiz", 400, "NOT_A_QUIZ");
   if (
-    answers.length !== lesson.quiz.length ||
-    answers.some((a, i) => a >= lesson.quiz[i].options.length)
+    answers.length !== quiz.length ||
+    answers.some((a, i) => a >= quiz[i].options.length)
   ) {
     throw new AppError("Answer every question", 400, "BAD_ANSWERS");
   }
 
-  const results = lesson.quiz.map((question, i) => ({
+  const results = quiz.map((question, i) => ({
     correct: answers[i] === question.answer,
     answer: question.answer,
     why: question.why,

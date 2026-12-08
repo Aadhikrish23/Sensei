@@ -6,6 +6,7 @@ import backlogService from "./backlog.service.js";
 import { isLinkAlive } from "./linkCheck.service.js";
 import curriculumService from "./curriculum.service.js";
 import roadmapService from "./roadmap.service.js";
+import { publicData, storedQuestions } from "./courseImport.service.js";
 import { findLanguage } from "../data/languages.js";
 
 // Someone else's record looks exactly like a missing one.
@@ -13,6 +14,9 @@ const notFound = (what: string) =>
   new AppError(`${what} not found`, 404, "NOT_FOUND");
 
 const ordered = { orderBy: { order: "asc" } } as const;
+
+// Item types whose content was written, not drafted by the AI.
+const WRITTEN = ["lesson", "quiz", "checkpoint"];
 
 const withContent = {
   modules: { ...ordered, include: { items: ordered } },
@@ -22,16 +26,31 @@ type CourseWithContent = Prisma.CourseGetPayload<{
   include: typeof withContent;
 }>;
 
-const withProgress = ({ placement: _answers, ...course }: CourseWithContent) => {
+const withProgress = ({ placement: _answers, ...full }: CourseWithContent) => {
+  // Lesson bodies and quiz answers are served one group at a time.
+  const course = {
+    ...full,
+    modules: full.modules.map((m) => ({
+      ...m,
+      items: m.items.map((i) => ({ ...i, data: publicData(i.data) })),
+    })),
+  };
   const items = course.modules.flatMap((m) => m.items);
   // Finish what is started before suggesting something new.
   const next =
     items.find((i) => i.status === "IN_PROGRESS") ??
     items.find((i) => i.status === "NOT_STARTED");
-  // A ready-made course counts its problems ("23 of 250"), not its lessons.
+  // A ready-made course counts its problems ("23 of 250"). Others count the
+  // work to get through (problems, resources, practice) when they have any,
+  // as the group pages do; a checkpoint is a mock to take, never an item to tick.
+  const work = items.filter(
+    (i) => i.type === "problem" || i.type === "learn" || i.type === "practice",
+  );
   const counted = course.curriculum
     ? items.filter((i) => i.type === "problem")
-    : items;
+    : work.length
+      ? work
+      : items.filter((i) => i.type !== "checkpoint");
 
   return {
     ...course,
@@ -185,7 +204,12 @@ const regenerateModule = async (
   const module = await ownedModule(userId, moduleId);
   const { course } = module;
   if (course.curriculum) throw notDrafted();
-  const kept = module.items.filter((i) => i.status !== "NOT_STARTED");
+  // Only drafted links and tasks are redrawn. An imported lesson, quiz or
+  // checkpoint cannot be drafted again, so it stays even when untouched.
+  const redrawn: Prisma.ItemWhereInput = { status: "NOT_STARTED", type: { notIn: WRITTEN } };
+  const kept = module.items.filter(
+    (i) => i.status !== "NOT_STARTED" || WRITTEN.includes(i.type),
+  );
   const others = await prisma.courseModule.findMany({
     where: { courseId: course.id, id: { not: moduleId } },
     select: { title: true },
@@ -206,7 +230,7 @@ const regenerateModule = async (
   );
 
   await prisma.$transaction(async (tx) => {
-    await tx.item.deleteMany({ where: { moduleId, status: "NOT_STARTED" } });
+    await tx.item.deleteMany({ where: { moduleId, ...redrawn } });
     // Read again: an item may have been started while the AI was working.
     const remaining = await tx.item.findMany({
       where: { moduleId },
@@ -310,7 +334,7 @@ const updateItem = async (
 ) => {
   const item = await ownedItem(userId, itemId);
   const { course } = item.module;
-  if (status && item.type === "quiz" && item.key) {
+  if (status && item.type === "quiz" && (item.key || storedQuestions(item.data))) {
     throw new AppError("Pass the quiz to finish it", 409, "QUIZ_GRADED");
   }
 
