@@ -112,7 +112,7 @@ export default function QuizView({
           const graded = result?.results[qi];
           return (
             <li key={qi}>
-              <fieldset className="space-y-3 rounded-xl border p-4 sm:p-5" disabled={!!result || busy}>
+              <fieldset className="min-w-0 space-y-3 rounded-xl border p-4 sm:p-5" disabled={!!result || busy}>
                 <legend className="px-1 font-medium leading-relaxed">
                   {qi + 1}. {question.q}
                 </legend>
@@ -143,7 +143,7 @@ export default function QuizView({
                           }
                           className="mt-1 accent-[#c8f542]"
                         />
-                        <span>
+                        <span className="min-w-0 [overflow-wrap:anywhere]">
                           {option}
                           {right && <span className="sr-only"> (correct answer)</span>}
                           {wrong && <span className="sr-only"> (your answer, wrong)</span>}

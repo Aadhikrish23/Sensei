@@ -1130,7 +1130,7 @@ export const PYTHON_LESSONS: Record<string, Lesson> = {
       {
         t: "code",
         lang: "python",
-        text: "@pytest.mark.parametrize(\"price, pct, expected\", [\n    (100, 0, 100),\n    (100, 25, 75),\n    (19.99, 50, 10.0),\n])\ndef test_discount_table(price, pct, expected):\n    assert apply_discount(price, pct) == expected\n\n@pytest.fixture\ndef cart():\n    return {\"apple\": 2}           # fresh for every test that asks\n\ndef test_cart_has_apple(cart):\n    assert \"apple\" in cart",
+        text: "@pytest.mark.parametrize(\"price, pct, expected\", [\n    (100, 0, 100),\n    (100, 25, 75),\n    (80, 50, 40),\n])\ndef test_discount_table(price, pct, expected):\n    assert apply_discount(price, pct) == expected\n\n@pytest.fixture\ndef cart():\n    return {\"apple\": 2}           # fresh for every test that asks\n\ndef test_cart_has_apple(cart):\n    assert \"apple\" in cart",
       },
       { t: "h", text: "What makes a good test" },
       {

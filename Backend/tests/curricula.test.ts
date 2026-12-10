@@ -86,6 +86,13 @@ describe("every ready-made course", () => {
     }
   });
 
+  it("does not give quiz answers away by their place", () => {
+    const places = [0, 0, 0, 0];
+    for (const lesson of Object.values(LESSONS)) for (const q of lesson.quiz) places[q.answer]++;
+    const total = places.reduce((a, b) => a + b, 0);
+    for (const n of places) expect(n / total, String(places)).toBeLessThan(0.35);
+  });
+
   it.each(courses.map((c) => [c.id] as const))("%s can be started", async (id) => {
     const user = await prisma.user.create({
       data: { email: `${randomUUID()}@example.test`, password: "x", isEmailVerified: true },

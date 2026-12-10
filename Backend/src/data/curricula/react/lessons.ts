@@ -892,7 +892,7 @@ export const REACT_LESSONS: Record<string, Lesson> = {
       {
         t: "code",
         lang: "javascript",
-        text: "import { render, screen } from '@testing-library/react';\nimport userEvent from '@testing-library/user-event';\nimport { test, expect } from 'vitest';\nimport Counter from './Counter';\n\ntest('counts clicks', async () => {\n  const user = userEvent.setup();\n  render(<Counter />);\n  const button = screen.getByRole('button', { name: /clicked 0/i });\n  await user.click(button);\n  expect(screen.getByRole('button', { name: /clicked 1/i })).toBeInTheDocument();\n});",
+        text: "import { render, screen } from '@testing-library/react';\nimport userEvent from '@testing-library/user-event';\nimport '@testing-library/jest-dom/vitest';\nimport { test, expect } from 'vitest';\nimport Counter from './Counter';\n\ntest('counts clicks', async () => {\n  const user = userEvent.setup();\n  render(<Counter />);\n  const button = screen.getByRole('button', { name: /clicked 0/i });\n  await user.click(button);\n  expect(screen.getByRole('button', { name: /clicked 1/i })).toBeInTheDocument();\n});",
       },
       { t: "h", text: "Picking queries" },
       {

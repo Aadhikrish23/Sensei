@@ -119,7 +119,7 @@ export const LESSONS: Record<string, Lesson> = {
         items: [
           { title: "LIMIT n", text: "Keep the first n rows. Without ORDER BY, which rows you get is not defined." },
           { title: "OFFSET k", text: "Skip k rows first. Large offsets are slow, because the skipped rows are still read." },
-          { title: "FETCH FIRST n ROWS ONLY", text: "The standard spelling of LIMIT, used by PostgreSQL, Oracle and SQL Server." },
+          { title: "FETCH FIRST n ROWS ONLY", text: "The standard spelling of LIMIT. PostgreSQL and Oracle accept it as written; SQL Server needs ORDER BY and OFFSET 0 ROWS before it." },
         ],
       },
       {

@@ -8,7 +8,7 @@ vi.mock("../src/lib/aiClient.js", () => ({ default: { post: vi.fn() } }));
 
 const { default: app } = await import("../src/app.js");
 const { default: prisma } = await import("../src/lib/prisma.js");
-const { LESSONS } = await import("../src/data/curricula/dsa/lessons.js");
+const { LESSONS } = await import("../src/data/curricula/lessons.js");
 
 beforeAll(async () => {
   await mongoose.connect(process.env.LOCAL_URL_Mongo!);
