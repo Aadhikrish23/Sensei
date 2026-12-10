@@ -124,7 +124,7 @@ const WRITTEN: Record<string, Lesson> = {
         options: [
           "Storing first is slower.",
           "Otherwise a number could be paired with itself.",
-          "The map must stay sorted.",
+          "The map cannot hold a number until its partner has been seen.",
           "It lets you return the indices in order.",
         ],
         answer: 1,
@@ -133,7 +133,7 @@ const WRITTEN: Record<string, Lesson> = {
       {
         q: "Which key puts every anagram of a word in the same group?",
         options: [
-          "The length of the word",
+          "The first and last letters of the word",
           "The first letter",
           "The letters of the word, sorted",
           "The word reversed",
@@ -273,7 +273,7 @@ const WRITTEN: Record<string, Lesson> = {
         q: "Which condition does the opposite-ends technique rely on?",
         options: [
           "The input is sorted, or the question allows sorting it",
-          "The input has no duplicates",
+          "The input has no duplicates, so each value appears only once",
           "The input has an even length",
           "The input fits in a hash map",
         ],
@@ -283,7 +283,7 @@ const WRITTEN: Record<string, Lesson> = {
       {
         q: "Removing duplicates from a sorted array in place: what does the writer pointer mark?",
         options: [
-          "The last duplicate found",
+          "Where the last duplicate was found",
           "The middle of the array",
           "Where the next kept value goes",
           "The smallest value",

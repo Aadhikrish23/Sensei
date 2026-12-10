@@ -65,7 +65,7 @@ export const REACT_LESSONS: Record<string, Lesson> = {
       },
       {
         q: "Why should you not define a component inside another component?",
-        options: ["It is a syntax error", "It is recreated each render, so its state resets", "It cannot receive props", "It runs on the server only"],
+        options: ["It is a syntax error", "It is recreated each render, so its state resets", "The inner component cannot receive any props from the outer one", "It runs on the server only"],
         answer: 1,
         why: "A new function each render is a new component type to React, so it remounts and loses state.",
       },
@@ -130,7 +130,7 @@ export const REACT_LESSONS: Record<string, Lesson> = {
       },
       {
         q: "A child wants to change a value it got as a prop. What should happen?",
-        options: ["Assign to props directly", "Call a callback the parent passed so the owner updates it", "Copy it to a global", "Use document.querySelector"],
+        options: ["The child should assign the new value to props and call render again", "Call a callback the parent passed so the owner updates it", "Copy it to a global", "Use document.querySelector"],
         answer: 1,
         why: "Props are read-only; the owner of the state changes it, often via a callback prop.",
       },
@@ -202,13 +202,13 @@ export const REACT_LESSONS: Record<string, Lesson> = {
       },
       {
         q: "How do you make three increments in one handler add 3?",
-        options: ["Use setCount(c => c + 1) three times", "Await each setCount", "Use count++ ", "Call forceUpdate"],
+        options: ["Use setCount(c => c + 1) three times", "Await each setCount(count + 1) in turn", "Use count++ ", "Call forceUpdate"],
         answer: 0,
         why: "Updater functions receive the latest queued value, so they chain.",
       },
       {
         q: "Why does todos.push(item); setTodos(todos) often fail to update the screen?",
-        options: ["push is slow", "It is the same array reference, so React sees no change", "setTodos needs a string", "Arrays cannot be state"],
+        options: ["push is slow", "It is the same array reference, so React sees no change", "setTodos needs a string", "push returns a new array that React has not been told to keep"],
         answer: 1,
         why: "React compares by reference; mutate-and-set passes the same object back.",
       },
@@ -220,7 +220,7 @@ export const REACT_LESSONS: Record<string, Lesson> = {
       },
       {
         q: "Where may useState be called?",
-        options: ["Inside an if block", "Inside a loop", "At the top level of a component or custom hook", "Inside an event handler"],
+        options: ["Inside an if block", "Inside a loop", "At the top level of a component or custom hook", "Anywhere in the file, as long as a component later reads it"],
         answer: 2,
         why: "React matches hooks by call order, so it must be the same every render.",
       },
@@ -267,7 +267,7 @@ export const REACT_LESSONS: Record<string, Lesson> = {
     quiz: [
       {
         q: "What is wrong with onClick={save()}?",
-        options: ["Nothing", "save runs during render instead of on click", "save gets no event", "It only works on divs"],
+        options: ["Nothing", "save runs during render instead of on click", "save gets no event", "save only receives the click event on the second click"],
         answer: 1,
         why: "The parentheses call the function immediately; pass save or () => save().",
       },
@@ -279,7 +279,7 @@ export const REACT_LESSONS: Record<string, Lesson> = {
       },
       {
         q: "A delete button inside a clickable row triggers the row's handler too. Why?",
-        options: ["React bug", "The click event bubbles up to the parent", "Keys are missing", "State is stale"],
+        options: ["React bug", "The click event bubbles up to the parent", "The rows are missing keys, so React clicks both", "State is stale"],
         answer: 1,
         why: "Events propagate to ancestors unless stopPropagation is called.",
       },
@@ -333,13 +333,13 @@ export const REACT_LESSONS: Record<string, Lesson> = {
     quiz: [
       {
         q: "Why is the array index a risky key for a list users can reorder?",
-        options: ["Indexes are strings", "Items shift index, so state sticks to the wrong item", "React forbids it", "It is slower to compute"],
+        options: ["Indexes are strings", "Items shift index, so state sticks to the wrong item", "React forbids it", "React has to recompute every index on each render, which is slow"],
         answer: 1,
         why: "After reordering, index 0 is a different item, but React thinks it is the same one.",
       },
       {
         q: "What happens if you use Math.random() as the key during render?",
-        options: ["Nothing special", "Every item remounts each render and loses state", "Keys are ignored", "Only the first item updates"],
+        options: ["Nothing special", "Every item remounts each render and loses state", "Keys are ignored", "React reuses every item, so none of them ever update again"],
         answer: 1,
         why: "Keys that change every render make React treat every item as new.",
       },
@@ -402,13 +402,13 @@ export const REACT_LESSONS: Record<string, Lesson> = {
     quiz: [
       {
         q: "What makes an input controlled?",
-        options: ["A ref on it", "Passing value from state and updating it in onChange", "Putting it inside a form", "Setting defaultValue"],
+        options: ["A ref on it", "Passing value from state and updating it in onChange", "Giving it a defaultValue and reading it with a ref on submit", "Setting defaultValue"],
         answer: 1,
         why: "React state holds the value and onChange updates it.",
       },
       {
         q: "Why prefer one status value over isSending and isSent booleans?",
-        options: ["Booleans are slow", "It rules out impossible combinations", "React needs strings", "It avoids re-renders"],
+        options: ["Booleans are slow", "It rules out impossible combinations", "React needs strings", "Changing one string never causes a re-render"],
         answer: 1,
         why: "A single status cannot be in two states at once.",
       },
@@ -471,19 +471,19 @@ export const REACT_LESSONS: Record<string, Lesson> = {
     quiz: [
       {
         q: "When does an effect with deps [] run?",
-        options: ["Every render", "After the first render (mount) only", "Never", "Before the first render"],
+        options: ["Every render", "After the first render (mount) only", "Never", "Before every render of the component"],
         answer: 1,
         why: "An empty list means nothing reactive can change, so it runs after mount (twice in dev Strict Mode).",
       },
       {
         q: "What is the cleanup function for?",
-        options: ["Freeing JSX", "Undoing the effect before it re-runs or the component unmounts", "Resetting state", "Catching errors"],
+        options: ["Freeing JSX", "Undoing the effect before it re-runs or the component unmounts", "Resetting the component's state to its first values after each render", "Catching errors"],
         answer: 1,
         why: "Cleanup disconnects, clears timers or unsubscribes.",
       },
       {
         q: "Your effect reads roomId but deps are []. What bug follows?",
-        options: ["None", "It stays connected to the old room when roomId changes", "Infinite loop", "Syntax error"],
+        options: ["None", "It stays connected to the old room when roomId changes", "The effect runs again on every render in an endless loop", "Syntax error"],
         answer: 1,
         why: "Without roomId in deps the effect never re-syncs.",
       },
@@ -495,7 +495,7 @@ export const REACT_LESSONS: Record<string, Lesson> = {
       },
       {
         q: "Why does an effect run twice in development?",
-        options: ["A bug in React", "Strict Mode remounts to expose missing cleanup", "Deps are wrong", "Hot reload"],
+        options: ["The dependency list is wrong, so React retries it", "Strict Mode remounts to expose missing cleanup", "Deps are wrong", "Hot reload"],
         answer: 1,
         why: "The extra mount-cleanup-mount cycle checks that cleanup works.",
       },
@@ -549,7 +549,7 @@ export const REACT_LESSONS: Record<string, Lesson> = {
       },
       {
         q: "When is a DOM ref's current set to the node?",
-        options: ["During render", "After React attaches the node to the page", "Before the component function runs", "Only on click"],
+        options: ["During render", "After React attaches the node to the page", "While the component function is still running", "Only on click"],
         answer: 1,
         why: "React fills the ref during commit, after the DOM is updated.",
       },
@@ -612,13 +612,13 @@ export const REACT_LESSONS: Record<string, Lesson> = {
       },
       {
         q: "Which must a reducer avoid?",
-        options: ["Returning new arrays", "Side effects such as fetch or mutating state", "Switch statements", "Throwing on unknown actions"],
+        options: ["Returning a new array or object instead of changing the old one", "Side effects such as fetch or mutating state", "Switch statements", "Throwing on unknown actions"],
         answer: 1,
         why: "Reducers must be pure: same input, same output, no side effects.",
       },
       {
         q: "What re-renders when a context value changes?",
-        options: ["Nothing", "Every component that reads that context", "Only the provider", "The whole app always"],
+        options: ["Nothing", "Every component that reads that context", "Only the provider component and its direct children", "The whole app always"],
         answer: 1,
         why: "All consumers of that context re-render with the new value.",
       },
@@ -660,13 +660,13 @@ export const REACT_LESSONS: Record<string, Lesson> = {
     quiz: [
       {
         q: "Two components call useCounter(). Do they share the count?",
-        options: ["Yes", "No, each call has its own state", "Only if rendered together", "Only in production"],
+        options: ["Yes", "No, each call has its own state", "Yes, the hook keeps one count for everyone", "Only in production"],
         answer: 1,
         why: "Hooks share logic; every call creates its own state.",
       },
       {
         q: "What makes a function a custom hook?",
-        options: ["It returns JSX", "Its name starts with use and it calls hooks", "It is exported", "It is async"],
+        options: ["It returns JSX and is rendered like a component", "Its name starts with use and it calls hooks", "It is exported", "It is async"],
         answer: 1,
         why: "The use prefix plus hook calls inside.",
       },
@@ -733,7 +733,7 @@ export const REACT_LESSONS: Record<string, Lesson> = {
       },
       {
         q: "Why use Link instead of <a href> inside the app?",
-        options: ["Styling", "It avoids a full reload, keeping app state", "Anchors are forbidden", "SEO only"],
+        options: ["Styling", "It avoids a full reload, keeping app state", "Plain anchors cannot point at routes that React renders", "SEO only"],
         answer: 1,
         why: "Link updates history and renders the new route client-side.",
       },
@@ -784,13 +784,13 @@ export const REACT_LESSONS: Record<string, Lesson> = {
     quiz: [
       {
         q: "What does the ignore flag in the cleanup prevent?",
-        options: ["Double fetching", "A stale response overwriting newer data", "CORS errors", "Memory leaks in fetch"],
+        options: ["Double fetching", "A stale response overwriting newer data", "CORS errors", "The browser sending the same request twice in a row"],
         answer: 1,
         why: "It drops results from requests that were superseded.",
       },
       {
         q: "fetch returns a 500 response. What happens by default?",
-        options: ["The promise rejects", "The promise resolves; you must check r.ok", "React shows an error", "It retries"],
+        options: ["The promise rejects, so .catch receives the status", "The promise resolves; you must check r.ok", "React shows an error", "It retries"],
         answer: 1,
         why: "fetch only rejects on network failure.",
       },
@@ -864,7 +864,7 @@ export const REACT_LESSONS: Record<string, Lesson> = {
       },
       {
         q: "A memo child still re-renders every time. Likely cause?",
-        options: ["memo is broken", "A prop is a new object or function each render", "It has no key", "It uses state"],
+        options: ["memo is broken", "A prop is a new object or function each render", "It has no key", "The child has no key, so memo cannot compare it"],
         answer: 1,
         why: "memo compares props shallowly; new references count as changes.",
       },
@@ -933,7 +933,7 @@ export const REACT_LESSONS: Record<string, Lesson> = {
       },
       {
         q: "How do you assert an error message is NOT shown?",
-        options: ["expect(getByText(...)).toBeNull()", "expect(queryByText(...)).not.toBeInTheDocument()", "findByText then catch", "Skip it"],
+        options: ["expect(getByText(...)).not.toBeInTheDocument(), which waits first", "expect(queryByText(...)).not.toBeInTheDocument()", "findByText then catch", "Skip it"],
         answer: 1,
         why: "queryBy returns null instead of throwing, so it suits absence checks.",
       },

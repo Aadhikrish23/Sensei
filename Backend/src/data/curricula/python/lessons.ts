@@ -144,7 +144,7 @@ export const PYTHON_LESSONS: Record<string, Lesson> = {
       {
         q: "When does the else block of a for loop run?",
         options: [
-          "When the loop body raised an error",
+          "Only when the loop was stopped early by a break statement",
           "When the iterable was empty only",
           "When the loop finished without hitting break",
           "Never; it is a syntax error",
@@ -234,7 +234,7 @@ export const PYTHON_LESSONS: Record<string, Lesson> = {
         options: [
           "Lists cannot be defaults",
           "The same list object is reused across calls",
-          "It makes x keyword-only",
+          "The default list is copied on every call, wasting memory",
           "It is slower than None",
         ],
         answer: 1,
@@ -402,7 +402,7 @@ export const PYTHON_LESSONS: Record<string, Lesson> = {
         options: [
           "It gives a different result",
           "It avoids building a full list in memory",
-          "It is the only form sum accepts",
+          "sum can add a generator's values in parallel on several cores",
           "It sorts the values first",
         ],
         answer: 1,
@@ -468,7 +468,7 @@ export const PYTHON_LESSONS: Record<string, Lesson> = {
         q: "When does the else block of a try statement run?",
         options: [
           "Always",
-          "Only when an exception was raised",
+          "Only when an exception was raised and no except matched",
           "Only when no exception was raised in try",
           "Only after finally",
         ],
@@ -486,7 +486,7 @@ export const PYTHON_LESSONS: Record<string, Lesson> = {
         options: [
           "It is slower",
           "It catches everything, hiding bugs and even KeyboardInterrupt",
-          "It cannot be combined with finally",
+          "It only catches the exceptions you defined yourself, so built-in errors slip past",
           "It is removed in Python 3",
         ],
         answer: 1,
@@ -496,7 +496,7 @@ export const PYTHON_LESSONS: Record<string, Lesson> = {
         q: "What does raise B() from a do?",
         options: [
           "Ignores a",
-          "Raises a instead of B",
+          "Raises a again, with B attached to it as a note",
           "Raises B and records a as its cause",
           "Raises both at once",
         ],
@@ -560,7 +560,7 @@ export const PYTHON_LESSONS: Record<string, Lesson> = {
           "It reads faster",
           "The file is closed automatically, even on errors",
           "It creates the file",
-          "It locks the file",
+          "The whole file is read into memory before the block starts",
         ],
         answer: 1,
         why: "The with statement calls close on exit, whether the block finished normally or raised.",
@@ -637,7 +637,7 @@ export const PYTHON_LESSONS: Record<string, Lesson> = {
         options: [
           "Always inside a package",
           "When the file is run directly as a script",
-          "When it is imported",
+          "When the file is imported by another script",
           "Only in __init__.py",
         ],
         answer: 1,
@@ -649,7 +649,7 @@ export const PYTHON_LESSONS: Record<string, Lesson> = {
           "Running Python faster",
           "Isolating a project's installed packages",
           "Compiling to machine code",
-          "Sandboxing for security",
+          "Sandboxing untrusted code so it cannot read your files",
         ],
         answer: 1,
         why: "A venv has its own site-packages, so projects can depend on different versions.",
@@ -657,7 +657,7 @@ export const PYTHON_LESSONS: Record<string, Lesson> = {
       {
         q: "Inside package shop, what does from .pricing import total mean?",
         options: [
-          "Import from a top-level module named pricing",
+          "Import from an installed top-level library that is named pricing",
           "Import from the pricing module in the same package",
           "Import from the parent folder",
           "Import a hidden file",
@@ -725,7 +725,7 @@ export const PYTHON_LESSONS: Record<string, Lesson> = {
       {
         q: "What is self in a method?",
         options: [
-          "A keyword reserved by Python",
+          "A reserved keyword that always refers to the class",
           "The object the method was called on",
           "The class itself",
           "The parent class",
@@ -737,7 +737,7 @@ export const PYTHON_LESSONS: Record<string, Lesson> = {
         q: "What does super().deposit(amount) do in a subclass?",
         options: [
           "Calls the parent class's deposit on the same object",
-          "Creates a new parent object",
+          "Creates a separate parent object and deposits into that one",
           "Calls deposit on every class",
           "Raises an error",
         ],
@@ -755,7 +755,7 @@ export const PYTHON_LESSONS: Record<string, Lesson> = {
         options: [
           "So it can be read as t.fahrenheit without parentheses",
           "To make it private",
-          "To cache it forever",
+          "So its value is computed once when the object is made and then cached",
           "To make it a class attribute",
         ],
         answer: 0,
@@ -832,7 +832,7 @@ export const PYTHON_LESSONS: Record<string, Lesson> = {
         q: "Why use field(default_factory=list)?",
         options: [
           "So every instance gets its own new list",
-          "To make the field required",
+          "So all instances can safely share one list",
           "To make the field private",
           "To freeze the list",
         ],
@@ -844,7 +844,7 @@ export const PYTHON_LESSONS: Record<string, Lesson> = {
         options: [
           "Nothing",
           "An unambiguous string, ideally one that recreates the object",
-          "A dict of attributes",
+          "A short friendly message meant for the end users of the program to read",
           "The object's id",
         ],
         answer: 1,
@@ -905,7 +905,7 @@ export const PYTHON_LESSONS: Record<string, Lesson> = {
       {
         q: "What does calling a generator function return?",
         options: [
-          "The first yielded value",
+          "The first yielded value, after running the body up to that point",
           "A list of all values",
           "A generator object, without running the body yet",
           "None",
@@ -991,7 +991,7 @@ export const PYTHON_LESSONS: Record<string, Lesson> = {
       {
         q: "Why use functools.wraps in a decorator?",
         options: [
-          "It makes the wrapper faster",
+          "It lets the wrapper skip calling the original function when the same arguments were seen before",
           "It copies the original function's name, docstring and other metadata to the wrapper",
           "It is required for *args",
           "It caches results",
@@ -1073,7 +1073,7 @@ export const PYTHON_LESSONS: Record<string, Lesson> = {
         options: [
           "A TypeError is raised",
           "Nothing special; hints are not enforced",
-          "The int is converted to str",
+          "Python converts the int to a str for you",
           "A warning is printed",
         ],
         answer: 1,
@@ -1088,7 +1088,7 @@ export const PYTHON_LESSONS: Record<string, Lesson> = {
       {
         q: "What does a Protocol class check?",
         options: [
-          "That the object inherits from it",
+          "That the object was created from a class that inherits from the Protocol",
           "That the object has the required methods and attributes",
           "The object's run-time type",
           "Nothing at all",
@@ -1099,7 +1099,7 @@ export const PYTHON_LESSONS: Record<string, Lesson> = {
       {
         q: "In def first(items: Sequence[T]) -> T, what does T express?",
         options: [
-          "The return type is always object",
+          "The function may return any type, whatever the input holds",
           "The return type matches the element type of the input",
           "T must be a tuple",
           "T is a string",
@@ -1172,7 +1172,7 @@ export const PYTHON_LESSONS: Record<string, Lesson> = {
         options: [
           "Runs one test function with several sets of arguments",
           "Skips a test",
-          "Runs tests in parallel",
+          "Runs all the tests in the file in parallel on several CPU cores",
           "Creates a fixture",
         ],
         answer: 0,
@@ -1184,7 +1184,7 @@ export const PYTHON_LESSONS: Record<string, Lesson> = {
           "By importing it",
           "By naming the fixture as a parameter",
           "By calling fixture()",
-          "Through a global variable",
+          "By assigning the fixture to a global variable first",
         ],
         answer: 1,
         why: "pytest matches parameter names to fixtures and passes in each fixture's return value.",
@@ -1257,7 +1257,7 @@ export const PYTHON_LESSONS: Record<string, Lesson> = {
       {
         q: "Why is time.sleep(1) harmful inside a coroutine?",
         options: [
-          "It raises an error",
+          "Python raises an error because blocking calls are banned there",
           "It blocks the whole event loop, so no other task runs",
           "It sleeps for less time",
           "It creates a new thread",
@@ -1269,7 +1269,7 @@ export const PYTHON_LESSONS: Record<string, Lesson> = {
         q: "Which kind of work benefits most from asyncio?",
         options: [
           "Many network requests that mostly wait",
-          "Number crunching in pure Python",
+          "Long number crunching loops written in Python",
           "Image resizing",
           "Sorting a big list",
         ],

@@ -107,7 +107,7 @@ export const SD_LESSONS: Record<string, Lesson> = {
     quiz: [
       { q: "Which protocol suits a live voice call best?", options: ["TCP", "UDP", "SMTP", "FTP"], answer: 1, why: "A late voice packet is useless, so dropping it beats waiting for a retransmit." },
       { q: "Which status code range means the client made a mistake?", options: ["2xx", "3xx", "4xx", "5xx"], answer: 2, why: "4xx codes such as 400, 404 and 429 point at the request." },
-      { q: "Why might a DNS change take a while to reach users?", options: ["DNS is slow to compute", "Resolvers cache answers until the TTL expires", "TCP must reconnect", "Browsers ignore DNS"], answer: 1, why: "Cached answers are reused until their TTL runs out." },
+      { q: "Why might a DNS change take a while to reach users?", options: ["Every server on the path must recompute the record first", "Resolvers cache answers until the TTL expires", "TCP must reconnect", "Browsers ignore DNS"], answer: 1, why: "Cached answers are reused until their TTL runs out." },
       { q: "Which HTTP verb is not expected to be idempotent?", options: ["GET", "PUT", "DELETE", "POST"], answer: 3, why: "Sending the same POST twice may create two resources." },
     ],
   },
@@ -155,7 +155,7 @@ export const SD_LESSONS: Record<string, Lesson> = {
     quiz: [
       { q: "Requests vary a lot in how long they take. Which algorithm spreads load best?", options: ["Round robin", "Least connections", "Random with no health checks", "Always the first server"], answer: 1, why: "Least connections steers new work away from servers still busy with long requests." },
       { q: "What can a layer 7 balancer do that a layer 4 one cannot?", options: ["Forward TCP packets", "Route by URL path", "Use IP addresses", "Balance UDP"], answer: 1, why: "Only layer 7 parses HTTP, so only it sees the path." },
-      { q: "Why keep application servers stateless?", options: ["To save disk", "So any server can handle any request and servers can come and go", "Because HTTP forbids state", "To avoid TLS"], answer: 1, why: "Shared or client-held state removes stickiness and makes scaling and failover simple." },
+      { q: "Why keep application servers stateless?", options: ["To save disk", "So any server can handle any request and servers can come and go", "Because a load balancer can only forward requests to servers that never write anything", "To avoid TLS"], answer: 1, why: "Shared or client-held state removes stickiness and makes scaling and failover simple." },
       { q: "Two components each 99.9% available, both needed (in series). Overall?", options: ["About 99.99%", "About 99.9%", "About 99.8%", "About 99%"], answer: 2, why: "0.999 x 0.999 is about 0.998." },
     ],
   },
@@ -254,7 +254,7 @@ export const SD_LESSONS: Record<string, Lesson> = {
       { t: "p", text: "Many systems use both: a relational store for orders and money, a key-value or wide-column store for feeds, logs and counters." },
     ],
     quiz: [
-      { q: "What does the A in ACID guarantee?", options: ["Reads are fast", "A transaction happens fully or not at all", "Data is copied", "Writes are asynchronous"], answer: 1, why: "Atomicity means no half-done transactions." },
+      { q: "What does the A in ACID guarantee?", options: ["Reads are fast", "A transaction happens fully or not at all", "Data is copied", "Every write is copied to all replicas first"], answer: 1, why: "Atomicity means no half-done transactions." },
       { q: "What is the cost of adding an index?", options: ["Slower writes and more storage", "Slower reads", "Loss of transactions", "Nothing"], answer: 0, why: "Every insert and update must also update the index." },
       { q: "Which store fits a friends-of-friends query best?", options: ["Key-value", "Wide-column", "Graph", "Object storage"], answer: 2, why: "Graph databases walk edges cheaply across many hops." },
       { q: "Payments that must update two accounts together suggest:", options: ["A relational database with transactions", "A CDN", "A key-value cache", "A log file"], answer: 0, why: "Multi-row atomic updates are what relational transactions do well." },
@@ -307,7 +307,7 @@ export const SD_LESSONS: Record<string, Lesson> = {
     quiz: [
       { q: "What does adding read replicas mainly increase?", options: ["Write capacity", "Read capacity and availability", "Storage per node", "Transaction isolation"], answer: 1, why: "Every replica holds all data and can serve reads; writes still go through the leader." },
       { q: "A user updates a profile and then sees the old one. Likely cause?", options: ["Replication lag", "A missing index", "DNS caching", "TCP retransmit"], answer: 0, why: "The read hit a follower that had not yet applied the write." },
-      { q: "Why use consistent hashing instead of hash mod N?", options: ["It is more secure", "Adding a node moves only a small part of the keys", "It removes hot keys", "It allows joins"], answer: 1, why: "With mod N almost every key moves when N changes." },
+      { q: "Why use consistent hashing instead of hash mod N?", options: ["It is more secure", "Adding a node moves only a small part of the keys", "It spreads the requests for one very popular key over every node", "It allows joins"], answer: 1, why: "With mod N almost every key moves when N changes." },
       { q: "With N = 3 replicas, which R and W guarantee reads see the latest write?", options: ["R=1, W=1", "R=1, W=2", "R=2, W=2", "R=0, W=3"], answer: 2, why: "R + W = 4 > 3, so read and write sets always overlap." },
     ],
   },
@@ -405,7 +405,7 @@ export const SD_LESSONS: Record<string, Lesson> = {
       },
     ],
     quiz: [
-      { q: "Why reply 202 Accepted and process a video upload in the background?", options: ["It is more secure", "The user gets a fast answer while slow work happens later", "Queues are cheaper than servers", "HTTP requires it"], answer: 1, why: "The request returns at once; workers do the slow transcoding." },
+      { q: "Why reply 202 Accepted and process a video upload in the background?", options: ["It is more secure", "The user gets a fast answer while slow work happens later", "Queued uploads skip transcoding, so the server has less work in total", "HTTP requires it"], answer: 1, why: "The request returns at once; workers do the slow transcoding." },
       { q: "With at-least-once delivery, workers should be:", options: ["Idempotent", "Stateless only", "Single-threaded", "Written in SQL"], answer: 0, why: "Duplicates will arrive, so processing twice must be harmless." },
       { q: "Where do messages that keep failing go?", options: ["They are deleted silently", "A dead-letter queue", "The cache", "The load balancer"], answer: 1, why: "A dead-letter queue keeps them for inspection without blocking others." },
       { q: "What is a good signal that workers are falling behind?", options: ["CPU of the API", "Queue depth and oldest message age growing", "DNS TTL", "Number of indexes"], answer: 1, why: "A growing backlog shows consumers are slower than producers." },
@@ -453,7 +453,7 @@ export const SD_LESSONS: Record<string, Lesson> = {
       { t: "p", text: "Keep counters in a shared store so every server sees the same limit, and limit by user or API key rather than only by IP." },
     ],
     quiz: [
-      { q: "Why prefer cursor pagination over offsets for a live feed?", options: ["Cursors are shorter", "Offsets get slow and skip or repeat items when data changes", "Offsets are not allowed in REST", "Cursors need no index"], answer: 1, why: "A cursor continues from a fixed point; an offset shifts as rows are inserted." },
+      { q: "Why prefer cursor pagination over offsets for a live feed?", options: ["Cursors are shorter", "Offsets get slow and skip or repeat items when data changes", "Cursors let the client jump straight to any page number without reading the rows before it", "Cursors need no index"], answer: 1, why: "A cursor continues from a fixed point; an offset shifts as rows are inserted." },
       { q: "What does an idempotency key prevent?", options: ["Slow reads", "A retried payment being charged twice", "DNS failures", "Cache misses"], answer: 1, why: "The server recognises the key and returns the first result instead of repeating the action." },
       { q: "Which algorithm allows short bursts while keeping an average rate?", options: ["Token bucket", "Fixed window", "Round robin", "LRU"], answer: 0, why: "A full bucket lets a burst through, then refills at the set rate." },
       { q: "Which status code tells a client it is being rate limited?", options: ["401", "404", "429", "500"], answer: 2, why: "429 Too Many Requests, often with a Retry-After header." },
@@ -501,8 +501,8 @@ export const SD_LESSONS: Record<string, Lesson> = {
       },
     ],
     quiz: [
-      { q: "Where should user-uploaded videos be stored?", options: ["In a SQL table as blobs", "In object storage, with metadata in the database", "On each app server's disk", "In the cache"], answer: 1, why: "Object storage is cheap, durable and scales; the database keeps only the pointer and details." },
-      { q: "Why use pre-signed upload URLs?", options: ["To encrypt the database", "So large uploads go straight to storage, not through your servers", "To avoid DNS", "To make files public"], answer: 1, why: "Your servers stay free of heavy upload traffic." },
+      { q: "Where should user-uploaded videos be stored?", options: ["In a SQL table as blobs, next to the rest of the user's rows", "In object storage, with metadata in the database", "On each app server's disk", "In the cache"], answer: 1, why: "Object storage is cheap, durable and scales; the database keeps only the pointer and details." },
+      { q: "Why use pre-signed upload URLs?", options: ["So your servers can scan and resize every byte while it is still being uploaded", "So large uploads go straight to storage, not through your servers", "To avoid DNS", "To make files public"], answer: 1, why: "Your servers stay free of heavy upload traffic." },
       { q: "In a pull CDN, when is content first cached at an edge?", options: ["When you deploy", "On the first request for it at that edge", "Never", "Every night"], answer: 1, why: "The edge fetches from the origin on the first miss." },
       { q: "The easiest way to make users get a changed CSS file is:", options: ["Wait for the TTL", "Put a content hash in the file name", "Restart the CDN", "Disable caching everywhere"], answer: 1, why: "A new name is a new URL, so no cache has the old one." },
     ],
@@ -590,7 +590,7 @@ export const SD_LESSONS: Record<string, Lesson> = {
     ],
     quiz: [
       { q: "Roughly how many 7-character base62 codes exist?", options: ["About 3.5 million", "About 3.5 billion", "About 3.5 trillion", "About 62 thousand"], answer: 2, why: "62^7 is about 3.5 x 10^12." },
-      { q: "Why might you return 302 instead of 301?", options: ["302 is faster", "So every visit reaches you and can be counted", "301 is deprecated", "302 is cached forever"], answer: 1, why: "Browsers cache 301s and stop asking you." },
+      { q: "Why might you return 302 instead of 301?", options: ["302 is faster", "So every visit reaches you and can be counted", "301 is deprecated", "Browsers cache a 302 for longer, so you get fewer requests"], answer: 1, why: "Browsers cache 301s and stop asking you." },
       { q: "Which store suits code-to-URL lookups best?", options: ["A graph database", "A sharded key-value store", "Object storage", "A message queue"], answer: 1, why: "Every access is a single-key get or put." },
       { q: "Why send click analytics through a queue?", options: ["To keep redirects fast", "To make codes shorter", "To avoid DNS", "Queues are required for HTTP"], answer: 0, why: "Recording stats is slow work the user should not wait for." },
     ],
@@ -635,7 +635,7 @@ export const SD_LESSONS: Record<string, Lesson> = {
     quiz: [
       { q: "What is the main weakness of pure fan-out on write?", options: ["Slow reads", "Celebrity posts cause millions of writes", "No caching", "Strong consistency"], answer: 1, why: "One post must be written to every follower's feed." },
       { q: "How does the hybrid model treat celebrity accounts?", options: ["Pushes them harder", "Pulls their posts at read time", "Ignores them", "Stores them in SQL only"], answer: 1, why: "Their posts are merged in when a follower reads, avoiding giant fan-outs." },
-      { q: "Why store post IDs rather than full posts in each feed?", options: ["IDs sort better", "One copy of each post serves every feed, saving memory", "Posts cannot be cached", "It is required by Redis"], answer: 1, why: "Duplicating bodies across millions of feeds would waste memory and complicate edits." },
+      { q: "Why store post IDs rather than full posts in each feed?", options: ["Full posts cannot be sorted by time, while IDs always can", "One copy of each post serves every feed, saving memory", "Posts cannot be cached", "It is required by Redis"], answer: 1, why: "Duplicating bodies across millions of feeds would waste memory and complicate edits." },
       { q: "Why can fan-out run asynchronously?", options: ["Feeds can tolerate a few seconds of delay", "Queues are faster than databases", "Posts are never read", "It needs no workers"], answer: 0, why: "Eventual consistency is acceptable for a feed." },
     ],
   },
@@ -730,7 +730,7 @@ export const SD_LESSONS: Record<string, Lesson> = {
     ],
     quiz: [
       { q: "What keeps a crawler from overloading one website?", options: ["A bigger cache", "Per-host queues with delays and robots.txt", "More DNS servers", "A CDN"], answer: 1, why: "Politeness means spacing requests to each host." },
-      { q: "Why use a Bloom filter for seen URLs?", options: ["It never errs", "It tests membership for billions of URLs in little memory", "It sorts URLs", "It stores page content"], answer: 1, why: "It is compact; its rare false positives only skip a few pages." },
+      { q: "Why use a Bloom filter for seen URLs?", options: ["It stores every URL exactly, so lookups never give a false answer", "It tests membership for billions of URLs in little memory", "It sorts URLs", "It stores page content"], answer: 1, why: "It is compact; its rare false positives only skip a few pages." },
       { q: "Where should raw page content go?", options: ["The URL frontier", "Object storage", "The DNS cache", "An in-memory cache only"], answer: 1, why: "Petabytes of blobs belong in cheap, durable object storage." },
       { q: "How do you catch the same page served under two URLs?", options: ["Compare URLs", "Hash the content", "Check robots.txt", "Use HTTP/2"], answer: 1, why: "Identical bodies produce identical hashes whatever the URL." },
     ],

@@ -254,6 +254,10 @@ export const readCurriculum = async (file: File): Promise<CurriculumFile> => {
   throw new SheetError(["Pick a .json, .csv or .xlsx file. An old .xls workbook must be saved as .xlsx or CSV first."]);
 };
 
+const oneLine = (value: string) => value.replace(/\s*\n\s*/g, " ");
+const tableRow = (cells: string[]) =>
+  `| ${cells.map((c) => oneLine(c).replace(/[\\|]/g, "\\$&")).join(" | ")} |`;
+
 // A lesson written back as the plain text the CSV column takes. Worked
 // examples cannot be written as text, so they are left out.
 export const blocksToText = (blocks: LessonBlock[]) =>
@@ -269,9 +273,9 @@ export const blocksToText = (blocks: LessonBlock[]) =>
         case "code":
           return ["```" + b.lang + "\n" + b.text + "\n```"];
         case "cards":
-          return [b.items.map((i) => `- ${i.title}: ${i.text}`).join("\n")];
+          return [b.items.map((i) => `:: ${oneLine(i.title)} :: ${oneLine(i.text)}`).join("\n")];
         case "table":
-          return [[b.caption, ...[b.head, ...b.rows].map((r) => `- ${r.join(" | ")}`)].join("\n")];
+          return [[`Table: ${oneLine(b.caption)}`, ...[b.head, ...b.rows].map(tableRow)].join("\n")];
         case "trace":
           return [];
       }

@@ -145,7 +145,7 @@ export const LESSONS_C: Record<string, Lesson> = {
         options: [
           "There is a cycle, so not every course can be taken",
           "Two courses have no prerequisites",
-          "The graph is a tree",
+          "The remaining 2 courses have no prerequisites at all",
           "The answer is 4",
         ],
         answer: 0,
@@ -294,7 +294,7 @@ export const LESSONS_C: Record<string, Lesson> = {
           "The heap is sorted by node name",
           "Edges cannot be negative, so any other route costs at least as much",
           "Every node has the same number of edges",
-          "The graph has no cycles",
+          "Dijkstra only runs on graphs with no cycles, so there is just one route to each node",
         ],
         answer: 1,
         why: "It was the cheapest entry, and adding more non-negative edges never makes a path cheaper.",
@@ -302,7 +302,7 @@ export const LESSONS_C: Record<string, Lesson> = {
       {
         q: "Cheapest flight with at most k stops. Why copy the cost array in each Bellman-Ford round?",
         options: [
-          "To save memory",
+          "So a round can reuse the newest costs and chain several flights",
           "So the answer is sorted",
           "So each round adds at most one edge to any path",
           "Because Python lists cannot change",
@@ -315,7 +315,7 @@ export const LESSONS_C: Record<string, Lesson> = {
         options: [
           "When its two ends are already in the same group",
           "When it is the most expensive edge so far",
-          "When one end has no other edges",
+          "When both of its ends have not been touched by any edge yet",
           "Never: Kruskal's takes every edge",
         ],
         answer: 0,
@@ -485,7 +485,7 @@ export const LESSONS_C: Record<string, Lesson> = {
       {
         q: "Why does Maximum Product Subarray track the smallest product as well as the largest?",
         options: [
-          "To handle zeros only",
+          "Because the smallest product is what resets the running answer after a zero",
           "To make it run faster",
           "Because the answer is always negative",
           "A negative number turns the smallest product into the largest",

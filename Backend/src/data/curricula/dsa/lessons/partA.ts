@@ -87,7 +87,7 @@ export const LESSONS_A: Record<string, Lesson> = {
           "The inner loop runs once at most",
           "Each edge moves forward only, at most n times each",
           "The input is sorted",
-          "A hash map makes the loops free",
+          "The inner loop restarts from L but a hash map makes each step free",
         ],
         answer: 1,
         why: "L and R never go back, so together they make at most 2n moves.",
@@ -95,7 +95,7 @@ export const LESSONS_A: Record<string, Lesson> = {
       {
         q: "Minimum Size Subarray Sum: when do you shrink from the left?",
         options: [
-          "When the sum is below the target",
+          "While the sum is still smaller than the target value",
           "When R reaches the end",
           "While the sum is still at least the target",
           "Never: the window has a fixed size",
@@ -118,7 +118,7 @@ export const LESSONS_A: Record<string, Lesson> = {
         q: "Sliding Window Maximum keeps a queue. What is at its front?",
         options: [
           "The newest index",
-          "The smallest value in the window",
+          "The index of the smallest value in the current window",
           "The middle of the window",
           "The index of the largest value in the window",
         ],
@@ -225,7 +225,7 @@ export const LESSONS_A: Record<string, Lesson> = {
       {
         q: "Why is a monotonic stack O(n) though it has a while loop inside a for loop?",
         options: [
-          "The while loop runs at most once",
+          "The while loop runs at most once for each pass of the for loop",
           "The input is sorted",
           "Each index is pushed once and popped at most once",
           "Python lists are fast",
@@ -343,7 +343,7 @@ export const LESSONS_A: Record<string, Lesson> = {
       {
         q: "What must be true to binary search over possible answers?",
         options: [
-          "The input is sorted",
+          "The input array itself is sorted in increasing order, and every value in it is different from the others",
           "The answer is an integer below 100",
           "There are no duplicates",
           "The check is 'no' for all small values and 'yes' for all larger ones, or the reverse",
@@ -446,7 +446,7 @@ export const LESSONS_A: Record<string, Lesson> = {
       {
         q: "Why use a dummy head when merging two lists?",
         options: [
-          "It makes the code faster",
+          "It halves the number of comparisons needed while the two lists are merged",
           "It sorts the lists",
           "The first real node is attached like every other node",
           "It stops cycles",
@@ -458,7 +458,7 @@ export const LESSONS_A: Record<string, Lesson> = {
         q: "Remove the nth node from the end in one pass. How?",
         options: [
           "Two pointers n nodes apart, moved together",
-          "Reverse the list twice",
+          "Count the nodes into a set, then jump straight to it",
           "Store every node in a set",
           "Binary search the length",
         ],
@@ -470,7 +470,7 @@ export const LESSONS_A: Record<string, Lesson> = {
         options: [
           "Fast reaches None",
           "Slow reaches None",
-          "They never meet",
+          "Fast skips past slow every lap",
           "They meet inside the cycle",
         ],
         answer: 3,
