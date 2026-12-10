@@ -101,9 +101,11 @@ const skipLimit = (req: express.Request) =>
 | Rate Limiter
 |--------------------------------------------------------------------------
 */
+// A flood guard per address, not a study limit: one page load is several
+// requests. Sign-in and AI work have their own, tighter limits.
 const globalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 200,
+  max: 1000,
   skip: skipLimit,
 
   handler: (req, res) => {
