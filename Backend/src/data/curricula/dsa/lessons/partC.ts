@@ -199,7 +199,7 @@ export const LESSONS_C: Record<string, Lesson> = {
           {
             pointers: { pop: 3 },
             hit: [0, 1, 2, 3],
-            text: "Pop D at 4. Push E at 7. Later, B at 4 and D at 6 pop and are skipped as already done.",
+            text: "Pop D at 4. Push E at 7. The old entries, B at 4 and D at 6, are skipped when they pop, because those nodes are already done.",
           },
           {
             pointers: { pop: 4 },

@@ -11,7 +11,8 @@ const { default: app } = await import("../src/app.js");
 const { default: prisma } = await import("../src/lib/prisma.js");
 const { NEETCODE_250 } = await import("../src/data/curricula/dsa/neetcode250.js");
 const { GROUPS } = await import("../src/data/curricula/dsa/groups.js");
-const { LESSONS } = await import("../src/data/curricula/dsa/lessons.js");
+const { LESSONS } = await import("../src/data/curricula/lessons.js");
+const { LESSONS: DSA_LESSONS } = await import("../src/data/curricula/dsa/lessons.js");
 const { dsaGroups } = await import("../src/data/curricula/dsa/index.js");
 
 beforeAll(async () => {
@@ -93,7 +94,7 @@ describe("DSA curriculum data", () => {
   });
 
   it("gives every quiz answer a real option", () => {
-    for (const [id, lesson] of Object.entries(LESSONS)) {
+    for (const [id, lesson] of Object.entries(DSA_LESSONS)) {
       expect(GROUPS.some((g) => g.id === id), id).toBe(true);
       expect(lesson.quiz.length).toBeGreaterThan(0);
       for (const q of lesson.quiz) {

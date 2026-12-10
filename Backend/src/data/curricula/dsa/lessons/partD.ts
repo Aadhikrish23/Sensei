@@ -201,7 +201,7 @@ export const LESSONS_D: Record<string, Lesson> = {
       { t: "h", text: "How many at the same time?" },
       {
         t: "p",
-        text: "Meeting Rooms II asks for the most meetings running at once. Sort by start and keep a min-heap of end times. Before adding a meeting, free every room whose meeting already ended. The heap size at its largest is the answer.",
+        text: "Meeting Rooms II asks for the most meetings running at once. Sort by start and keep a min-heap of end times. Before adding a meeting, look at the room that frees up first: if it is empty by now, reuse it, otherwise open a new one. The heap never shrinks, so its final size is the answer.",
       },
       {
         t: "code",
