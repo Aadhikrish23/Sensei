@@ -93,6 +93,14 @@ describe("every ready-made course", () => {
     for (const n of places) expect(n / total, String(places)).toBeLessThan(0.35);
   });
 
+  it("does not give quiz answers away by their length", () => {
+    const questions = Object.values(LESSONS).flatMap((l) => l.quiz);
+    const longest = questions.filter((q) =>
+      q.options.every((o, i) => i === q.answer || o.length < q.options[q.answer].length),
+    );
+    expect(longest.length / questions.length).toBeLessThan(0.3);
+  });
+
   it.each(courses.map((c) => [c.id] as const))("%s can be started", async (id) => {
     const user = await prisma.user.create({
       data: { email: `${randomUUID()}@example.test`, password: "x", isEmailVerified: true },

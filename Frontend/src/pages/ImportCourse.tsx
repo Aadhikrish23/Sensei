@@ -172,7 +172,8 @@ export default function ImportCourse() {
               <ul className="list-disc space-y-1 pl-5">
                 <li>
                   <code>lesson</code>: the lesson text goes in <code>content</code>. Start a line with ## for a
-                  heading or - for a list. <code>note</code> is a short introduction.
+                  heading or - for a list, | cell | cell | for table rows and :: Title :: text for a card.{" "}
+                  <code>note</code> is a short introduction.
                 </li>
                 <li>
                   <code>question</code>: the question in <code>title</code>, options in <code>content</code>{" "}

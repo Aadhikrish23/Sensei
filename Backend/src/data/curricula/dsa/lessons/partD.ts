@@ -139,7 +139,7 @@ export const LESSONS_D: Record<string, Lesson> = {
         options: [
           "You can argue the local best choice never hurts the final answer",
           "The input is small",
-          "The input is sorted",
+          "The input is sorted first, which guarantees every local choice is the right one",
           "It runs in O(n)",
         ],
         answer: 0,
@@ -282,7 +282,7 @@ export const LESSONS_D: Record<string, Lesson> = {
       {
         q: "In Meeting Rooms II, what does the min-heap hold?",
         options: [
-          "Start times of all meetings",
+          "Start times of the meetings not yet given a room",
           "Meeting lengths",
           "Room numbers",
           "End times of meetings using a room",
@@ -418,7 +418,7 @@ export const LESSONS_D: Record<string, Lesson> = {
         options: [
           "It uses a hash map",
           "It sorts the digits",
-          "It skips odd exponents",
+          "It skips every odd exponent and only handles the even ones",
           "The exponent is halved at each step",
         ],
         answer: 3,
@@ -428,7 +428,7 @@ export const LESSONS_D: Record<string, Lesson> = {
         q: "In Happy Number, how do you know the process will never reach 1?",
         options: [
           "A number repeats, so it is in a cycle",
-          "The number gets bigger than 100",
+          "The digit squares push the number above 100",
           "The number is odd",
           "It takes more than 10 steps",
         ],
@@ -557,7 +557,7 @@ export const LESSONS_D: Record<string, Lesson> = {
           "Clears the lowest set bit of n",
           "Doubles n",
           "Sets the lowest bit of n",
-          "Flips every bit of n",
+          "Clears every set bit of n except the highest",
         ],
         answer: 0,
         why: "Subtracting 1 flips the lowest 1 and the zeros below it, so AND keeps everything except that lowest 1.",
@@ -565,7 +565,7 @@ export const LESSONS_D: Record<string, Lesson> = {
       {
         q: "The numbers 0 to 3 with one missing are given as 3, 0, 1. How does XOR find the missing number?",
         options: [
-          "XOR the values only",
+          "XOR only the values together; the result is the missing number itself",
           "XOR every index and value, plus n; what is left is missing",
           "Add the values and divide by 2",
           "Shift each value left",

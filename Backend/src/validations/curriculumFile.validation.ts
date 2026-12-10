@@ -130,6 +130,14 @@ const linked = (type: "problem" | "resource" | "practice") =>
     note: optionalText(1000),
   });
 
+const PART_NAMES: Record<string, string> = {
+  code: "code block",
+  h: "heading",
+  list: "list",
+  table: "table",
+  cards: "set of cards",
+};
+
 export const fileItem = z
   .discriminatedUnion("type", [
     lesson,
@@ -152,7 +160,7 @@ export const fileItem = z
       ctx.addIssue({
         code: "custom",
         message: issue.path.length
-          ? `${part}(a ${written[issue.path[0] as number]?.t === "code" ? "code block" : written[issue.path[0] as number]?.t === "h" ? "heading" : written[issue.path[0] as number]?.t === "list" ? "list" : "paragraph"}) is ${issue.code === "too_big" ? "too long" : "empty"}`
+          ? `${part}(a ${PART_NAMES[written[issue.path[0] as number]?.t] ?? "paragraph"}) is ${issue.code === "too_big" ? "too long" : "empty"}`
           : `A lesson can have at most ${LIMITS.blocks} parts`,
         path: ["text"],
       });

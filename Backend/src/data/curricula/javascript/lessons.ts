@@ -258,7 +258,7 @@ export const JS_LESSONS: Record<string, Lesson> = {
       },
       {
         q: "In function sum(...nums), what is nums?",
-        options: ["The first argument", "An array of all arguments", "An arguments object", "A string"],
+        options: ["The first argument", "An array of all arguments", "An array-like arguments object", "A string"],
         answer: 1,
         why: "A rest parameter collects the remaining arguments into a real array.",
       },
@@ -488,7 +488,7 @@ export const JS_LESSONS: Record<string, Lesson> = {
         options: [
           "setTimeout is broken in loops",
           "All callbacks share one i, which is 3 when they run",
-          "var copies the value",
+          "var copies the final value of i into every callback in advance",
           "The loop runs four times",
         ],
         answer: 1,
@@ -496,7 +496,7 @@ export const JS_LESSONS: Record<string, Lesson> = {
       },
       {
         q: "What does a closure keep?",
-        options: ["A copy of each variable's value", "A live link to the variables in scope where it was created", "Only global variables", "Nothing once the outer function returns"],
+        options: ["A frozen copy of each variable's value taken at the moment it was created", "A live link to the variables in scope where it was created", "Only global variables", "Nothing once the outer function returns"],
         answer: 1,
         why: "Closures reference the variables themselves, so later changes are visible.",
       },
@@ -580,7 +580,7 @@ export const JS_LESSONS: Record<string, Lesson> = {
       },
       {
         q: "Why choose a Map over an object for counting?",
-        options: ["Maps are always faster", "Keys can be any type and it has size and ordered iteration", "Objects cannot hold numbers", "Maps convert to JSON automatically"],
+        options: ["Objects convert every counted word to a number, while a Map keeps it as text", "Keys can be any type and it has size and ordered iteration", "Objects cannot hold numbers", "Maps convert to JSON automatically"],
         answer: 1,
         why: "Map accepts any key type, tracks size, and iterates in insertion order without prototype surprises.",
       },
@@ -636,7 +636,7 @@ export const JS_LESSONS: Record<string, Lesson> = {
     quiz: [
       {
         q: "Where does [1, 2].map come from?",
-        options: ["Each array copies it on creation", "Array.prototype, through the prototype chain", "The global object", "Object.prototype"],
+        options: ["Each array gets its own copy of map when created", "Array.prototype, through the prototype chain", "The global object", "Object.prototype"],
         answer: 1,
         why: "Arrays inherit from Array.prototype, which holds map and the other methods.",
       },
@@ -654,7 +654,7 @@ export const JS_LESSONS: Record<string, Lesson> = {
       },
       {
         q: "Can code outside the class read a #private field?",
-        options: ["Yes, with obj.#field", "Yes, with obj['#field']", "No, it is a syntax error or undefined from outside", "Only in subclasses"],
+        options: ["Yes, with obj.#field", "Yes, with obj['#field'], because brackets skip the privacy check", "No, it is a syntax error or undefined from outside", "Only in subclasses"],
         answer: 2,
         why: "Private fields are only accessible inside the class body that declares them.",
       },
@@ -725,7 +725,7 @@ export const JS_LESSONS: Record<string, Lesson> = {
       },
       {
         q: "Why prefer throw new Error('x') over throw 'x'?",
-        options: ["Strings cannot be thrown", "An Error records a stack trace and a name", "It is faster", "catch ignores strings"],
+        options: ["Strings cannot be thrown", "An Error records a stack trace and a name", "It is faster", "A catch block cannot receive a plain string value"],
         answer: 1,
         why: "Error objects carry a stack trace, which tells you where the failure came from.",
       },
@@ -795,7 +795,7 @@ export const JS_LESSONS: Record<string, Lesson> = {
       },
       {
         q: "Once a promise is fulfilled, can it later be rejected?",
-        options: ["Yes", "No, it is settled for good", "Only with reject()", "Only in Node"],
+        options: ["Yes", "No, it is settled for good", "Yes, if reject() is called later", "Only in Node"],
         answer: 1,
         why: "A promise settles once; later calls to resolve or reject are ignored.",
       },
@@ -966,7 +966,7 @@ export const JS_LESSONS: Record<string, Lesson> = {
       },
       {
         q: "Are top-level variables in a module global?",
-        options: ["Yes", "No, they are scoped to the module", "Only const ones", "Only in the browser"],
+        options: ["Yes", "No, they are scoped to the module", "Only const ones", "Yes, but only when loaded by a browser"],
         answer: 1,
         why: "Each module has its own scope; share things with export.",
       },
@@ -1029,7 +1029,7 @@ export const JS_LESSONS: Record<string, Lesson> = {
       },
       {
         q: "Why prefer textContent to innerHTML for user-supplied text?",
-        options: ["It is shorter", "It never parses the text as HTML, so no script injection", "innerHTML is deprecated", "textContent supports styles"],
+        options: ["It is shorter", "It never parses the text as HTML, so no script injection", "innerHTML is deprecated", "innerHTML cannot display text that contains spaces or accented letters"],
         answer: 1,
         why: "textContent inserts plain text; innerHTML parses markup, which can run attacker code.",
       },
@@ -1115,13 +1115,13 @@ export const JS_LESSONS: Record<string, Lesson> = {
       },
       {
         q: "Why does event delegation work for items added later?",
-        options: ["The browser copies listeners", "The listener is on the parent, and events bubble up to it", "New items inherit listeners", "It does not"],
+        options: ["The browser copies the parent's listeners onto each new child element", "The listener is on the parent, and events bubble up to it", "New items inherit listeners", "It does not"],
         answer: 1,
         why: "Bubbling brings the event to the parent, whatever child it started on.",
       },
       {
         q: "Why might removeEventListener fail to remove a handler?",
-        options: ["It only works on window", "It was given a different function object than addEventListener", "Handlers cannot be removed", "It must be called twice"],
+        options: ["Listeners added to elements can only be removed once the element is deleted", "It was given a different function object than addEventListener", "Handlers cannot be removed", "It must be called twice"],
         answer: 1,
         why: "Removal matches by function reference; a new arrow is a new function.",
       },
@@ -1180,7 +1180,7 @@ export const JS_LESSONS: Record<string, Lesson> = {
     quiz: [
       {
         q: "The server answers 404. What does fetch's promise do?",
-        options: ["Rejects", "Resolves with res.ok false", "Throws synchronously", "Never settles"],
+        options: ["Rejects", "Resolves with res.ok false", "Rejects with an HTTP error object", "Never settles"],
         answer: 1,
         why: "fetch only rejects for network failures; HTTP error statuses resolve normally.",
       },
@@ -1192,7 +1192,7 @@ export const JS_LESSONS: Record<string, Lesson> = {
       },
       {
         q: "What does res.json() return?",
-        options: ["The parsed object", "A promise of the parsed object", "A string", "A Response"],
+        options: ["The parsed object, ready to use at once", "A promise of the parsed object", "A string", "A Response"],
         answer: 1,
         why: "Reading the body is asynchronous, so it returns a promise.",
       },
@@ -1259,7 +1259,7 @@ export const JS_LESSONS: Record<string, Lesson> = {
     quiz: [
       {
         q: "expect([1, 2]).toBe([1, 2]) — does it pass?",
-        options: ["Yes", "No, toBe checks identity; use toEqual", "Only in Jest", "It throws a syntax error"],
+        options: ["Yes", "No, toBe checks identity; use toEqual", "Only in Jest", "Yes, because toBe compares arrays item by item"],
         answer: 1,
         why: "Two array literals are different objects; toEqual compares contents.",
       },
@@ -1271,13 +1271,13 @@ export const JS_LESSONS: Record<string, Lesson> = {
       },
       {
         q: "What does vi.fn() (or jest.fn()) give you?",
-        options: ["A real network call", "A mock function that records its calls", "A test suite", "A timer"],
+        options: ["A wrapper that sends the real network call and times it", "A mock function that records its calls", "A test suite", "A timer"],
         answer: 1,
         why: "Mock functions record calls and arguments and can return set values.",
       },
       {
         q: "An async test forgets to await expect(p).rejects... What can happen?",
-        options: ["It always fails", "It can pass without the check running", "It runs twice", "Nothing different"],
+        options: ["The runner always marks it as failed with a timeout", "It can pass without the check running", "It runs twice", "Nothing different"],
         answer: 1,
         why: "Without await the test finishes before the assertion settles.",
       },

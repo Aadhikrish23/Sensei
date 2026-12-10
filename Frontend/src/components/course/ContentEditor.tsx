@@ -157,7 +157,7 @@ export default function ContentEditor({
           </label>
           <p className={`text-sm ${muted}`}>
             Start a line with ## for a heading or - for a list. Put code between ``` lines. A blank line starts a new
-            paragraph.
+            paragraph. For a table, write rows as | cell | cell |, headings first. For a card, write :: Title :: text.
             {hadExamples && " This lesson has step-by-step examples, which saving the text replaces."}
           </p>
         </>
