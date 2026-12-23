@@ -1,232 +1,104 @@
-# Sensei ~ AI Interview Training Platform
+# Sensei
 
-<p align="center">
-AI-powered platform for practicing technical interviews with adaptive questioning, resume analysis, and performance insights.
-</p>
+**A teacher that adjusts to you.** Courses, coding practice, mock interviews and language learning in one place.
 
-<p align="center">
-  <img src="images/Dashboard.png" width="900">
-</p>
+![Sensei's ready-made courses](images/courses.png)
 
-<p align="center">
+## What it does
 
-![React](https://img.shields.io/badge/Frontend-React-blue)
-![TypeScript](https://img.shields.io/badge/Language-TypeScript-blue)
-![Node.js](https://img.shields.io/badge/Backend-Node.js-green)
-![FastAPI](https://img.shields.io/badge/AI_Service-FastAPI-green)
-![PostgreSQL](https://img.shields.io/badge/Database-PostgreSQL-blue)
-![MongoDB](https://img.shields.io/badge/Database-MongoDB-green)
-![OpenAI](https://img.shields.io/badge/AI-OpenAI-orange)
-![Vercel](https://img.shields.io/badge/Deploy-Vercel-black)
+- **Courses.** Six ready-made ones: data structures and algorithms, JavaScript, Python, React, system design and SQL. Each is split into groups with lessons, quizzes and checkpoints. You can also draft a roadmap with AI, or import your own from JSON, CSV or Excel.
+- **Mock interviews.** General rounds, or questions based on your resume and a job description. They get harder or easier depending on your answers, and end with a scored report you can download as a PDF.
+- **Coding practice.** Solve problems in JavaScript or Python in a browser sandbox, with hints and an AI check of your code's complexity. React tasks have a live preview.
+- **Languages.** Japanese and French, with vocabulary and grammar cards.
+- **Reviews and backlog.** Weak answers go on a list, and cards come back when it's time to repeat them.
+- **Voice.** Questions can be read aloud, and you can answer by speaking.
 
-</p>
+| A lesson, step by step | Mock interviews |
+|---|---|
+| ![A lesson on arrays and hashing](images/lesson.png) | ![Setting up a mock interview](images/mock-interviews.png) |
 
----
+| Coding problems |
+|---|
+| ![The list of coding problems](images/coding.png) |
 
-## 🌐 Live Demo
+## Status
 
-**Frontend**  
-https://www.sensei-ai.site/
+The first version is done. There is no public demo at the moment, so you need to run it yourself.
 
-**Backend API Docs**  
-https://api.sensei-ai.site/api-docs/
+## Built with
 
----
+| Part | Tech |
+|---|---|
+| `Frontend/` | React 19, TypeScript, Vite, Tailwind CSS |
+| `Backend/` | Node.js, Express 5, TypeScript, Prisma (PostgreSQL), Mongoose (MongoDB) |
+| `AI-Service/` | Python, FastAPI, OpenAI API |
+| `Desktop/` | Electron app for Windows ([README](Desktop/README.md)) |
+| `Mobile/` | Capacitor app for Android ([README](Mobile/README.md)) |
 
-## 🚀 Features
+PostgreSQL holds accounts, courses and progress. MongoDB holds the interview logs.
 
-- AI-powered interview session generation  
-- Resume upload and AI analysis  
-- Job description analysis  
-- Adaptive interview question engine based on candidate performance  
-- AI answer evaluation and scoring  
-- Detailed interview performance analytics  
-- Downloadable **PDF interview reports**  
-- Dashboard with interview statistics and tracking  
-- Skill-based question recommendations  
-- Secure resume storage using cloud object storage  
+## Run it locally
 
----
+You need Node.js 22, Python 3.10 or newer, PostgreSQL and MongoDB. AI features also need an OpenAI API key.
 
-## 🧠 Adaptive Question Engine
+**1. Backend**
 
-Sensei dynamically adjusts interview difficulty based on candidate performance.
+Create `Backend/.env`:
 
-After each answer, the AI evaluates the response and assigns a score.  
-The next question difficulty is automatically adjusted based on this score.
-
-Example flow:
-
-```
-Medium Question → Score ≥ 8 → Hard Question
-Medium Question → Score 5–7 → Medium Question
-Medium Question → Score ≤ 4 → Easy Question
+```bash
+PORT=5000
+DATABASE_URL=postgresql://USER:PASSWORD@localhost:5432/sensei
+LOCAL_URL_Mongo=mongodb://localhost:27017/sensei
+ACCESS_TOKEN_SECRET=a-long-random-string
+REFRESH_TOKEN_SECRET=another-long-random-string
+ACCESS_TOKEN_EXPIRY=15m
+REFRESH_TOKEN_EXPIRY=7d
+AI_SERVICES_URL=http://localhost:8000
+AI_SERVICE_SECRET=the-same-secret-as-the-ai-service
+FRONTEND_URL=http://localhost:5173
+CORS_ALLOWED_ORIGIN=http://localhost:5173
+RESEND_API_KEY=your-resend-key
 ```
 
-This creates a **progressive and personalized interview experience**, similar to real technical interviews.
+Sign-up sends a verification email through [Resend](https://resend.com), so a new account needs a working key.
 
----
-## 🔍 Observability
-
-- Structured logging with **Pino** (dev + production)
-- Request tracing using unique `requestId`
-- AI interaction logging (requests, responses, errors, latency)
-- Centralized error handling with **Sentry integration**
-- Layered rate limiting (global, auth, AI endpoints)
-- File-based logging with rotation (development)
-
----
-
-## 🏗️ Tech Stack
-
-### Frontend
-- React  
-- TypeScript  
-- TailwindCSS  
-- Axios  
-- React Router  
-- React Hot Toast  
-- Lucide Icons  
-
-### Backend
-- Node.js  
-- Express.js  
-- Prisma ORM  
-
-### AI Service
-- FastAPI (Python)  
-- OpenAI API  
-
-### Database
-- PostgreSQL  
-- MongoDB  
-
-### Cloud Storage
-- Cloudflare R2 (Resume storage)
-
-### Deployment
-- Frontend: **Vercel**
-- Backend API and AI service: **Render** (see [docs/DEPLOY.md](docs/DEPLOY.md))
-- Database: **PostgreSQL** and **MongoDB Atlas**
-
----
-
-## 🧠 System Architecture
-
-```
-User
- │
- ▼
-Frontend (React + TypeScript)
- │
- ▼
-Backend API (Node.js + Express)
- │
- ├── AI Service
- │      └── FastAPI (Python)
- │             └── OpenAI API
- │
- ├── Database
- │      ├── PostgreSQL
- │      └── MongoDB
- │
- └── Cloud Storage
-        └── Cloudflare R2
+```bash
+cd Backend
+npm install
+mkdir logs
+npx prisma migrate deploy
+npx prisma generate
+npm run dev
 ```
 
+The API docs are at `http://localhost:5000/api-docs`.
 
-## 📸 Screenshots
+**2. AI service**
 
-### Login Page
-<p align="center">
-  <img src="images/Login.png" width="850"/>
-</p>
+Create `AI-Service/.env` with `OPENAI_API_KEY` and the same `AI_SERVICE_SECRET`, then:
 
-### Signup Page
-<p align="center">
-  <img src="images/SignUp.png" width="850"/>
-</p>
+```bash
+cd AI-Service
+python -m venv venv
+venv\Scripts\activate        # macOS or Linux: source venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload
+```
 
-### Dashboard
-<p align="center">
-  <img src="images/Dashboard.png" width="900"/>
-</p>
+**3. Website**
 
-### Resume Upload & Analysis
-<p align="center">
-  <img src="images/Resumes.png" width="900"/>
-</p>
+```bash
+cd Frontend
+npm install
+npm run dev                  # http://localhost:5173
+```
 
-### Job Description Creation
-<p align="center">
-  <img src="images/Jobs.png" width="900"/>
-</p>
+On Windows, `start-dev.bat` starts all three once they are set up.
 
-### Interview Setup
-<p align="center">
-  <img src="images/InterviewSetup.png" width="900"/>
-</p>
+## Deploying
 
-### Interview Session
-<p align="center">
-  <img src="images/InterviewPage.png" width="900"/>
-</p>
+See [docs/DEPLOY.md](docs/DEPLOY.md).
 
-### Interview Report
-<p align="center">
-  <img src="images/Reports.png" width="900"/>
-</p>
+## License
 
----
-
-## 📊 Example Workflow
-
-1. User uploads resume  
-2. AI analyzes resume and extracts skills  
-3. User creates interview session  
-4. AI generates interview questions  
-5. User answers questions  
-6. AI evaluates answers  
-7. System generates **performance report + downloadable PDF**
-
----
-
-## 🚀 Future Improvements (Phase 2)
-
-### AI Improvements
-- Voice-based interview simulation  
-- AI interviewer avatar  
-- In-depth answer analysis with concept-level feedback  
-- Behavioral and technical response evaluation  
-
-### Platform Features
-- Coding interview environment  
-- Company-specific interview preparation  
-- Skill progression tracking  
-- Interview difficulty levels  
-
-### Analytics
-- Confidence scoring per skill  
-- Weakness detection across topics  
-- AI-driven career recommendations  
-- Video-based confidence and body language analysis  
-
-### UX Improvements
-- Interview replay system  
-- Interview history timeline  
-- Gamified learning progress  
-
----
-
-## 👨‍💻 Author
-
-**Aadhinarayanan Krishnamoorthy**
-
-GitHub  
-https://github.com/Aadhikrish23
-
----
-
-## 📜 License
-
-Sensei is licensed under the **GNU General Public License v3.0**. See [LICENSE](LICENSE).
+GNU General Public License v3.0. See [LICENSE](LICENSE).
