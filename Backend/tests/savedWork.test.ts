@@ -3,12 +3,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   clearAnswer,
   clearSaved,
+  clearWork,
+  hasUnsentWork,
   readAnswer,
+  readDraft,
+  readLanguage,
   readRun,
   runningInterviews,
   saveAnswer,
+  saveDraft,
+  saveLanguage,
   saveRun,
+  setOwner,
 } from "../../Frontend/src/utils/saved";
+import { sessionEnded } from "../../Frontend/src/utils/sessionEnded";
+import { indentLines } from "../../Frontend/src/lib/indentLines";
 import { passwordProblem } from "../../Frontend/src/utils/password";
 import authValidation from "../src/validations/auth.validation.js";
 
@@ -26,7 +35,10 @@ class Storage {
   }
 }
 
-beforeEach(() => vi.stubGlobal("localStorage", new Storage()));
+beforeEach(() => {
+  vi.stubGlobal("localStorage", new Storage());
+  setOwner("asha");
+});
 afterEach(() => vi.unstubAllGlobals());
 
 const HOUR = 60 * 60 * 1000;
@@ -46,7 +58,7 @@ describe("work kept in the browser", () => {
     const run = { startedAt: 1000, language: "python", code: {}, title: "Two sum", minutes: 20 };
     saveRun("coding", "two-sum", run);
     saveRun("react", "counter", { ...run, startedAt: 2000 });
-    localStorage.setItem("sensei-run:coding:broken", "{");
+    localStorage.setItem("sensei-work:asha:run:coding:broken", "{");
     expect(runningInterviews(HOUR).map((r) => [r.kind, r.id])).toEqual([["react", "counter"], ["coding", "two-sum"]]);
     expect(runningInterviews(25 * HOUR)).toEqual([]);
     vi.stubGlobal("localStorage", undefined);
@@ -54,8 +66,8 @@ describe("work kept in the browser", () => {
   });
 
   it("ignores what it cannot read", () => {
-    localStorage.setItem("sensei-run:coding:a", "{broken");
-    localStorage.setItem("sensei-run:coding:b", '{"startedAt":"soon"}');
+    localStorage.setItem("sensei-work:asha:run:coding:a", "{broken");
+    localStorage.setItem("sensei-work:asha:run:coding:b", '{"startedAt":"soon"}');
     expect(readRun("coding", "a")).toBeNull();
     expect(readRun("coding", "b")).toBeNull();
     vi.stubGlobal("localStorage", undefined);
@@ -75,10 +87,103 @@ describe("work kept in the browser", () => {
   it("goes with the account, and leaves the settings", () => {
     saveAnswer("s", 1, "x");
     saveRun("react", "a", { startedAt: 1, language: "react", code: {} });
-    localStorage.setItem("sensei-code:two-sum:python", "x");
+    saveDraft("code:two-sum:python", "x");
+    saveLanguage("python");
     localStorage.setItem("sensei.roadmapView", "graph");
     clearSaved();
     expect(Object.keys(localStorage)).toEqual(["sensei.roadmapView"]);
+  });
+});
+
+describe("work kept in a shared browser", () => {
+  const run = { startedAt: Date.now(), language: "python", code: { python: "mine" }, title: "Two sum", minutes: 20 };
+  const work = () => {
+    saveRun("coding", "two-sum", run);
+    saveDraft("code:two-sum:python", "mine");
+    saveDraft("react:counter", "mine");
+    saveAnswer("s", 1, "mine");
+    saveLanguage("python");
+  };
+  const seen = () => [
+    readRun("coding", "two-sum"),
+    runningInterviews().length,
+    readDraft("code:two-sum:python"),
+    readDraft("react:counter"),
+    readAnswer("s", 1),
+    readLanguage(),
+    hasUnsentWork(),
+  ];
+  const nothing = [null, 0, null, null, "", "javascript", false];
+
+  it("is not shown to the next account, and waits for its own", () => {
+    work();
+    const mine = seen();
+    // The session ran out: nobody is signed in, then somebody else is.
+    setOwner(null);
+    expect(seen()).toEqual(nothing);
+    setOwner("ben");
+    expect(seen()).toEqual(nothing);
+    saveRun("coding", "two-sum", null);
+    clearWork();
+    clearSaved();
+    setOwner("asha");
+    expect(seen()).toEqual(mine);
+    expect(mine[0]).toEqual(run);
+  });
+
+  it("is not kept while nobody is signed in", () => {
+    setOwner(null);
+    work();
+    expect(Object.keys(localStorage)).toEqual([]);
+  });
+
+  it("goes at sign-out, except the choice of language", () => {
+    work();
+    clearWork();
+    expect(seen()).toEqual([null, 0, null, null, "", "python", false]);
+    expect(Object.keys(localStorage)).toHaveLength(1);
+  });
+
+  it("removes what earlier versions kept without a name", () => {
+    localStorage.setItem("sensei-run:coding:two-sum", JSON.stringify(run));
+    localStorage.setItem("sensei-code:two-sum:python", "x");
+    localStorage.setItem("sensei-language", "python");
+    localStorage.setItem("sensei-accent", "en-IN");
+    setOwner("ben");
+    expect(seen()).toEqual(nothing);
+    expect(Object.keys(localStorage)).toEqual(["sensei-accent"]);
+  });
+});
+
+describe("a session that could not be renewed", () => {
+  it("has ended only when the server says so", () => {
+    for (const status of [401, 403]) expect(sessionEnded({ response: { status } }), String(status)).toBe(true);
+    for (const status of [408, 429, 500, 503]) expect(sessionEnded({ response: { status } }), String(status)).toBe(false);
+    expect(sessionEnded(new Error("Network Error"))).toBe(false);
+  });
+});
+
+describe("Tab in the plain editor", () => {
+  // The selection is written into the text as [ and ].
+  const press = (marked: string, back = false) => {
+    const start = marked.indexOf("[");
+    const end = marked.indexOf("]") - 1;
+    const value = marked.replace(/[[\]]/g, "");
+    const change = indentLines(value, start, end, "  ", back);
+    if (!change) return marked;
+    const after = value.slice(0, change.from) + change.text + value.slice(change.to);
+    return `${after.slice(0, change.start)}[${after.slice(change.start, change.end)}]${after.slice(change.end)}`;
+  };
+
+  it("indents and takes it back", () => {
+    expect(press("a\n[]b")).toBe("a\n  []b");
+    expect(press("a\n  []b", true)).toBe("a\n[]b");
+    expect(press("a\n []b", true)).toBe("a\n[]b");
+    expect(press("a[]", true)).toBe("a[]");
+    expect(press("x\na[a\n\nb]b\ny")).toBe("x\n  a[a\n\n  b]b\ny");
+    expect(press("  a[a\n   b]b", true)).toBe("a[a\n b]b");
+    // The last line is not part of a selection that ends at its start.
+    expect(press("[a\n]b")).toBe("  [a\n]b");
   });
 });
 

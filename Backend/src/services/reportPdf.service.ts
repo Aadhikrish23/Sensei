@@ -1,6 +1,35 @@
 import puppeteer from "puppeteer";
 
-type Transcript = { question: string; answer: string; missing: string[] };
+type Transcript = {
+  question: string;
+  answer: string;
+  score: number | null;
+  missing: string[];
+};
+
+// Which interview this was. The time zone is the reader's, sent by the page.
+type Interview = { category: string; startedAt: Date; timeZone?: string };
+
+const when = (date: Date, timeZone = "UTC"): string => {
+  try {
+    return new Intl.DateTimeFormat("en-GB", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone,
+      timeZoneName: "short",
+    }).format(date);
+  } catch {
+    // Not a time zone this server knows.
+    return when(date);
+  }
+};
+
+// Named as on the reports page.
+const nameOf = (category: string) =>
+  `${category.charAt(0).toUpperCase()}${category.slice(1)} interview`;
 
 // Everything interpolated into the report is user- or model-written text.
 const escapeHtml = (value: unknown) =>
@@ -14,6 +43,11 @@ const escapeHtml = (value: unknown) =>
 const list = (items: unknown) =>
   Array.isArray(items) && items.length
     ? `<ul>${items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`
+    : "<p><em>None noted</em></p>";
+
+const paragraph = (text: unknown) =>
+  typeof text === "string" && text.trim()
+    ? `<p>${escapeHtml(text)}</p>`
     : "<p><em>None noted</em></p>";
 
 const score = (value: unknown) => (Number(value) || 0).toFixed(1);
@@ -66,6 +100,7 @@ export const buildReportHtml = (
   report: any,
   summary: any,
   transcripts: Transcript[],
+  interview: Interview,
 ) => `
 <html>
 <head>
@@ -84,6 +119,7 @@ export const buildReportHtml = (
 <body>
 
 <h1>Sensei Interview Evaluation</h1>
+<p>${escapeHtml(nameOf(interview.category))}, ${escapeHtml(when(interview.startedAt, interview.timeZone))}</p>
 
 <div class="section">
   <h2>Candidate Score</h2>
@@ -112,8 +148,8 @@ export const buildReportHtml = (
 
 <div class="section"><h2>Strengths</h2>${list(report.strengths)}</div>
 <div class="section"><h2>Weaknesses</h2>${list(report.weaknesses)}</div>
-<div class="section"><h2>Technical Depth Feedback</h2><p>${escapeHtml(report.technical_depth_feedback)}</p></div>
-<div class="section"><h2>Communication Feedback</h2><p>${escapeHtml(report.communication_feedback)}</p></div>
+<div class="section"><h2>Technical Depth Feedback</h2>${paragraph(report.technical_depth_feedback)}</div>
+<div class="section"><h2>Communication Feedback</h2>${paragraph(report.communication_feedback)}</div>
 <div class="section"><h2>Improvement Plan</h2>${list(report.improvement_plan)}</div>
 
 <div style="page-break-after:always;"></div>
@@ -125,7 +161,7 @@ ${transcripts
   .map(
     (t, index) => `
   <div class="timeline-item">
-    <h3>Question ${index + 1}</h3>
+    <h3>Question ${index + 1}${t.score === null ? "" : `, ${t.score} / 10`}</h3>
     <p>${escapeHtml(t.question)}</p>
     <h4>Candidate Answer</h4>
     <p class="answer">${t.answer ? escapeHtml(t.answer) : "<em>Not answered</em>"}</p>
@@ -144,8 +180,9 @@ export const generateInterviewReportPDF = async (
   report: any,
   summary: any,
   transcripts: Transcript[],
+  interview: Interview,
 ) => {
-  const html = buildReportHtml(report, summary, transcripts);
+  const html = buildReportHtml(report, summary, transcripts, interview);
 
   const browser = await puppeteer.launch({
     headless: true,

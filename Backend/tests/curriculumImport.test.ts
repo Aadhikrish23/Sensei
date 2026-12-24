@@ -154,6 +154,18 @@ describe("importing a curriculum", () => {
     expect(await prisma.course.count({ where: { userId } })).toBe(0);
   });
 
+  it("says in plain words how answers are numbered", async () => {
+    const { auth } = await makeUser();
+    for (const answer of [0, 1.5, "B"]) {
+      const bad = file();
+      (bad.groups[0].items[1] as { questions: { answer: unknown }[] }).questions[0].answer = answer;
+      const res = await importFile(auth, bad).expect(400);
+      expect(res.body.errors, String(answer)).toEqual([
+        'Group 1 "Closures", item 2 "Quiz: Closures", question 1, answer: The answer must be the number of one of the options, starting at 1',
+      ]);
+    }
+  });
+
   it("refuses two lessons in one group and unknown item types", async () => {
     const { auth } = await makeUser();
     const twoLessons = file();

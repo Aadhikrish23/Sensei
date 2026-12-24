@@ -38,7 +38,15 @@ import {
   sectionTitle,
 } from "../components/ui/styles";
 import { clock } from "../utils/clock";
-import { readLanguage, readRun, saveLanguage, saveRun, type Run } from "../utils/saved";
+import {
+  readDraft,
+  readLanguage,
+  readRun,
+  saveDraft,
+  saveLanguage,
+  saveRun,
+  type Run,
+} from "../utils/saved";
 
 const starter = (problem: Problem, language: Language) => {
   const name = problem.entry[language];
@@ -46,26 +54,6 @@ const starter = (problem: Problem, language: Language) => {
   return language === "python"
     ? `def ${name}(${params}):\n    pass\n`
     : `function ${name}(${params}) {\n  \n}\n`;
-};
-
-// Drafts are a convenience, so a blocked or full storage is ignored.
-const draftKey = (id: string, language: Language) =>
-  `sensei-code:${id}:${language}`;
-
-const readDraft = (id: string, language: Language) => {
-  try {
-    return localStorage.getItem(draftKey(id, language));
-  } catch {
-    return null;
-  }
-};
-
-const saveDraft = (id: string, language: Language, code: string) => {
-  try {
-    localStorage.setItem(draftKey(id, language), code);
-  } catch {
-    // Nothing to do.
-  }
 };
 
 const show = (value: unknown) => JSON.stringify(value);
@@ -96,7 +84,7 @@ function Workspace({
     () =>
       (resumed
         ? resumed.code[language]
-        : initialMode === "PRACTICE" && readDraft(problem.id, language)) ||
+        : initialMode === "PRACTICE" && readDraft(`code:${problem.id}:${language}`)) ||
       starter(problem, language),
   );
   const [startedAt, setStartedAt] = useState<number | null>(() =>
@@ -136,6 +124,7 @@ function Workspace({
   const waiting = interview && startedAt === null;
   // One submission ends an interview.
   const finished = interview && submission !== null;
+  const timeRanOut = finished && taken.seconds >= problem.minutes * 60;
   const elapsed = startedAt ? Math.floor((now - startedAt) / 1000) : 0;
   const remaining = Math.max(0, problem.minutes * 60 - elapsed);
 
@@ -161,7 +150,7 @@ function Workspace({
   // An interview starts from a blank function.
   const initialCode = (nextMode: Mode, nextLanguage: Language) =>
     (nextMode === "PRACTICE"
-      ? readDraft(problem.id, nextLanguage)
+      ? readDraft(`code:${problem.id}:${nextLanguage}`)
       : interviewCode.current[nextLanguage]) ||
     starter(problem, nextLanguage);
 
@@ -170,7 +159,7 @@ function Workspace({
     if (interview) {
       interviewCode.current = { ...interviewCode.current, [language]: next };
       keepRun(startedAt, language);
-    } else saveDraft(problem.id, language, next);
+    } else saveDraft(`code:${problem.id}:${language}`, next);
   };
 
   const switchLanguage = (next: Language) => {
@@ -545,6 +534,9 @@ function Workspace({
                       tests passed
                     </span>
                   </p>
+                  {timeRanOut && (
+                    <p>The time ran out, so your code was handed in as it was.</p>
+                  )}
                   <p className={`text-sm ${muted}`}>
                     Time taken {clock(taken.seconds)}, hints used {taken.hints}.
                     {submission.solved

@@ -27,6 +27,7 @@ import sessionSummaryService from "../services/session-summary/sessionSummary.se
   const transcripts = (await getTranscript(sessionId)).map((entry) => ({
     question: entry.question,
     answer: entry.answer,
+    score: entry.score,
     missing: entry.weaknesses,
   }));
 
@@ -34,6 +35,12 @@ import sessionSummaryService from "../services/session-summary/sessionSummary.se
     session.finalReport,
     summary,
     transcripts,
+    {
+      category: session.roleCategory,
+      startedAt: session.createdAt,
+      timeZone:
+        typeof req.query.timeZone === "string" ? req.query.timeZone : undefined,
+    },
   );
 
   res.setHeader(

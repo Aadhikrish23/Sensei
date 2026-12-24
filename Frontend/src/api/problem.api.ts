@@ -64,6 +64,8 @@ export interface SavedAttempt extends AttemptPlace, AttemptSummary {
   statement?: string;
   followUps: FollowUp[] | null;
   review: Review | null;
+  // Per hidden test. Absent for one handed in before these were kept.
+  results?: { passed: boolean; error?: string }[] | null;
 }
 
 export interface Submission {

@@ -91,16 +91,18 @@ const block: z.ZodType<Block> = z.discriminatedUnion("t", [
   }),
 ]) as z.ZodType<Block>;
 
+const ANSWER = "The answer must be the number of one of the options, starting at 1";
+
 // Answers count from 1, as people number options; stored counting from 0.
 const question = z
   .object({
     q: text(1000),
     options: z.array(text(500)).min(2).max(LIMITS.options),
-    answer: z.coerce.number().int().min(1),
+    answer: z.coerce.number(ANSWER).int(ANSWER).min(1, ANSWER),
     why: optionalText(2000),
   })
   .refine((v) => v.answer <= v.options.length, {
-    message: "The answer must be the number of one of the options, starting at 1",
+    message: ANSWER,
     path: ["answer"],
   })
   .transform(({ answer, why, ...rest }) => ({ ...rest, answer: answer - 1, why: why ?? "" }));

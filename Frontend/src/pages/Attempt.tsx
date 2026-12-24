@@ -50,6 +50,16 @@ function Saved({ attempt }: { attempt: SavedAttempt }) {
                 Time taken {clock(attempt.timeTakenSeconds)}
                 {react ? "" : `, hints used ${attempt.hintsUsed}`}.
               </p>
+              {!!attempt.results?.length && (
+                <ul className="divide-y border-t text-sm">
+                  {attempt.results.map((result, i) => (
+                    <li key={i} className="break-words py-1.5">
+                      Test {i + 1}:{" "}
+                      {result.passed ? "passed" : `failed, ${result.error}`}
+                    </li>
+                  ))}
+                </ul>
+              )}
               {attempt.statement && (
                 <p className="border-t pt-3 leading-relaxed">
                   {attempt.statement}

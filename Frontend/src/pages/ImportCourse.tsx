@@ -177,7 +177,7 @@ export default function ImportCourse() {
                 </li>
                 <li>
                   <code>question</code>: the question in <code>title</code>, options in <code>content</code>{" "}
-                  separated by |, the right option's number in <code>answer</code>, why in <code>note</code>.
+                  separated by | (write \| for one inside an option), the right option's number in <code>answer</code>, why in <code>note</code>.
                   A group's questions make its quiz.
                 </li>
                 <li>

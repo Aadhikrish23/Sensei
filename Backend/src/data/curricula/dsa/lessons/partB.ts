@@ -372,7 +372,7 @@ export const LESSONS_B: Record<string, Lesson> = {
         why: "The children of i are at 2i + 1 and 2i + 2, which is 7 and 8 for i = 3.",
       },
       {
-        q: "To keep the k largest items of a stream, which heap do you use?",
+        q: "To keep only the k largest items of a stream, which heap do you use?",
         options: [
           "A min-heap of size k",
           "A max-heap of size k",

@@ -18,6 +18,10 @@ const INTERVIEW_HINTS = 1;
 const REVISIT_AFTER_DAYS = 4;
 const MINUTES = { easy: 20, medium: 30, hard: 45 };
 
+// PostgreSQL refuses these in JSON, and an error message can hold anything.
+const storable = (text: string) =>
+  Buffer.from(text.replaceAll("\0", ""), "utf8").toString("utf8");
+
 const get = (id: string): Problem => {
   const problem = findProblem(id);
   if (!problem) throw new AppError("Problem not found", 404, "NOT_FOUND");
@@ -192,6 +196,9 @@ const submit = async (
       testsTotal: results.length,
       hintsUsed,
       solutionViewed,
+      results: results.map(({ passed, error }) =>
+        passed ? { passed } : { passed, error: storable(error!) },
+      ),
     },
   });
 
@@ -293,7 +300,7 @@ const interviews = async (userId: string) => {
     where: { userId, mode: "INTERVIEW" },
     orderBy: { createdAt: "desc" },
     take: 100,
-    omit: { code: true },
+    omit: { code: true, results: true },
   });
 
   return attempts.map((attempt) => {
@@ -333,6 +340,7 @@ const attemptDetail = async (userId: string, attemptId: string) => {
     createdAt: attempt.createdAt,
     statement: (react ? findTask(place.problemId) : findProblem(place.problemId))
       ?.statement,
+    results: attempt.results,
     followUps: react ? null : attempt.followUps,
     review: react
       ? frontendRoundService.storedReview(place.problemId, attempt.followUps)
