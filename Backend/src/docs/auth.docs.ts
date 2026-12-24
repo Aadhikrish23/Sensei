@@ -19,19 +19,15 @@
  *           schema:
  *             type: object
  *             required:
- *               - name
  *               - email
  *               - password
  *             properties:
- *               name:
- *                 type: string
- *                 example: Aadhi Narayanan
  *               email:
  *                 type: string
- *                 example: aadhikrish23072002@gmail.com
+ *                 example: learner@example.com
  *               password:
  *                 type: string
- *                 example: Aadhikrish23!
+ *                 example: Example-pass1
  *     responses:
  *       201:
  *         description: User created successfully
@@ -53,10 +49,10 @@
  *             properties:
  *               email:
  *                 type: string
- *                 example: aadhikrish23072002@gmail.com
+ *                 example: learner@example.com
  *               password:
  *                 type: string
- *                 example: Aadhikrish23!W
+ *                 example: Example-pass1
  *     responses:
  *       200:
  *         description: Login successful
@@ -65,20 +61,111 @@
 /**
  * @swagger
  * /api/auth/verify-email:
- *   get:
- *     summary: Verify user email
+ *   post:
+ *     summary: Confirm an email address with the emailed token and the password
  *     tags: [Auth]
  *     security: []
- *     parameters:
- *       - in: query
- *         name: token
- *         required: true
- *         schema:
- *           type: string
- *         description: Email verification token
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               token:
+ *                 type: string
+ *               password:
+ *                 type: string
  *     responses:
  *       200:
- *         description: Email verified successfully
+ *         description: Done
+ */
+
+/**
+ * @swagger
+ * /api/auth/resend-verification:
+ *   post:
+ *     summary: Send the confirmation email again
+ *     tags: [Auth]
+ *     security: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               email:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Done
+ */
+
+/**
+ * @swagger
+ * /api/auth/forgot-password:
+ *   post:
+ *     summary: Email a link to choose a new password
+ *     tags: [Auth]
+ *     security: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               email:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Done
+ */
+
+/**
+ * @swagger
+ * /api/auth/reset-password:
+ *   post:
+ *     summary: Choose a new password with the emailed token
+ *     tags: [Auth]
+ *     security: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               token:
+ *                 type: string
+ *               password:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Done
+ */
+
+/**
+ * @swagger
+ * /api/auth/change-password:
+ *   post:
+ *     summary: Change the password and sign out other devices
+ *     tags: [Auth]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               currentPassword:
+ *                 type: string
+ *               password:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Done
  */
 
 /**

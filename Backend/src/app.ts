@@ -20,7 +20,8 @@ import reviewRouter from "./routes/review.routes.js";
 import frontendRoundRouter from "./routes/frontendRound.routes.js";
 import languageRouter from "./routes/language.routes.js";
 
-import { errorHandler } from "./middlewares/errors.middleware.js";
+import { errorHandler, statusOf } from "./middlewares/errors.middleware.js";
+import { onlyFrom } from "./middlewares/origin.middleware.js";
 
 import swaggerUi from "swagger-ui-express";
 import { swaggerSpec } from "./docs/swagger.js";
@@ -82,6 +83,11 @@ app.use(
 app.use("/api/courses/import", express.json({ limit: "3mb" }));
 app.use(express.json({ limit: "500kb" }));
 app.use(cookieParser());
+// A request without a body is then refused for what it lacks, field by field.
+app.use((req, _res, next) => {
+  req.body ??= {};
+  next();
+});
 
 /*
 |--------------------------------------------------------------------------
@@ -197,8 +203,12 @@ app.use(globalLimiter);
 */
 app.use("/api/auth/login", authLimiter);
 app.use("/api/auth/signup", authLimiter);
+app.use("/api/auth/verify-email", authLimiter);
+app.use("/api/auth/resend-verification", authLimiter);
+app.use("/api/auth/forgot-password", authLimiter);
+app.use("/api/auth/reset-password", authLimiter);
 
-app.use("/api/auth", authRouter);
+app.use("/api/auth", onlyFrom(allowedOrigins), authRouter);
 
 app.use("/api/resumes", resumeRoutes);
 app.use("/api/jd", jdRouter);
@@ -227,23 +237,28 @@ app.get("/", (req, res) => {
 app.get("/health", (req, res) => {
   res.status(200).json({ status: "ok" });
 });
-app.get("/test-error", (req, res) => {
-  throw new Error("Sentry working 🚨");
-});
 
 /*
 |--------------------------------------------------------------------------
-| Swagger API Docs
+| Developer Tools: API Docs and a Test Error
 |--------------------------------------------------------------------------
 */
-app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+if (process.env.NODE_ENV !== "production") {
+  app.get("/test-error", () => {
+    throw new Error("Sentry working 🚨");
+  });
+  app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+}
 
 /*
 |--------------------------------------------------------------------------
 | Global Error Handler
 |--------------------------------------------------------------------------
 */
-Sentry.setupExpressErrorHandler(app);
+// A mistake in what was sent is answered, not reported.
+Sentry.setupExpressErrorHandler(app, {
+  shouldHandleError: (error) => statusOf(error) >= 500,
+});
 app.use(errorHandler);
 
 export default app;

@@ -8,6 +8,8 @@ Object.assign(process.env, {
     process.env.TEST_MONGO_URL || "mongodb://127.0.0.1:27017/sensei_test",
   ACCESS_TOKEN_SECRET: "test-access-secret",
   REFRESH_TOKEN_SECRET: "test-refresh-secret",
+  ACCESS_TOKEN_EXPIRY: "15m",
+  REFRESH_TOKEN_EXPIRY: "7d",
   RESEND_API_KEY: "re_test",
   R2_ENDPOINT: "http://localhost:9",
   R2_ACCESS_KEY: "test",

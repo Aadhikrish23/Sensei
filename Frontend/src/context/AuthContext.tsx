@@ -17,7 +17,8 @@ type AuthContextType = {
   login: (email: string, password: string) => Promise<string>;
   refresh: () => Promise<void>;
   hasAttemptedRefresh: boolean;
-  verify: (token: string) => Promise<void>;
+  verify: (token: string, password: string) => Promise<void>;
+  changePassword: (current: string, password: string) => Promise<void>;
   logout: () => void;
   // Forget the session without calling the server, which no longer knows it.
   clearSession: () => void;
@@ -65,8 +66,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       clearSession();
     }
   };
-  const verify = async (token: string): Promise<void> => {
-    const userdata = await auth.userVerify(token);
+  const changePassword = async (current: string, password: string) => {
+    const token = await auth.changePassword(current, password);
+    setAccessToken(token);
+    tokenServices.setToken(token);
+  };
+  const verify = async (token: string, password: string): Promise<void> => {
+    const userdata = await auth.userVerify(token, password);
     if (!userdata.Data.accessToken || !userdata.Data.id) {
       throw new Error("Access token missing");
     }
@@ -141,6 +147,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         refresh,
         hasAttemptedRefresh,
         verify,
+        changePassword,
         logout,
         clearSession,
       }}
