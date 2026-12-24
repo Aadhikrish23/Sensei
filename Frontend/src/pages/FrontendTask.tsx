@@ -34,7 +34,7 @@ import {
   sectionTitle,
 } from "../components/ui/styles";
 import { clock } from "../utils/clock";
-import { readRun, saveRun, type Run } from "../utils/saved";
+import { readDraft, readRun, saveDraft, saveRun, type Run } from "../utils/saved";
 
 const BACK = { to: "/mocks/coding", label: "All problems" };
 
@@ -42,23 +42,6 @@ const BACK = { to: "/mocks/coding", label: "All problems" };
 const PREVIEW_DELAY_MS = 700;
 // The libraries it needs come from another site, which may never answer.
 const PREVIEW_LOAD_LIMIT_MS = 15000;
-
-// Drafts are a convenience, so blocked storage is ignored.
-const draftKey = (id: string) => `sensei-react:${id}`;
-const readDraft = (id: string) => {
-  try {
-    return localStorage.getItem(draftKey(id));
-  } catch {
-    return null;
-  }
-};
-const saveDraft = (id: string, code: string) => {
-  try {
-    localStorage.setItem(draftKey(id), code);
-  } catch {
-    // Nothing to do.
-  }
-};
 
 function Preview({ code }: { code: string }) {
   const [shown, setShown] = useState(code);
@@ -135,7 +118,7 @@ function Workspace({
 }) {
   const initialMode: Mode = resumed ? "INTERVIEW" : askedMode;
   const initial = (mode: Mode) =>
-    (mode === "PRACTICE" && readDraft(task.id)) || task.starter;
+    (mode === "PRACTICE" && readDraft(`react:${task.id}`)) || task.starter;
 
   const [mode, setMode] = useState<Mode>(initialMode);
   const [code, setCode] = useState(() => resumed?.code.react || initial(initialMode));
@@ -148,6 +131,7 @@ function Workspace({
   const [writable, setWritable] = useState(false);
   const markWritable = useCallback(() => setWritable(true), []);
   const [result, setResult] = useState<TaskReview | null>(null);
+  const [timeRanOut, setTimeRanOut] = useState(false);
   const autoSubmitted = useRef(false);
   // Names the finished interview in the address, so a refresh opens it again.
   const [, setParams] = useSearchParams();
@@ -183,7 +167,7 @@ function Workspace({
   const edit = (next: string) => {
     setCode(next);
     setPreviewOn(true);
-    if (!interview) saveDraft(task.id, next);
+    if (!interview) saveDraft(`react:${task.id}`, next);
     else keepRun(startedAt, next);
   };
 
@@ -211,13 +195,16 @@ function Workspace({
     setBusy(true);
     setResult(null);
     try {
+      const limit = mode === "INTERVIEW" ? task.minutes * 60 : 86400;
+      const timeTakenSeconds = Math.min(
+        limit,
+        startedAt ? Math.floor((Date.now() - startedAt) / 1000) : 0,
+      );
+      setTimeRanOut(timeTakenSeconds === limit);
       const reviewed = await frontendApi.submit(task.id, {
         mode,
         code,
-        timeTakenSeconds: Math.min(
-          mode === "INTERVIEW" ? task.minutes * 60 : 86400,
-          startedAt ? Math.floor((Date.now() - startedAt) / 1000) : 0,
-        ),
+        timeTakenSeconds,
       });
       setResult(reviewed);
       if (mode === "INTERVIEW") {
@@ -355,6 +342,11 @@ function Workspace({
               )}
             </section>
 
+            {finished && timeRanOut && (
+              <p role="status" className={text}>
+                The time ran out, so your code was handed in as it was.
+              </p>
+            )}
             {result && <ReviewCard solved={result.solved} review={result.review} />}
             {finished && result.attemptId && (
               <p className={`text-sm ${text}`}>

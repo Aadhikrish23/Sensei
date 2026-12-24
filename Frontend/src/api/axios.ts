@@ -1,6 +1,8 @@
 import axios, { type AxiosError } from "axios";
 import tokenServices from "../utils/tokenServices";
 import toast from "react-hot-toast";
+import { currentOwner } from "../utils/saved";
+import { sessionEnded } from "../utils/sessionEnded";
 
 declare module "axios" {
   export interface AxiosRequestConfig {
@@ -64,7 +66,7 @@ const showError = async (error: unknown) => {
 // 🔥 Refresh control
 // -----------------------------
 let isRefreshing = false;
-let refreshPromise: Promise<{ data: { Data: { accessToken: string } } }> | null = null;
+let refreshPromise: Promise<{ data: { Data: { accessToken: string; id: string } } }> | null = null;
 
 // -----------------------------
 // 🔥 Response Interceptor
@@ -91,9 +93,10 @@ apiClient.interceptors.response.use(
       originalRequest._retry = true;
 
       try {
+        let refreshed;
         // 🔒 Wait if refresh already happening
         if (isRefreshing && refreshPromise) {
-          await refreshPromise;
+          refreshed = await refreshPromise;
         } else {
           isRefreshing = true;
 
@@ -103,15 +106,23 @@ apiClient.interceptors.response.use(
             { withCredentials: true }
           );
 
-          const res = await refreshPromise;
+          refreshed = await refreshPromise;
 
-          const newToken = res.data.Data.accessToken;
+          const newToken = refreshed.data.Data.accessToken;
 
           tokenServices.setToken(newToken);
 
           apiClient.defaults.headers.common[
             "Authorization"
           ] = `Bearer ${newToken}`;
+        }
+
+        // Someone else signed in from another tab. This page still shows the
+        // work of whoever was here before, so it starts again as them.
+        const owner = currentOwner();
+        if (owner && refreshed.data.Data.id !== owner) {
+          window.location.reload();
+          return new Promise(() => {});
         }
 
         // 🔁 Retry original request
@@ -123,6 +134,12 @@ apiClient.interceptors.response.use(
 
         return apiClient(originalRequest);
       } catch (refreshError) {
+        // Too many requests, or no answer: the session may well still hold.
+        if (!sessionEnded(refreshError)) {
+          if (!originalRequest.silent) showError(refreshError);
+          return Promise.reject(refreshError);
+        }
+
         // ❌ Refresh failed → logout
         tokenServices.clearToken();
         tokenServices.triggerLogout();

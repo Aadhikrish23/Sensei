@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import Editor, { loader, type BeforeMount } from "@monaco-editor/react";
 import type { Language } from "../../lib/sandbox/runCode";
+import { indentLines } from "../../lib/indentLines";
 import { colors, syntax } from "../../theme/colors";
 import { muted, quietButton, text } from "../ui/styles";
 
@@ -81,6 +82,76 @@ const useEditor = () => {
   return state;
 };
 
+// Always works. Tab indents, as in the full editor, so Escape lets it go on to
+// the next control.
+function PlainEditor({
+  value,
+  onChange,
+  readOnly,
+  indent,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  readOnly?: boolean;
+  indent: string;
+}) {
+  const leaving = useRef(false);
+
+  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === "Escape") leaving.current = true;
+    if (event.key === "Escape" || event.key === "Shift") return;
+    const leave = leaving.current;
+    leaving.current = false;
+    if (event.key !== "Tab" || leave || readOnly) return;
+    if (event.ctrlKey || event.altKey || event.metaKey) return;
+
+    event.preventDefault();
+    const box = event.currentTarget;
+    const change = indentLines(
+      box.value,
+      box.selectionStart,
+      box.selectionEnd,
+      indent,
+      event.shiftKey,
+    );
+    if (!change) return;
+    box.setSelectionRange(change.from, change.to);
+    // Typed in by the browser, so undo still works.
+    if (!document.execCommand("insertText", false, change.text)) {
+      box.setRangeText(change.text);
+      onChange(box.value);
+    }
+    box.setSelectionRange(change.start, change.end);
+  };
+
+  return (
+    <>
+      <textarea
+        aria-label="Code editor"
+        aria-describedby={readOnly ? undefined : "plain-editor-keys"}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={onKeyDown}
+        onBlur={() => {
+          leaving.current = false;
+        }}
+        readOnly={readOnly}
+        spellCheck={false}
+        autoCapitalize="off"
+        autoCorrect="off"
+        wrap="off"
+        className={`block h-[380px] w-full resize-y bg-surface p-3 font-mono text-base leading-6 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent sm:text-sm ${text}`}
+      />
+      {!readOnly && (
+        <p id="plain-editor-keys" className={`border-t px-3 py-1 text-sm ${muted}`}>
+          Tab indents. To leave the editor with the keyboard, press Escape, then
+          Tab.
+        </p>
+      )}
+    </>
+  );
+}
+
 // The one code editor used by practice, interview and later frontend rounds.
 // It sits between the hairlines of the box that holds it.
 export default function CodeEditor({
@@ -129,16 +200,11 @@ export default function CodeEditor({
             Reload to try again
           </button>
         </div>
-        <textarea
-          aria-label="Code editor"
+        <PlainEditor
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={onChange}
           readOnly={readOnly}
-          spellCheck={false}
-          autoCapitalize="off"
-          autoCorrect="off"
-          wrap="off"
-          className={`block h-[380px] w-full resize-y bg-surface p-3 font-mono text-base leading-6 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent sm:text-sm ${text}`}
+          indent={language === "python" ? "    " : "  "}
         />
       </div>
     );
