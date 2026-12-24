@@ -5,6 +5,7 @@ import {
   clearSaved,
   readAnswer,
   readRun,
+  runningInterviews,
   saveAnswer,
   saveRun,
 } from "../../Frontend/src/utils/saved";
@@ -39,6 +40,17 @@ describe("work kept in the browser", () => {
     expect(readRun("coding", "two-sum", 25 * HOUR)).toBeNull();
     saveRun("coding", "two-sum", null);
     expect(readRun("coding", "two-sum", HOUR)).toBeNull();
+  });
+
+  it("lists the interviews under way, the latest first", () => {
+    const run = { startedAt: 1000, language: "python", code: {}, title: "Two sum", minutes: 20 };
+    saveRun("coding", "two-sum", run);
+    saveRun("react", "counter", { ...run, startedAt: 2000 });
+    localStorage.setItem("sensei-run:coding:broken", "{");
+    expect(runningInterviews(HOUR).map((r) => [r.kind, r.id])).toEqual([["react", "counter"], ["coding", "two-sum"]]);
+    expect(runningInterviews(25 * HOUR)).toEqual([]);
+    vi.stubGlobal("localStorage", undefined);
+    expect(runningInterviews(HOUR)).toEqual([]);
   });
 
   it("ignores what it cannot read", () => {

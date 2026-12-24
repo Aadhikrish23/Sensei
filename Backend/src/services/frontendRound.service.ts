@@ -1,7 +1,7 @@
 import { z } from "zod";
 import aiClient from "../lib/aiClient.js";
 import prisma from "../lib/prisma.js";
-import { FRONTEND_TASKS, findTask } from "../data/frontendTasks.js";
+import { FRONTEND_TASKS, TASK_PREFIX, findTask } from "../data/frontendTasks.js";
 import { AppError } from "../utils/AppError.js";
 import activityService from "./activity.service.js";
 import backlogService from "./backlog.service.js";
@@ -11,7 +11,7 @@ const PASS_SCORE = 7;
 const MINUTES = { easy: 20, medium: 30, hard: 45 };
 
 // Attempts share the table with coding problems under a prefixed id.
-const keyOf = (id: string) => `react:${id}`;
+const keyOf = (id: string) => `${TASK_PREFIX}${id}`;
 
 const score = z.coerce.number().min(0).max(10).transform(Math.round);
 const lines = z.array(z.string().transform((s) => s.slice(0, 500))).max(10);
@@ -33,6 +33,23 @@ const get = (id: string) => {
   return task;
 };
 
+// The review with each requirement in words, as the page shows it.
+const inWords = (review: Review, requirements: string[]) => ({
+  ...review,
+  requirements: requirements.map((text, i) => ({
+    text,
+    met: !!review.requirements[i],
+  })),
+});
+
+// The review kept with an attempt, or null when it has none that can be read.
+const storedReview = (id: string, stored: unknown) => {
+  const parsed = reviewSchema.safeParse(stored);
+  return parsed.success
+    ? inWords(parsed.data, findTask(id)?.requirements ?? [])
+    : null;
+};
+
 const list = async (userId: string) => {
   const attempts = await prisma.attempt.findMany({
     where: { userId, problemId: { startsWith: "react:" } },
@@ -52,9 +69,24 @@ const list = async (userId: string) => {
   });
 };
 
-const detail = (id: string) => {
+const detail = async (userId: string, id: string) => {
   const task = get(id);
-  return { ...task, minutes: MINUTES[task.difficulty] };
+  const attempts = await prisma.attempt.findMany({
+    where: { userId, problemId: keyOf(id) },
+    orderBy: { createdAt: "desc" },
+    take: 10,
+    select: {
+      id: true,
+      mode: true,
+      language: true,
+      testsPassed: true,
+      testsTotal: true,
+      timeTakenSeconds: true,
+      hintsUsed: true,
+      createdAt: true,
+    },
+  });
+  return { ...task, minutes: MINUTES[task.difficulty], attempts };
 };
 
 const submit = async (
@@ -97,7 +129,7 @@ const submit = async (
     (review.correctness + review.structure + review.accessibility) / 3;
   const solved = met === task.requirements.length && average >= PASS_SCORE;
 
-  await prisma.attempt.create({
+  const attempt = await prisma.attempt.create({
     data: {
       ...submission,
       userId,
@@ -139,15 +171,10 @@ const submit = async (
   }
 
   return {
+    attemptId: attempt.id,
     solved,
-    review: {
-      ...review,
-      requirements: task.requirements.map((text, i) => ({
-        text,
-        met: !!review.requirements[i],
-      })),
-    },
+    review: inWords(review, task.requirements),
   };
 };
 
-export default { list, detail, submit };
+export default { list, detail, submit, storedReview };

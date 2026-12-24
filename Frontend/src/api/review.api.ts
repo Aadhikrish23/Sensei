@@ -24,6 +24,20 @@ export interface TopicStrength {
   weak: boolean;
 }
 
+// How far along the suggested order someone is: one language, then DSA.
+export interface JobPath {
+  steps: {
+    step: "language" | "dsa";
+    course: { id: string; name: string } | null;
+    done: number;
+    total: number;
+    finished: boolean;
+  }[];
+  // Handed in or finished in the last 7 days.
+  codingWeek: number;
+  mocksWeek: number;
+}
+
 export interface Overview {
   total: number;
   streak: number;
@@ -43,6 +57,8 @@ export interface Overview {
     quizScores: { day: string; title: string; score: number }[];
   };
   plan: PlanStep[];
+  // Null for someone who only learns languages; absent on an older server.
+  path?: JobPath | null;
 }
 
 export default {

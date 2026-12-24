@@ -94,7 +94,7 @@ export default function CurriculumRoadmap({
           <button
             type="button"
             className={button}
-            disabled={busy || !studied}
+            disabled={busy}
             onClick={testMe}
           >
             {busy ? "Working..." : "Test me"}
@@ -115,7 +115,7 @@ export default function CurriculumRoadmap({
         <p className={`text-sm ${muted}`}>
           {studied
             ? "Test me is a 15-minute mock on the items you have started or finished."
-            : "Start or finish an item to be tested on it."}
+            : "Know this already? Test me is a 15-minute mock on the whole course. Once you start, it asks only about what you have studied."}
         </p>
       </section>
 

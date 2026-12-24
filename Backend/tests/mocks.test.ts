@@ -123,6 +123,61 @@ describe("general and course mocks", () => {
     await startMock(owner.auth, { company: "Procter & Gamble" }).expect(201);
   });
 
+  it("tests a whole course before it is started, when asked to", async () => {
+    const user = await makeUser();
+    const course = await makeCourse(user.id);
+    const items = { module: { courseId: course.id } };
+    await prisma.item.updateMany({ where: items, data: { status: "NOT_STARTED" } });
+    await prisma.item.updateMany({ where: { ...items, title: "Hooks" }, data: { type: "lesson", title: "Lesson: Hooks" } });
+    await prisma.item.updateMany({ where: { ...items, title: "Context" }, data: { type: "quiz", title: "Quiz: Hooks" } });
+
+    await startMock(user.auth, { round: "TOPIC", courseId: course.id, everything: true }).expect(201);
+
+    const [, payload] = aiPost.mock.calls.find(([url]) => url === "/generate-question")!;
+    // A lesson and its quiz are one topic, by its own name.
+    expect([...payload.matchAnalysis.missingSkills].sort()).toEqual(["Hooks", "Suspense"]);
+    const other = await makeUser();
+    await startMock(other.auth, { round: "TOPIC", courseId: course.id, everything: true }).expect(404);
+  });
+
+  it("says which finished interviews have anything to report", async () => {
+    const user = await makeUser();
+    const start = async () => (await startMock(user.auth, {}).expect(201)).body.data.sessionId as string;
+    const [empty, answered, running] = [await start(), await start(), await start()];
+    await answer(user.auth, answered, 1).expect(200);
+    for (const id of [empty, answered]) {
+      await request(app).post(`/api/interview/${id}/end`).set(user.auth).expect(200);
+    }
+
+    const list = (await request(app).get("/api/interview").set(user.auth).expect(200)).body.data;
+    const flags = Object.fromEntries(list.map((s: { id: string; hasReport: boolean }) => [s.id, s.hasReport]));
+    expect(flags).toEqual({ [empty]: false, [answered]: true, [running]: false });
+
+    // One finished before summaries were stored still has its answers.
+    await prisma.sessionSummary.deleteMany({ where: { sessionId: answered } });
+    const again = (await request(app).get("/api/interview").set(user.auth).expect(200)).body.data;
+    expect(again.find((s: { id: string }) => s.id === answered).hasReport).toBe(true);
+  });
+
+  it("keeps the suggested order to a job in sight", async () => {
+    const user = await makeUser();
+    const path = async () => (await reviews(user.auth)).path;
+    expect(await path()).toMatchObject({
+      steps: [{ step: "language", course: null, finished: false }, { step: "dsa", course: null }],
+      codingWeek: 0,
+      mocksWeek: 0,
+    });
+
+    const { id } = (await request(app).post("/api/courses").set(user.auth).send({ curriculum: "python" }).expect(201)).body.data;
+    await prisma.item.updateMany({ where: { module: { courseId: id }, type: "problem" }, data: { status: "DONE" } });
+    const { steps } = await path();
+    expect(steps[0]).toMatchObject({ course: { id }, finished: true });
+    expect(steps[0].done).toBe(steps[0].total);
+
+    await prisma.course.updateMany({ where: { userId: user.id }, data: { track: "LANGUAGE", curriculum: null } });
+    expect(await path()).toBeNull();
+  });
+
   it("ends after the planned questions, and reports each one", async () => {
     const user = await makeUser();
     const course = await makeCourse(user.id);

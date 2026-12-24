@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { isAxiosError } from "axios";
 import { Link, useSearchParams } from "react-router-dom";
 import AuthShell, { PasswordField } from "../components/AuthShell";
 import { link, muted, primaryButton, primaryLink, text } from "../components/ui/styles";
@@ -13,6 +14,8 @@ export default function VerifyEmail() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [verified, setVerified] = useState(false);
+  // The link was used before, so there is nothing left to do but sign in.
+  const [already, setAlready] = useState(false);
   const { verify, accessToken } = useAuth();
   const { form, focusInvalid } = useFocusInvalid();
 
@@ -31,6 +34,12 @@ export default function VerifyEmail() {
     } catch (failure) {
       // The API client shows the message.
       console.error(failure);
+      if (
+        isAxiosError<{ code?: string }>(failure) &&
+        failure.response?.data?.code === "ALREADY_VERIFIED"
+      ) {
+        setAlready(true);
+      }
     } finally {
       setBusy(false);
     }
@@ -44,6 +53,19 @@ export default function VerifyEmail() {
         </p>
         <Link to="/dashboard" className={`${primaryLink} mt-2 w-full`}>
           Go to dashboard
+        </Link>
+      </AuthShell>
+    );
+  }
+
+  if (already) {
+    return (
+      <AuthShell title="Verify your email">
+        <p role="status" className={text}>
+          Your email is already verified. You can sign in.
+        </p>
+        <Link to="/login" className={`${primaryLink} mt-2 w-full`}>
+          Go to sign in
         </Link>
       </AuthShell>
     );

@@ -23,6 +23,9 @@ export interface Run {
   startedAt: number;
   language: string;
   code: Record<string, string>;
+  // For the dashboard. Absent in one started before these were kept.
+  title?: string;
+  minutes?: number;
 }
 
 const runKey = (kind: "coding" | "react", id: string) => `sensei-run:${kind}:${id}`;
@@ -43,6 +46,24 @@ export const readRun = (kind: "coding" | "react", id: string, now = Date.now()):
 
 export const saveRun = (kind: "coding" | "react", id: string, run: Run | null) =>
   write(runKey(kind, id), run && JSON.stringify(run));
+
+// Every interview under way, the latest first.
+export const runningInterviews = (now = Date.now()) => {
+  let keys: string[] = [];
+  try {
+    keys = Object.keys(localStorage);
+  } catch {
+    // Blocked storage holds nothing.
+  }
+  return keys
+    .flatMap((key) => {
+      const [, kind, id] = /^sensei-run:(coding|react):(.+)$/.exec(key) ?? [];
+      if (kind !== "coding" && kind !== "react") return [];
+      const run = readRun(kind, id, now);
+      return run ? [{ ...run, kind, id } as const] : [];
+    })
+    .sort((a, b) => b.startedAt - a.startedAt);
+};
 
 // The answer being typed in an interview, for that one question.
 const answerKey = (sessionId: string) => `sensei-answer:${sessionId}`;

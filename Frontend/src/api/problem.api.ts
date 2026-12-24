@@ -1,4 +1,5 @@
 import apiClient from "./axios";
+import type { Review } from "./frontendRound.api";
 import type { Language, RunOutput } from "../lib/sandbox/runCode";
 
 export type Mode = "PRACTICE" | "INTERVIEW";
@@ -25,16 +26,44 @@ export interface Problem {
   minutes: number;
   hintCount: number;
   hints: string[];
-  attempts: {
-    id: string;
-    mode: Mode;
-    language: Language;
-    testsPassed: number;
-    testsTotal: number;
-    timeTakenSeconds: number;
-    hintsUsed: number;
-    createdAt: string;
-  }[];
+  attempts: AttemptSummary[];
+}
+
+// "jsx" is a React task, where the tests are the task's requirements.
+export interface AttemptSummary {
+  id: string;
+  mode: Mode;
+  language: Language | "jsx";
+  testsPassed: number;
+  testsTotal: number;
+  timeTakenSeconds: number;
+  hintsUsed: number;
+  createdAt: string;
+}
+
+interface AttemptPlace {
+  kind: "coding" | "react";
+  problemId: string;
+  title: string;
+  solved: boolean;
+}
+
+// A finished timed interview, as listed.
+export interface CodingInterview extends AttemptPlace {
+  id: string;
+  testsPassed: number;
+  testsTotal: number;
+  createdAt: string;
+  followUps: number;
+  answered: number;
+}
+
+// One attempt with its code and everything said about it.
+export interface SavedAttempt extends AttemptPlace, AttemptSummary {
+  code: string;
+  statement?: string;
+  followUps: FollowUp[] | null;
+  review: Review | null;
 }
 
 export interface Submission {
@@ -43,6 +72,8 @@ export interface Submission {
   testsPassed: number;
   testsTotal: number;
   results: { passed: boolean; ms: number; error?: string }[];
+  // Absent when the server is older than the app.
+  inBacklog?: boolean;
 }
 
 export interface FollowUp {
@@ -73,6 +104,14 @@ export default {
     apiClient.get<{ data: ProblemSummary[] }>("/problems").then(unwrap),
   get: (id: string) =>
     apiClient.get<{ data: Problem }>(`/problems/${id}`).then(unwrap),
+  interviews: () =>
+    apiClient
+      .get<{ data: CodingInterview[] }>("/problems/interviews")
+      .then(unwrap),
+  attempt: (id: string) =>
+    apiClient
+      .get<{ data: SavedAttempt }>(`/problems/attempts/${id}`)
+      .then(unwrap),
   hint: (id: string, mode: Mode) =>
     apiClient
       .post<{ data: { hints: string[] } }>(`/problems/${id}/hints`, { mode })

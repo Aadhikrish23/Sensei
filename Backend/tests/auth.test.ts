@@ -70,7 +70,11 @@ describe("confirming an email address", () => {
     const res = await post("verify-email", { token, password: PASSWORD }).expect(200);
     expect(res.body.Data.accessToken).toBeTruthy();
     await refresh(cookieOf(res)).expect(200);
-    await post("verify-email", { token, password: PASSWORD }).expect(400);
+    const used = await post("verify-email", { token, password: PASSWORD }).expect(400);
+    expect(used.body).toMatchObject({ code: "ALREADY_VERIFIED", message: expect.stringMatching(/already verified/) });
+    expect(used.headers["set-cookie"]).toBeUndefined();
+    const unknown = await post("verify-email", { token: "nope", password: PASSWORD }).expect(400);
+    expect(unknown.body.message).toMatch(/Invalid or expired/);
   });
 
   it("lets the address be signed up again until it is confirmed", async () => {
