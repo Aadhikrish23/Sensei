@@ -258,7 +258,7 @@ export const LESSONS_D: Record<string, Lesson> = {
     quiz: [
       {
         q: "Before merging intervals, how do you sort them?",
-        options: ["By length", "By start", "By end, descending", "No sort is needed"],
+        options: ["By length", "By start", "By the middle of each range", "No sort is needed"],
         answer: 1,
         why: "Sorting by start means each range can only overlap the last kept one.",
       },
@@ -405,7 +405,7 @@ export const LESSONS_D: Record<string, Lesson> = {
       {
         q: "Which steps rotate a square matrix 90 degrees clockwise in place?",
         options: [
-          "Reverse each column, then transpose",
+          "Transpose, then reverse each column",
           "Reverse the order of the rows only",
           "Transpose, then reverse each row",
           "Transpose twice",
@@ -563,7 +563,7 @@ export const LESSONS_D: Record<string, Lesson> = {
         why: "Subtracting 1 flips the lowest 1 and the zeros below it, so AND keeps everything except that lowest 1.",
       },
       {
-        q: "The numbers 0 to 3 with one missing are given as 3, 0, 1. How does XOR find the missing number?",
+        q: "The numbers 0 to 4 with one missing are given as 3, 0, 1, 4. How does XOR find the missing number?",
         options: [
           "XOR only the values together; the result is the missing number itself",
           "XOR every index and value, plus n; what is left is missing",

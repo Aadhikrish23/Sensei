@@ -155,7 +155,7 @@ export const LESSONS_C: Record<string, Lesson> = {
         q: "In union-find, find(a) equals find(b) before you add the edge a-b. What does the edge do?",
         options: [
           "It joins two groups",
-          "It changes nothing and is never needed",
+          "It adds a new group",
           "It splits a group",
           "It closes a cycle",
         ],
