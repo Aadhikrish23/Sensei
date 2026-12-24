@@ -112,6 +112,7 @@ export const errorHandler = (
     return res.status(statusCode).json({
       status: err instanceof AppError ? "ERROR" : "FAIL",
       message: known.message,
+      ...(err instanceof AppError ? { code: err.code } : {}),
     });
   }
 

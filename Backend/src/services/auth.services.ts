@@ -109,6 +109,14 @@ async function verifyEmail(token: string, password: string) {
   const user = await prisma.user.findUnique({
     where: { verificationToken: token },
   });
+  // The link stays known after it is used, so opening it again says so.
+  if (user?.isEmailVerified) {
+    throw new AppError(
+      "Your email is already verified. Sign in with your password.",
+      400,
+      "ALREADY_VERIFIED",
+    );
+  }
   if (!user?.verificationExpires || user.verificationExpires < new Date()) {
     throw badLink();
   }
@@ -126,7 +134,6 @@ async function verifyEmail(token: string, password: string) {
     where: { id: user.id, verificationToken: token, password: user.password },
     data: {
       isEmailVerified: true,
-      verificationToken: null,
       verificationExpires: null,
     },
   });

@@ -112,6 +112,8 @@ describe("requests the server cannot use", () => {
     await jd("title", "text/plain").expect(400);
     await jd(JSON.stringify({ title: "Kotlin role", rawText: TEXT, roleCategory: "c".repeat(101) })).expect(400);
     await jd(JSON.stringify({ title: "Kotlin role", rawText: `${TEXT}\u0000` })).expect(400);
+    const long = await jd(JSON.stringify({ title: "Kotlin role", rawText: "x".repeat(15001) })).expect(400);
+    expect(long.body.errors[0]).toBe("The job description is too long. Keep it to 15,000 characters.");
     await request(app).post("/api/auth/login").expect(400);
     await request(app).get("/api/jd/%E0%A4%A").set(user.auth).expect(400);
   });

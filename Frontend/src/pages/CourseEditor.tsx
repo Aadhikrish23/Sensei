@@ -92,16 +92,24 @@ function ItemRow({
       <span className={`w-[92px] shrink-0 font-mono text-xs font-medium ${kind.color}`}>{kind.label}</span>
       {linked ? (
         <div className="flex min-w-0 flex-[1_1_300px] flex-wrap gap-2">
-          <label className="min-w-0 flex-[2_1_200px]">
-            <span className="sr-only">Title</span>
-            <input
-              value={title}
-              maxLength={200}
-              onChange={(e) => setTitle(e.target.value)}
-              onBlur={saveTitle}
-              className={`${field} w-full`}
+          <div className="min-w-0 flex-[2_1_200px]">
+            <label className="block">
+              <span className="sr-only">Title</span>
+              <input
+                value={title}
+                maxLength={200}
+                onChange={(e) => setTitle(e.target.value)}
+                onBlur={saveTitle}
+                aria-invalid={!title.trim()}
+                aria-describedby={title.trim() ? undefined : `title-error-${item.id}`}
+                className={`${field} w-full`}
+              />
+            </label>
+            <FieldError
+              id={`title-error-${item.id}`}
+              message={title.trim() ? "" : `An item needs a title. It is still called "${item.title}".`}
             />
-          </label>
+          </div>
           <label className="min-w-0 flex-[1_1_140px]">
             <span className="sr-only">Link for {item.title}</span>
             <input

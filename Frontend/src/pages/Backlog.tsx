@@ -313,7 +313,8 @@ export default function Backlog() {
                 : "Entries"}
             </h2>
             <p className={`text-sm ${muted}`}>
-              Questions you answered poorly and items you flagged.
+              Questions you answered poorly, problems you missed or solved with
+              help, and items you flagged.
             </p>
           </div>
 
@@ -333,7 +334,7 @@ export default function Backlog() {
                 description={
                   filtered
                     ? "Change the filters to see other entries."
-                    : "Missed mock questions and flagged course items collect here."
+                    : "Missed mock questions, problems you needed help with and flagged course items collect here."
                 }
               />
             </div>

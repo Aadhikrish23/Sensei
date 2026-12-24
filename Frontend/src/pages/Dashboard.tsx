@@ -1,8 +1,13 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import interviewApi from "../api/interview.api";
-import reviewApi, { type Overview, type PlanStep } from "../api/review.api";
+import reviewApi, {
+  type JobPath,
+  type Overview,
+  type PlanStep,
+} from "../api/review.api";
 import PageHeader, { screenWidth } from "../components/PageHeader";
+import ProgressBar from "../components/ui/ProgressBar";
 import ScoreRow, { WeakMark } from "../components/ui/ScoreRow";
 import Skeleton from "../components/ui/Skeleton";
 import {
@@ -17,6 +22,7 @@ import {
 } from "../components/ui/styles";
 import type { AnswerRecord, InterviewSession } from "../types/interview.types";
 import { interviewName } from "../utils/interviewName";
+import { runningInterviews } from "../utils/saved";
 import { soFar } from "../utils/score";
 
 const MAX_TOPICS = 6;
@@ -59,6 +65,113 @@ function Pending({ failed, label }: { failed: boolean; label: string }) {
     </p>
   ) : (
     <Skeleton label={`Loading your ${label}`} />
+  );
+}
+
+// A timed coding interview runs in this browser: its clock and code are here.
+function RunningCoding({ run }: { run: ReturnType<typeof runningInterviews>[number] }) {
+  const [openedAt] = useState(Date.now);
+  const left = run.minutes
+    ? Math.ceil((run.startedAt + run.minutes * 60000 - openedAt) / 60000)
+    : null;
+  const timeUp = left !== null && left <= 0;
+
+  return (
+    <section className="flex flex-wrap items-center justify-between gap-5 rounded-xl border bg-surface px-5 py-5 sm:px-6">
+      <div className="min-w-0">
+        <h2 className="break-words text-[22px] font-semibold leading-tight tracking-tight">
+          {run.title ?? (run.kind === "react" ? "React interview" : "Coding interview")},{" "}
+          {timeUp ? "time is up" : "in progress"}
+        </h2>
+        <p className={`mt-1 ${muted}`}>
+          Timed {run.kind === "react" ? "React" : "coding"} interview.{" "}
+          {timeUp
+            ? "Opening it hands in the code you have."
+            : left !== null &&
+              `${plural(left, "minute")} left of ${run.minutes}.`}
+        </p>
+      </div>
+      <Link
+        to={`/${run.kind === "react" ? "frontend" : "coding"}/${run.id}`}
+        className={primaryLink}
+      >
+        {timeUp ? "Finish interview" : "Resume"}
+      </Link>
+    </section>
+  );
+}
+
+// The suggested order, and how far along it is.
+function Path({ path }: { path: JobPath }) {
+  const next = path.steps.find((s) => !s.finished)?.step;
+  const weekly = (count: number) =>
+    count ? `${count} in the last 7 days` : "None in the last 7 days";
+  const row = "flex flex-wrap items-center justify-between gap-x-5 gap-y-2 py-3";
+
+  return (
+    <section
+      aria-labelledby="job-path"
+      className="rounded-xl border p-[18px]"
+    >
+      <h2 id="job-path" className={sectionTitle}>
+        Preparing for a job
+      </h2>
+      <p className={muted}>
+        One step at a time, with a timed coding problem and a mock interview
+        every week or so. Add SQL, React or System design when the job asks for it.
+      </p>
+      <ol className="mt-2 divide-y">
+        {path.steps.map(({ step, course, done, total, finished }, i) => {
+          const name =
+            step === "language" ? "Learn Python or JavaScript" : "DSA for coding rounds";
+          return (
+            <li key={step} className={row}>
+              <div className="min-w-0 flex-[1_1_260px]">
+                <p className="font-medium">
+                  {i + 1}. {name}
+                  {step === next && (
+                    <span className="ml-2 text-sm text-accent">Next</span>
+                  )}
+                </p>
+                {course ? (
+                  <div className="mt-1 max-w-sm space-y-1.5">
+                    <p className={`text-sm tabular-nums ${muted}`}>
+                      {finished ? "Done" : `${done} of ${total} problems done`} in {course.name}
+                    </p>
+                    <ProgressBar
+                      label={`Progress in ${course.name}`}
+                      value={done}
+                      max={total || 1}
+                    />
+                  </div>
+                ) : (
+                  <p className={`text-sm ${muted}`}>Not started</p>
+                )}
+              </div>
+              <Link
+                to={course ? `/courses/${course.id}` : "/courses"}
+                className={buttonLink}
+              >
+                {course ? "Open course" : "Find the course"}
+                <span className="sr-only">: {name}</span>
+              </Link>
+            </li>
+          );
+        })}
+        <li className={row}>
+          <div className="min-w-0 flex-[1_1_260px]">
+            <p className="font-medium">Every week or so: a timed interview</p>
+            <p className={`text-sm tabular-nums ${muted}`}>
+              Coding: {weekly(path.codingWeek).toLowerCase()}. Mock interviews:{" "}
+              {weekly(path.mocksWeek).toLowerCase()}.
+            </p>
+          </div>
+          <Link to="/mocks" className={buttonLink}>
+            Start an interview
+          </Link>
+        </li>
+      </ol>
+    </section>
   );
 }
 
@@ -136,7 +249,7 @@ function Resume({
     return fresh
       ? panel(
           "Start with one thing",
-          "Preparing for a job? Learn Python or JavaScript first, then DSA, with a mock interview now and then. A mock needs no resume.",
+          "Start a course, or see where you stand with a mock interview. A mock needs no resume.",
           <>
             <Link to="/courses" className={buttonLink}>
               Browse courses
@@ -485,6 +598,8 @@ export default function Dashboard() {
   };
 
   const week = overview?.week;
+  // Read once: they start and end on their own pages.
+  const [running] = useState(() => runningInterviews());
 
   return (
     <>
@@ -499,12 +614,23 @@ export default function Dashboard() {
       </PageHeader>
 
       <div className={`flex flex-col gap-6 py-4 md:py-7 ${screenWidth}`}>
-        <Resume
-          sessions={sessions}
-          failed={failed.sessions}
-          fresh={overview?.total === 0 && sessions?.length === 0}
-          retry={retry}
-        />
+        {running.map((run) => (
+          <RunningCoding key={`${run.kind}:${run.id}`} run={run} />
+        ))}
+        {/* With a coding interview running, "none in progress" would be wrong. */}
+        {(!running.length ||
+          failed.sessions ||
+          sessions?.some((s) => !s.completed)) && (
+          <Resume
+            sessions={sessions}
+            failed={failed.sessions}
+            fresh={overview?.total === 0 && sessions?.length === 0}
+            retry={retry}
+          />
+        )}
+
+        {/* First for someone new, under today's tasks after that. */}
+        {overview?.path && overview.total === 0 && <Path path={overview.path} />}
 
         <div className="flex flex-wrap items-start gap-6">
           <Tasks
@@ -519,6 +645,8 @@ export default function Dashboard() {
             <Topics overview={overview} failed={failed.overview} />
           </div>
         </div>
+
+        {overview?.path && overview.total > 0 && <Path path={overview.path} />}
       </div>
     </>
   );

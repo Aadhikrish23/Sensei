@@ -6,6 +6,8 @@ export const mockSchema = z
     courseId: z.string().optional(),
     // A checkpoint on one module of the course
     moduleId: z.string().optional(),
+    // Test a course before starting it, on everything in it
+    everything: z.boolean().optional(),
     difficulty: z.enum(["easy", "medium", "hard"]),
     durationMinutes: z.number().int().min(5).max(60),
     company: z

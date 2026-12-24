@@ -110,6 +110,10 @@ export default function Course() {
       const session = await mockApi.start({
         round: "TOPIC",
         courseId,
+        // Someone who knows the subject can be tested before starting it.
+        everything: !course?.modules.some((m) =>
+          m.items.some((i) => i.status !== "NOT_STARTED"),
+        ),
         difficulty: "medium",
         durationMinutes: 15,
       });
@@ -266,14 +270,14 @@ export default function Course() {
               <p className={`text-sm ${muted}`}>
                 {studied
                   ? "Test me is a 15-minute mock on the items you have started or finished."
-                  : "Start or finish an item to be tested on it."}
+                  : "Know this already? Test me is a 15-minute mock on the whole course. Once you start, it asks only about what you have studied."}
               </p>
             )}
           </div>
           {testable && (
             <button
               className={primaryButton}
-              disabled={busy || !studied}
+              disabled={busy}
               onClick={testMe}
             >
               {busy ? "Working..." : "Test me"}

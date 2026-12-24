@@ -25,6 +25,9 @@ import toast from "react-hot-toast";
 import { errorMessage } from "../utils/errorMessage";
 import { formatDate } from "../utils/date";
 
+// The server's limit (Backend/src/validations/jd.validation.ts).
+const MAX_TEXT = 15000;
+
 export default function Jobs() {
   const [jobs, setJobs] = useState<JobDescription[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -43,6 +46,9 @@ export default function Jobs() {
   const [title, setTitle] = useState("");
   const [roleCategory, setRoleCategory] = useState("");
   const [rawText, setRawText] = useState("");
+
+  const length = rawText.trim().length;
+  const tooLong = length > MAX_TEXT;
 
   const showForm = adding || jobs?.length === 0;
 
@@ -88,6 +94,8 @@ export default function Jobs() {
       toast.error("Add a title and the job description text");
       return;
     }
+    // The message is under the text.
+    if (tooLong) return;
 
     setSaving(true);
     try {
@@ -106,8 +114,8 @@ export default function Jobs() {
 
       fetchJobs();
     } catch (error) {
+      // The API client says why.
       console.error(error);
-      toast.error("Failed to create the job description");
     } finally {
       setSaving(false);
     }
@@ -216,9 +224,19 @@ export default function Jobs() {
                 value={rawText}
                 onChange={(e) => setRawText(e.target.value)}
                 rows={6}
+                aria-invalid={tooLong}
+                aria-describedby="job-text-limit"
                 className={`${field} w-full`}
               />
             </label>
+            <p
+              id="job-text-limit"
+              role={tooLong ? "alert" : undefined}
+              className={`!mt-1 text-sm tabular-nums ${tooLong ? "text-danger" : muted}`}
+            >
+              {length.toLocaleString()} of {MAX_TEXT.toLocaleString()} characters.
+              {tooLong && " Shorten it to save this job."}
+            </p>
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"

@@ -9,6 +9,8 @@ export interface MockOptions {
   courseId?: string;
   // One group of a ready-made course.
   moduleId?: string;
+  // Ask about the whole course, not only what was started or finished.
+  everything?: boolean;
   difficulty: Difficulty;
   durationMinutes: number;
   company?: string;

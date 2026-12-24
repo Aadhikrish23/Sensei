@@ -1,6 +1,8 @@
 import prisma from "../lib/prisma.js";
 import { EvaluationLogModel } from "../models/EvaluationLog.js";
 import { findProblem } from "../data/problems.js";
+import courseService from "./course.service.js";
+import { CURRICULA } from "../data/curricula/index.js";
 import activityService from "./activity.service.js";
 import languageService from "./language.service.js";
 import studyTimeService from "./studyTime.service.js";
@@ -220,6 +222,52 @@ const todaysPlan = async (
   return steps;
 };
 
+// The order the ready-made courses are meant for: one language, then DSA.
+const PATH = [
+  { step: "language" as const, choices: ["python", "javascript"] },
+  { step: "dsa" as const, choices: ["dsa"] },
+];
+
+// How far along the way to an interview someone is. Null for a person who only
+// learns languages here.
+const jobPath = async (userId: string) => {
+  const weekAgo = new Date(Date.now() - 7 * DAY_MS);
+  const [courses, codingWeek, mocksWeek] = await Promise.all([
+    courseService.listCourses(userId),
+    prisma.attempt.count({
+      where: { userId, mode: "INTERVIEW", createdAt: { gte: weekAgo } },
+    }),
+    prisma.activityLog.count({
+      where: { userId, type: "MOCK_COMPLETED", createdAt: { gte: weekAgo } },
+    }),
+  ]);
+  if (courses.length && courses.every((c) => c.track === "LANGUAGE")) return null;
+
+  const steps = PATH.map(({ step, choices }) => {
+    // Someone's own edited copy no longer names its curriculum, only its title.
+    const [furthest] = courses
+      .filter(
+        (c) =>
+          c.track === "TECH" &&
+          choices.some((id) => c.curriculum === id || c.name === CURRICULA[id]?.name),
+      )
+      .sort(
+        (a, b) =>
+          b.progress.done / (b.progress.total || 1) -
+          a.progress.done / (a.progress.total || 1),
+      );
+    const { done, total } = furthest?.progress ?? { done: 0, total: 0 };
+    return {
+      step,
+      course: furthest ? { id: furthest.id, name: furthest.name } : null,
+      done,
+      total,
+      finished: total > 0 && done === total,
+    };
+  });
+  return { steps, codingWeek, mocksWeek };
+};
+
 const overview = async (userId: string, timeZone: string) => {
   const dayKey = dayKeyFor(timeZone);
   const now = new Date();
@@ -319,6 +367,7 @@ const overview = async (userId: string, timeZone: string) => {
         })),
     },
     plan: await todaysPlan(userId, topics),
+    path: await jobPath(userId),
   };
 };
 
