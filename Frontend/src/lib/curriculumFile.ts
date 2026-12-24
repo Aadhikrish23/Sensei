@@ -112,6 +112,26 @@ export class SheetError extends Error {
   }
 }
 
+// Options share a cell, separated by |. A | that belongs to an option is written
+// \| there, and backslashes right before it are doubled. Any other backslash
+// stays as it is, so files from before this rule read as they always did.
+const joinOptions = (options: string[]) =>
+  options.map((o) => o.replace(/(\\*)\|/g, "$1$1\\|")).join(" | ");
+
+const splitOptions = (cell: string) => {
+  const options = [""];
+  for (const part of cell.match(/\\*\||\\+|[^\\|]+/g) ?? []) {
+    const slashes = part.length - 1;
+    if (!part.endsWith("|")) options[options.length - 1] += part;
+    else if (slashes % 2) options[options.length - 1] += `${"\\".repeat((slashes - 1) / 2)}|`;
+    else {
+      options[options.length - 1] += "\\".repeat(slashes);
+      options.push("");
+    }
+  }
+  return options.map((o) => o.trim()).filter(Boolean);
+};
+
 // One row per item. Question rows that follow each other in a group make that
 // group's quiz.
 export const rowsToFile = (table: string[][], course: CurriculumFile["course"]): CurriculumFile => {
@@ -159,7 +179,7 @@ export const rowsToFile = (table: string[][], course: CurriculumFile["course"]):
     if (type === "lesson") {
       group.items.push({ type: "lesson", title: row.title, intro: row.note || undefined, text: row.content ?? "" });
     } else if (type === "question") {
-      const options = (row.content ?? "").split("|").map((o) => o.trim()).filter(Boolean);
+      const options = splitOptions(row.content ?? "");
       const answer = Number(row.answer);
       if (options.length < 2) {
         problems.push(`Row ${line}: put at least two options in the content column, separated by |.`);
@@ -302,7 +322,7 @@ export const fileToCsv = (file: CurriculumFile) => {
         rows.push([group.title, "lesson", item.title, "", "", "", item.intro, item.text ?? blocksToText(item.blocks ?? [])]);
       } else if (item.type === "quiz") {
         for (const q of item.questions) {
-          rows.push([group.title, "question", q.q, "", "", q.answer, q.why, q.options.join(" | ")]);
+          rows.push([group.title, "question", q.q, "", "", q.answer, q.why, joinOptions(q.options)]);
         }
       } else {
         rows.push([group.title, item.type, item.title, item.url, item.difficulty, "", item.note, ""]);
