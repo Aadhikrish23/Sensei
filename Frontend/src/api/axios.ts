@@ -2,6 +2,7 @@ import axios, { type AxiosError } from "axios";
 import tokenServices from "../utils/tokenServices";
 import toast from "react-hot-toast";
 import { currentOwner } from "../utils/saved";
+import { oneAtATime } from "../utils/otherTabs";
 import { sessionEnded } from "../utils/sessionEnded";
 
 declare module "axios" {
@@ -92,6 +93,8 @@ apiClient.interceptors.response.use(
 
       originalRequest._retry = true;
 
+      const owner = currentOwner();
+
       try {
         let refreshed;
         // 🔒 Wait if refresh already happening
@@ -100,13 +103,19 @@ apiClient.interceptors.response.use(
         } else {
           isRefreshing = true;
 
-          refreshPromise = axios.post(
-            `${API_BASE_URL}/api/auth/refresh`,
-            {},
-            { withCredentials: true }
+          refreshPromise = oneAtATime(() =>
+            axios.post(
+              `${API_BASE_URL}/api/auth/refresh`,
+              {},
+              // Other tabs may be waiting for it.
+              { withCredentials: true, timeout: 60000 }
+            )
           );
 
           refreshed = await refreshPromise;
+
+          // Signed out in another tab meanwhile: this page is on its way out.
+          if (owner && !currentOwner()) return Promise.reject(error);
 
           const newToken = refreshed.data.Data.accessToken;
 
@@ -119,7 +128,6 @@ apiClient.interceptors.response.use(
 
         // Someone else signed in from another tab. This page still shows the
         // work of whoever was here before, so it starts again as them.
-        const owner = currentOwner();
         if (owner && refreshed.data.Data.id !== owner) {
           window.location.reload();
           return new Promise(() => {});

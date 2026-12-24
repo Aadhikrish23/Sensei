@@ -17,8 +17,10 @@ import {
   setOwner,
 } from "../../Frontend/src/utils/saved";
 import { sessionEnded } from "../../Frontend/src/utils/sessionEnded";
+import { accountLeft, oneAtATime } from "../../Frontend/src/utils/otherTabs";
 import { indentLines } from "../../Frontend/src/lib/indentLines";
 import { passwordProblem } from "../../Frontend/src/utils/password";
+import jwt from "jsonwebtoken";
 import authValidation from "../src/validations/auth.validation.js";
 
 // Enough of localStorage: its keys are its own properties, as in a browser.
@@ -160,6 +162,31 @@ describe("a session that could not be renewed", () => {
     for (const status of [401, 403]) expect(sessionEnded({ response: { status } }), String(status)).toBe(true);
     for (const status of [408, 429, 500, 503]) expect(sessionEnded({ response: { status } }), String(status)).toBe(false);
     expect(sessionEnded(new Error("Network Error"))).toBe(false);
+  });
+});
+
+describe("a page open in another tab", () => {
+  const tokenOf = (id: string) => jwt.sign({ id, email: "é@example.test" }, "secret", { expiresIn: "15m" });
+
+  it("is left when its account signs out or another signs in, and only then", () => {
+    expect(accountLeft("asha", null)).toBe(true);
+    expect(accountLeft("asha", tokenOf("ben"))).toBe(true);
+    // The same person: another tab renewed the session.
+    expect(accountLeft("asha", tokenOf("asha"))).toBe(false);
+    // Nobody is signed in here, so there is nothing to leave and no reload.
+    expect(accountLeft(null, null)).toBe(false);
+    expect(accountLeft(null, tokenOf("ben"))).toBe(false);
+    // A token that cannot be read proves nothing. Reloading for it could repeat.
+    expect(accountLeft("asha", "unreadable")).toBe(false);
+  });
+
+  it("waits its turn to use the session cookie, where the browser can", async () => {
+    const request = vi.fn((_name: string, task: () => Promise<unknown>) => task());
+    vi.stubGlobal("navigator", { locks: { request } });
+    expect(await oneAtATime(async () => 1)).toBe(1);
+    expect(request).toHaveBeenCalledTimes(1);
+    vi.stubGlobal("navigator", {});
+    expect(await oneAtATime(async () => 2)).toBe(2);
   });
 });
 
