@@ -374,6 +374,8 @@ model Attempt {
   hintsUsed        Int
   solutionViewed   Boolean
   followUps        Json?
+  // How each hidden test went. Absent for attempts from before it was kept.
+  results          Json?
   // Set for React tasks, where meeting every requirement is not enough to pass
   solved           Boolean?
   createdAt        DateTime    @default(now())

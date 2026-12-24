@@ -315,12 +315,31 @@ describe("reports", () => {
         communicationAvg: 5,
         relevanceAvg: 5,
       },
-      [{ question: attack, answer: attack, missing: [attack] }],
+      [{ question: attack, answer: attack, score: 5, missing: [attack] }],
+      { category: attack, startedAt: new Date(), timeZone: attack },
     );
 
     expect(html).not.toContain("<img");
     expect(html).not.toContain("<script");
     expect(html).toContain("&lt;img src=x");
+  });
+
+  it("says in the PDF which interview it was, when, and each score", () => {
+    const html = (timeZone?: string) =>
+      buildReportHtml(
+        {},
+        {},
+        [
+          { question: "Q1", answer: "A1", score: 7, missing: [] },
+          { question: "Q2", answer: "", score: null, missing: [] },
+        ],
+        { category: "behavioral", startedAt: new Date("2026-12-24T20:00:00Z"), timeZone },
+      );
+    expect(html("Asia/Kolkata")).toContain("Behavioral interview, 25 Dec 2026, 01:30 GMT+5:30");
+    expect(html("Nowhere/Else")).toContain("24 Dec 2026, 20:00 UTC");
+    expect(html()).toContain("Question 1, 7 / 10<");
+    expect(html()).toContain("Question 2<");
+    expect(html()).not.toContain("<p></p>");
   });
 
   it("scores a theory-only interview out of 100", () => {

@@ -155,6 +155,20 @@ describe("coding problems", () => {
     await request(app).get(`/api/problems/attempts/${id}`).expect(401);
   });
 
+  it("keeps how each test went with the attempt", async () => {
+    const { auth } = await makeUser();
+    const outputs = RIGHT.map((o, i) =>
+      i === 0 ? { error: "SyntaxError: \0 \ud800 bad", ms: 1 } : i === 1 ? { value: "no", ms: 1 } : o,
+    );
+    const { attemptId } = (await submit(auth, outputs as typeof RIGHT, "INTERVIEW").expect(201)).body.data;
+    const saved = (await request(app).get(`/api/problems/attempts/${attemptId}`).set(auth).expect(200)).body.data;
+    expect(saved.results).toEqual([
+      { passed: false, error: "SyntaxError:  \ufffd bad" },
+      { passed: false, error: "Wrong answer" },
+      ...RIGHT.slice(2).map(() => ({ passed: true })),
+    ]);
+  });
+
   it("counts short or missing output as failed", async () => {
     const { auth } = await makeUser();
     const res = await submit(auth, RIGHT.slice(0, 2));
