@@ -15,6 +15,8 @@ export interface InterviewSession {
   reportGeneratedAt?: string | null
   // The overall score out of 100, once the interview is finished.
   sessionSummary?: { overallScore: number } | null
+  // Whether anything was answered. Absent when the server is older than the app.
+  hasReport?: boolean
 }
 
 export interface MatchResult {

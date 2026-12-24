@@ -100,6 +100,61 @@ describe("coding problems", () => {
     expect((await backlog(user.id))[0].status).toBe("CLEARED");
   });
 
+  it("says when a solve with help is on the backlog", async () => {
+    const user = await makeUser();
+    await request(app).post("/api/problems/two-sum/hints").set(user.auth).send({ mode: "PRACTICE" }).expect(200);
+    expect((await submit(user.auth, RIGHT)).body.data).toMatchObject({ solved: true, inBacklog: true });
+    expect((await submit(user.auth, RIGHT)).body.data).toMatchObject({ solved: true, inBacklog: false });
+  });
+
+  it("records nothing when the language could not be loaded", async () => {
+    const user = await makeUser();
+    for (const error of ["Python could not be loaded. Check your connection.", "The runtime took too long to load"]) {
+      const res = await request(app)
+        .post("/api/problems/two-sum/attempts")
+        .set(user.auth)
+        .send({ mode: "INTERVIEW", language: "python", code: "x", timeTakenSeconds: 5, outputs: RIGHT.map(() => ({ error, ms: 0 })) })
+        .expect(422);
+      expect(res.body.message).toMatch(/nothing was recorded/);
+    }
+    expect(await prisma.attempt.count({ where: { userId: user.id } })).toBe(0);
+    expect(await backlog(user.id)).toEqual([]);
+  });
+
+  it("keeps a finished interview with its code, questions and scores", async () => {
+    const owner = await makeUser();
+    await submit(owner.auth, RIGHT);
+    const id = (await submit(owner.auth, RIGHT, "INTERVIEW")).body.data.attemptId;
+    const get = (path: string, auth: Auth) => request(app).get(`/api/problems/${path}`).set(auth);
+
+    expect((await get(`attempts/${id}`, owner.auth).expect(200)).body.data).toMatchObject({
+      kind: "coding", problemId: "two-sum", title: "Two sum", mode: "INTERVIEW",
+      code: "function twoSum(){}", solved: true, followUps: null, review: null,
+    });
+
+    await request(app).post(`/api/problems/attempts/${id}/follow-ups`).set(owner.auth).expect(200);
+    await request(app)
+      .post(`/api/problems/attempts/${id}/follow-ups/0`)
+      .set(owner.auth)
+      .send({ answerText: "Linear" })
+      .expect(200);
+
+    const saved = (await get(`attempts/${id}`, owner.auth).expect(200)).body.data;
+    expect(saved.followUps).toEqual([
+      { question: "What is the complexity?", answer: "Linear", score: 8, feedback: ["brief"] },
+      { question: "What about empty input?" },
+    ]);
+    const list = (await get("interviews", owner.auth).expect(200)).body.data;
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ id, title: "Two sum", testsPassed: 5, followUps: 2, answered: 1 });
+
+    const other = await makeUser();
+    await get(`attempts/${id}`, other.auth).expect(404);
+    expect((await get("interviews", other.auth).expect(200)).body.data).toEqual([]);
+    await request(app).get("/api/problems/interviews").expect(401);
+    await request(app).get(`/api/problems/attempts/${id}`).expect(401);
+  });
+
   it("counts short or missing output as failed", async () => {
     const { auth } = await makeUser();
     const res = await submit(auth, RIGHT.slice(0, 2));

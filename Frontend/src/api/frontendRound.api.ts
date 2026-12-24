@@ -1,5 +1,5 @@
 import apiClient from "./axios";
-import type { Mode } from "./problem.api";
+import type { AttemptSummary, Mode } from "./problem.api";
 
 export interface TaskSummary {
   id: string;
@@ -17,18 +17,24 @@ export interface Task {
   requirements: string[];
   starter: string;
   minutes: number;
+  // Absent when the server is older than the app.
+  attempts?: AttemptSummary[];
+}
+
+export interface Review {
+  correctness: number;
+  structure: number;
+  accessibility: number;
+  requirements: { text: string; met: boolean }[];
+  strengths: string[];
+  problems: string[];
 }
 
 export interface TaskReview {
+  // Absent when the server is older than the app.
+  attemptId?: string;
   solved: boolean;
-  review: {
-    correctness: number;
-    structure: number;
-    accessibility: number;
-    requirements: { text: string; met: boolean }[];
-    strengths: string[];
-    problems: string[];
-  };
+  review: Review;
 }
 
 const unwrap = <T>(response: { data: { data: T } }) => response.data.data;

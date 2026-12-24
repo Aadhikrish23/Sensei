@@ -60,6 +60,31 @@ describe("frontend round", () => {
     expect(list.body.data[0]).toMatchObject({ id: "counter", attempts: 2, solved: true });
   });
 
+  it("keeps the review of an interview with its code", async () => {
+    const user = await makeUser();
+    aiPost.mockResolvedValueOnce({ data: { ...good, requirements: [true, false], problems: ["no labels"] } });
+    const { attemptId } = (
+      await request(app)
+        .post("/api/frontend/counter/submissions")
+        .set(user.auth)
+        .send({ mode: "INTERVIEW", code: "function App() {}", timeTakenSeconds: 30 })
+        .expect(201)
+    ).body.data;
+
+    const saved = (await request(app).get(`/api/problems/attempts/${attemptId}`).set(user.auth).expect(200)).body.data;
+    expect(saved).toMatchObject({
+      kind: "react", problemId: "counter", code: "function App() {}", solved: false,
+      followUps: null, review: { correctness: 9, problems: ["no labels"] },
+    });
+    expect(saved.review.requirements.map((r: { met: boolean }) => r.met)).toEqual([true, false, false, false]);
+    expect(saved.review.requirements[0].text).toBeTruthy();
+
+    const list = (await request(app).get("/api/problems/interviews").set(user.auth).expect(200)).body.data;
+    expect(list[0]).toMatchObject({ id: attemptId, kind: "react", followUps: 0, testsPassed: 1 });
+    const task = (await request(app).get("/api/frontend/counter").set(user.auth).expect(200)).body.data;
+    expect(task.attempts.map((a: { id: string }) => a.id)).toEqual([attemptId]);
+  });
+
   it("rejects a malformed review without recording an attempt", async () => {
     const user = await makeUser();
     aiPost.mockResolvedValueOnce({ data: { correctness: "great" } });

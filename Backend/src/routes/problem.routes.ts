@@ -18,6 +18,15 @@ const handle = (
   });
 
 problemRouter.get("/", handle((_req, userId) => problemService.list(userId)));
+// Before "/:id", which would take the word for a problem.
+problemRouter.get(
+  "/interviews",
+  handle((_req, userId) => problemService.interviews(userId)),
+);
+problemRouter.get(
+  "/attempts/:id",
+  handle((_req, userId, id) => problemService.attemptDetail(userId, id)),
+);
 problemRouter.get(
   "/:id",
   handle((_req, userId, id) => problemService.detail(userId, id)),

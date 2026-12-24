@@ -11,6 +11,7 @@ import problemApi, { type FollowUp } from "../../api/problem.api";
 import ReadAloud from "../ReadAloud";
 import SpeakAnswer from "../SpeakAnswer";
 import { addPhrase } from "../../lib/addPhrase";
+import { readAnswer, saveAnswer } from "../../utils/saved";
 import { button, card, field, muted, text, sectionTitle } from "../ui/styles";
 
 function VoiceAnswer({
@@ -49,17 +50,31 @@ function VoiceAnswer({
   );
 }
 
+// What is being typed is kept in the browser, one entry per question.
+const draftId = (attemptId: string, index: number) => `${attemptId}:${index}`;
+const savedDrafts = (attemptId: string, items: FollowUp[]) =>
+  Object.fromEntries(
+    items.map((_, i) => [i, readAnswer(draftId(attemptId, i), i)]),
+  );
+
 // The interviewer's questions after a timed submission.
 export default function FollowUps({
   attemptId,
+  saved,
   onAllAnswered,
 }: {
   attemptId: string;
-  onAllAnswered: () => void;
+  // On an interview opened again: its questions so far, or null when they were
+  // never asked. Then they wait for a press, as asking takes the AI.
+  saved?: FollowUp[] | null;
+  onAllAnswered?: () => void;
 }) {
-  const [items, setItems] = useState<FollowUp[] | null>(null);
+  const [items, setItems] = useState<FollowUp[] | null>(saved ?? null);
+  const [waiting, setWaiting] = useState(saved === null);
   const [failed, setFailed] = useState(false);
-  const [drafts, setDrafts] = useState<Record<number, string>>({});
+  const [drafts, setDrafts] = useState<Record<number, string>>(() =>
+    savedDrafts(attemptId, saved ?? []),
+  );
   const [busy, setBusy] = useState<number | null>(null);
   // One microphone, so one question records at a time.
   const [recording, setRecording] = useState<number | null>(null);
@@ -69,19 +84,32 @@ export default function FollowUps({
     setFailed(false);
     problemApi
       .followUps(attemptId)
-      .then((data) => setItems(data.followUps))
+      .then((data) => {
+        setItems(data.followUps);
+        setDrafts(savedDrafts(attemptId, data.followUps));
+      })
       .catch(() => setFailed(true));
   }, [attemptId]);
 
   useEffect(() => {
-    if (asked.current) return;
+    if (asked.current || saved !== undefined) return;
     asked.current = true;
     load();
-  }, [load]);
+  }, [load, saved]);
+
+  useEffect(() => {
+    items?.forEach((item, i) =>
+      saveAnswer(
+        draftId(attemptId, i),
+        i,
+        item.score === undefined ? (drafts[i] ?? "") : "",
+      ),
+    );
+  }, [attemptId, items, drafts]);
 
   const done = !!items?.every((item) => item.score !== undefined);
   useEffect(() => {
-    if (done) onAllAnswered();
+    if (done) onAllAnswered?.();
   }, [done, onAllAnswered]);
 
   const answer = async (event: FormEvent, index: number) => {
@@ -112,6 +140,22 @@ export default function FollowUps({
             Try again
           </button>
         </p>
+      ) : waiting ? (
+        <div className="space-y-3">
+          <p className={muted}>
+            The interviewer has not asked about this code yet.
+          </p>
+          <button
+            type="button"
+            className={button}
+            onClick={() => {
+              setWaiting(false);
+              load();
+            }}
+          >
+            Ask me the follow-up questions
+          </button>
+        </div>
       ) : !items ? (
         <p role="status" className={muted}>
           The interviewer is reading your code...

@@ -25,6 +25,7 @@ import {
 } from "../components/ui/styles";
 import { interviewName } from "../utils/interviewName";
 import { formatDateTime } from "../utils/date";
+import CodingInterviews from "../components/code/CodingInterviews";
 import MockStarter from "../components/MockStarter";
 import { pageBody } from "../components/PageHeader";
 import EmptyState from "../components/ui/EmptyState";
@@ -127,24 +128,28 @@ function History() {
                 ? "Not finished"
                 : session.sessionSummary
                   ? `${Math.round(session.sessionSummary.overallScore)} / 100`
-                  : "Finished"}
+                  : session.hasReport === false
+                    ? "Nothing answered"
+                    : "Finished"}
             </Cell>
             <Cell kind="actions">
-              <button
-                type="button"
-                onClick={() =>
-                  session.completed
-                    ? // The reports page opens it.
-                      navigate("/mocks/reports", {
-                        state: { report: session.id },
-                      })
-                    : navigate(`/interview/${session.id}`)
-                }
-                className={button}
-              >
-                {session.completed ? "View report" : "Resume"}
-                {context}
-              </button>
+              {(!session.completed || session.hasReport !== false) && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    session.completed
+                      ? // The reports page opens it.
+                        navigate("/mocks/reports", {
+                          state: { report: session.id },
+                        })
+                      : navigate(`/interview/${session.id}`)
+                  }
+                  className={button}
+                >
+                  {session.completed ? "View report" : "Resume"}
+                  {context}
+                </button>
+              )}
             </Cell>
           </Row>
         );
@@ -365,6 +370,8 @@ export default function InterviewSetup() {
       </div>
 
       <History />
+
+      <CodingInterviews shown={SHOWN} />
     </div>
   );
 }

@@ -8,6 +8,9 @@ export type FrontendTask = {
   starter: string;
 };
 
+// Before a task's id wherever attempts and the backlog also hold coding problems.
+export const TASK_PREFIX = "react:";
+
 export const FRONTEND_TASKS: FrontendTask[] = [
   {
     id: "counter",

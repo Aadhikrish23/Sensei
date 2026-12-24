@@ -1,7 +1,8 @@
-import Editor, { type BeforeMount } from "@monaco-editor/react";
+import { useEffect, useState } from "react";
+import Editor, { loader, type BeforeMount } from "@monaco-editor/react";
 import type { Language } from "../../lib/sandbox/runCode";
 import { colors, syntax } from "../../theme/colors";
-import { muted } from "../ui/styles";
+import { muted, quietButton, text } from "../ui/styles";
 
 const THEME = "sensei";
 
@@ -49,19 +50,100 @@ const defineTheme: BeforeMount = (monaco) =>
     },
   });
 
+// The editor is downloaded when it is first needed. One that has not arrived by
+// then is on a network that blocks it or is too slow for it.
+const LOAD_LIMIT_MS = 15000;
+
+// Whether to draw the full editor, or a plain box that always works.
+const useEditor = () => {
+  const [state, setState] = useState<"loading" | "full" | "plain">("loading");
+
+  useEffect(() => {
+    // Whichever comes first stays: nobody's typing is interrupted by a swap.
+    const settle = (next: "full" | "plain") =>
+      setState((current) => (current === "loading" ? next : current));
+    const timer = setTimeout(() => settle("plain"), LOAD_LIMIT_MS);
+    const loading = loader.init();
+    loading.then(
+      () => settle("full"),
+      (error) => {
+        if (error?.type === "cancelation") return;
+        console.error(error);
+        settle("plain");
+      },
+    );
+    return () => {
+      clearTimeout(timer);
+      loading.cancel();
+    };
+  }, []);
+
+  return state;
+};
+
 // The one code editor used by practice, interview and later frontend rounds.
 // It sits between the hairlines of the box that holds it.
 export default function CodeEditor({
   language,
   value,
   onChange,
+  onReady,
   readOnly,
 }: {
   language: Language;
   value: string;
   onChange: (value: string) => void;
+  // There is something to type in, whichever editor it is.
+  onReady: () => void;
   readOnly?: boolean;
 }) {
+  const state = useEditor();
+
+  useEffect(() => {
+    if (state !== "loading") onReady();
+  }, [state, onReady]);
+
+  if (state === "loading") {
+    return (
+      <div className="flex h-[420px] items-center justify-center border-y bg-surface">
+        <p role="status" className={muted}>
+          Loading editor...
+        </p>
+      </div>
+    );
+  }
+
+  if (state === "plain") {
+    return (
+      <div className="border-y bg-surface">
+        <div role="status" className="flex flex-wrap items-center gap-x-2 border-b px-3 py-1">
+          <p className={`text-sm ${text}`}>
+            The full editor could not be downloaded, so this is a plain one. Your
+            code is kept.
+          </p>
+          <button
+            type="button"
+            className={`${quietButton} -ml-3`}
+            onClick={() => window.location.reload()}
+          >
+            Reload to try again
+          </button>
+        </div>
+        <textarea
+          aria-label="Code editor"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          readOnly={readOnly}
+          spellCheck={false}
+          autoCapitalize="off"
+          autoCorrect="off"
+          wrap="off"
+          className={`block h-[380px] w-full resize-y bg-surface p-3 font-mono text-base leading-6 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent sm:text-sm ${text}`}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="border-y bg-surface">
       <Editor

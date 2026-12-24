@@ -24,7 +24,10 @@ router.get(
 router.get(
   "/:id",
   asyncHandler(async (req: Request, res: Response) => {
-    const data = frontendRoundService.detail(req.params.id as string);
+    const data = await frontendRoundService.detail(
+      req.user!.id,
+      req.params.id as string,
+    );
     res.json({ status: "SUCCESS", data });
   }),
 );

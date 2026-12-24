@@ -1,12 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
+import {
+  Link,
+  Navigate,
+  useLocation,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
 import frontendApi, {
   type Task,
   type TaskReview,
 } from "../api/frontendRound.api";
 import type { Mode } from "../api/problem.api";
+import AttemptTable from "../components/code/AttemptTable";
 import CodeEditor from "../components/code/CodeEditor";
-import { previewDocument } from "../lib/sandbox/preview";
+import ReviewCard from "../components/code/ReviewCard";
+import {
+  PREVIEW_READY,
+  PREVIEW_UNAVAILABLE,
+  previewDocument,
+} from "../lib/sandbox/preview";
 import PageHeader, { pageBody } from "../components/PageHeader";
 import LoadError from "../components/ui/LoadError";
 import Skeleton from "../components/ui/Skeleton";
@@ -15,17 +27,21 @@ import {
   buttonLink,
   card,
   field,
+  link,
   muted,
   primaryButton,
   text,
   sectionTitle,
 } from "../components/ui/styles";
+import { clock } from "../utils/clock";
 import { readRun, saveRun, type Run } from "../utils/saved";
 
 const BACK = { to: "/mocks/coding", label: "All problems" };
 
 // Redraw the preview once typing pauses.
 const PREVIEW_DELAY_MS = 700;
+// The libraries it needs come from another site, which may never answer.
+const PREVIEW_LOAD_LIMIT_MS = 15000;
 
 // Drafts are a convenience, so blocked storage is ignored.
 const draftKey = (id: string) => `sensei-react:${id}`;
@@ -44,28 +60,66 @@ const saveDraft = (id: string, code: string) => {
   }
 };
 
-const clock = (seconds: number) =>
-  `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-
 function Preview({ code }: { code: string }) {
   const [shown, setShown] = useState(code);
+  const [tries, setTries] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const frame = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => setShown(code), PREVIEW_DELAY_MS);
     return () => clearTimeout(timer);
   }, [code]);
 
+  useEffect(() => {
+    const timer = setTimeout(() => setFailed(true), PREVIEW_LOAD_LIMIT_MS);
+    const hear = (event: MessageEvent) => {
+      if (event.source !== frame.current?.contentWindow) return;
+      if (event.data !== PREVIEW_READY && event.data !== PREVIEW_UNAVAILABLE) return;
+      clearTimeout(timer);
+      setFailed(event.data === PREVIEW_UNAVAILABLE);
+    };
+    window.addEventListener("message", hear);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("message", hear);
+    };
+  }, [shown, tries]);
+
   return (
-    <iframe
-      // A new frame each time, so no state or timers carry over.
-      key={shown}
-      title="Live preview"
-      // No "allow-same-origin": the preview cannot touch the app.
-      sandbox="allow-scripts allow-forms"
-      srcDoc={previewDocument(shown)}
-      // The preview is the person's own page: white, like a browser's.
-      className="block h-72 w-full rounded-b-[9px] border-t bg-white [color-scheme:light]"
-    />
+    <>
+      {failed && (
+        <div role="alert" className={`space-y-3 border-t p-3 ${text}`}>
+          <p>
+            The preview's libraries could not be downloaded, so your component
+            can't be shown here. That is not a fault in your code, and you can
+            still submit it for review.
+          </p>
+          <button
+            type="button"
+            className={button}
+            onClick={() => {
+              setFailed(false);
+              setTries((n) => n + 1);
+            }}
+          >
+            Try the preview again
+          </button>
+        </div>
+      )}
+      <iframe
+        ref={frame}
+        hidden={failed}
+        // A new frame each time, so no state or timers carry over.
+        key={`${tries}:${shown}`}
+        title="Live preview"
+        // No "allow-same-origin": the preview cannot touch the app.
+        sandbox="allow-scripts allow-forms"
+        srcDoc={previewDocument(shown)}
+        // The preview is the person's own page: white, like a browser's.
+        className="block h-72 w-full rounded-b-[9px] border-t bg-white [color-scheme:light]"
+      />
+    </>
   );
 }
 
@@ -90,8 +144,13 @@ function Workspace({
   );
   const [now, setNow] = useState(Date.now);
   const [busy, setBusy] = useState(false);
+  // Nothing can be handed in before it can be written.
+  const [writable, setWritable] = useState(false);
+  const markWritable = useCallback(() => setWritable(true), []);
   const [result, setResult] = useState<TaskReview | null>(null);
   const autoSubmitted = useRef(false);
+  // Names the finished interview in the address, so a refresh opens it again.
+  const [, setParams] = useSearchParams();
 
   // A saved draft is not run until asked: the preview stops runaway loops, but
   // other heavy code in it could still freeze the tab on every visit.
@@ -113,7 +172,13 @@ function Workspace({
   // Kept with its clock, so a refresh does not end the interview.
   const keepRun = (startedAt: number | null, code: string) =>
     startedAt !== null &&
-    saveRun("react", task.id, { startedAt, language: "react", code: { react: code } });
+    saveRun("react", task.id, {
+      startedAt,
+      language: "react",
+      code: { react: code },
+      title: task.title,
+      minutes: task.minutes,
+    });
 
   const edit = (next: string) => {
     setCode(next);
@@ -124,6 +189,7 @@ function Workspace({
 
   const restart = (next: Mode) => {
     saveRun("react", task.id, null);
+    setParams({}, { replace: true });
     setMode(next);
     setCode(initial(next));
     setPreviewOn(initial(next) === task.starter);
@@ -133,28 +199,41 @@ function Workspace({
     autoSubmitted.current = false;
   };
 
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
+
   const submit = useCallback(async () => {
     setBusy(true);
     setResult(null);
     try {
-      setResult(
-        await frontendApi.submit(task.id, {
-          mode,
-          code,
-          timeTakenSeconds: Math.min(
-            mode === "INTERVIEW" ? task.minutes * 60 : 86400,
-            startedAt ? Math.floor((Date.now() - startedAt) / 1000) : 0,
-          ),
-        }),
-      );
-      if (mode === "INTERVIEW") saveRun("react", task.id, null);
+      const reviewed = await frontendApi.submit(task.id, {
+        mode,
+        code,
+        timeTakenSeconds: Math.min(
+          mode === "INTERVIEW" ? task.minutes * 60 : 86400,
+          startedAt ? Math.floor((Date.now() - startedAt) / 1000) : 0,
+        ),
+      });
+      setResult(reviewed);
+      if (mode === "INTERVIEW") {
+        saveRun("react", task.id, null);
+        // Not when the page was left meanwhile: this would come back to it.
+        if (here.current && reviewed.attemptId) {
+          setParams({ attempt: reviewed.attemptId }, { replace: true });
+        }
+      }
     } catch (error) {
       // The API client shows the message.
       console.error(error);
     } finally {
       setBusy(false);
     }
-  }, [task.id, task.minutes, mode, code, startedAt]);
+  }, [task.id, task.minutes, mode, code, startedAt, setParams]);
 
   // Time up submits whatever is there, once.
   useEffect(() => {
@@ -195,6 +274,9 @@ function Workspace({
                   scope, so no imports are needed.
                 </p>
               </section>
+              {!interview && !!task.attempts?.length && (
+                <AttemptTable attempts={task.attempts} />
+              )}
             </div>
           )}
 
@@ -249,12 +331,13 @@ function Workspace({
                     language="javascript"
                     value={code}
                     onChange={edit}
+                    onReady={markWritable}
                     readOnly={finished}
                   />
                   <div className="flex flex-wrap items-center gap-2 p-3">
                     <button
                       className={primaryButton}
-                      disabled={busy || finished || !code.trim()}
+                      disabled={busy || finished || !writable || !code.trim()}
                       onClick={submit}
                     >
                       {busy ? "Reviewing..." : "Submit for review"}
@@ -272,40 +355,15 @@ function Workspace({
               )}
             </section>
 
-            {result && (
-              <div role="status" className={`space-y-3 ${card} ${text}`}>
-                <p className="text-lg font-semibold">
-                  {result.solved ? "Passed" : "Not passed yet"}
-                </p>
-                <p className="tabular-nums">
-                  Correctness {result.review.correctness}/10, structure{" "}
-                  {result.review.structure}/10, accessibility{" "}
-                  {result.review.accessibility}/10
-                </p>
-                <ul className="divide-y border-y text-sm">
-                  {result.review.requirements.map((r) => (
-                    <li key={r.text} className="py-1.5">
-                      <span className="font-semibold">
-                        {r.met ? "Met" : "Not met"}:{" "}
-                      </span>
-                      {r.text}
-                    </li>
-                  ))}
-                </ul>
-                {result.review.strengths.length > 0 && (
-                  <p className="text-sm">
-                    Went well: {result.review.strengths.join(" ")}
-                  </p>
-                )}
-                {result.review.problems.length > 0 && (
-                  <p className="text-sm">
-                    To fix: {result.review.problems.join(" ")}
-                  </p>
-                )}
-                <p className={`text-sm ${muted}`}>
-                  This is an AI reading of your code, not an automated test.
-                </p>
-              </div>
+            {result && <ReviewCard solved={result.solved} review={result.review} />}
+            {finished && result.attemptId && (
+              <p className={`text-sm ${text}`}>
+                This interview is saved.{" "}
+                <Link to={`/attempts/${result.attemptId}`} className={link}>
+                  Open the saved copy
+                </Link>{" "}
+                or find it later under Reports.
+              </p>
             )}
 
             {!waiting && (
@@ -339,6 +397,9 @@ export default function FrontendTask() {
   const location = useLocation();
   const initialMode: Mode =
     location.state?.mode === "INTERVIEW" ? "INTERVIEW" : "PRACTICE";
+  // Read once, on arrival: a finished interview to show instead of a new start.
+  const [params] = useSearchParams();
+  const [finished] = useState(() => params.get("attempt"));
   const [task, setTask] = useState<Task | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -349,6 +410,10 @@ export default function FrontendTask() {
       .then(setTask)
       .catch(() => setFailed(true));
   }, [taskId, attempt]);
+
+  if (finished) {
+    return <Navigate to={`/attempts/${encodeURIComponent(finished)}`} replace />;
+  }
 
   if (!failed && task && task.id === taskId) {
     return (

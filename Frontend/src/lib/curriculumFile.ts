@@ -74,8 +74,15 @@ export const parseCsv = (source: string): string[][] => {
   return rows.filter((r) => r.some((v) => v.trim()));
 };
 
+// A spreadsheet takes a cell that starts like this for a formula. An apostrophe
+// in front makes it text; reading the file back takes it off again.
+const FORMULA = /^'*[=+\-@\t\r]/;
+const asText = (text: string) => (FORMULA.test(text) ? `'${text}` : text);
+const fromText = (cell: string) =>
+  cell.startsWith("'") && FORMULA.test(cell) ? cell.slice(1) : cell;
+
 const csvCell = (value: string | number | undefined) => {
-  const text = value === undefined ? "" : String(value);
+  const text = asText(value === undefined ? "" : String(value));
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 };
 
@@ -125,7 +132,7 @@ export const rowsToFile = (table: string[][], course: CurriculumFile["course"]):
     const line = index + 2;
     const row: Row = {};
     head.forEach((name, i) => {
-      if ((CSV_COLUMNS as readonly string[]).includes(name)) row[name as Column] = (cells[i] ?? "").trim();
+      if ((CSV_COLUMNS as readonly string[]).includes(name)) row[name as Column] = fromText((cells[i] ?? "").trim());
     });
     const groupTitle = row.group ?? "";
     const type = TYPE_ALIASES[(row.type ?? "").toLowerCase()];

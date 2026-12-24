@@ -16,6 +16,7 @@ import PageHeader, { pageBody } from "./components/PageHeader";
 import Skeleton from "./components/ui/Skeleton";
 import Interview from "./pages/Interview";
 import Jobs from "./pages/Jobs";
+import Attempt from "./pages/Attempt";
 import Reports from "./pages/Reports";
 import Resumes from "./pages/Resumes";
 import NotFound from "./pages/NotFound";
@@ -108,6 +109,7 @@ function App() {
             </Suspense>
           }
         />
+        <Route path="attempts/:attemptId" element={<Attempt />} />
         <Route path="backlog" element={<Backlog />} />
         <Route path="reviews" element={<Reviews />} />
         <Route

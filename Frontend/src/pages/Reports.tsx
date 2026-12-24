@@ -21,6 +21,7 @@ import { pageBody } from "../components/PageHeader";
 import { FileText, Download } from "lucide-react";
 import toast from "react-hot-toast";
 import Modal from "../components/ui/Modal";
+import CodingInterviews from "../components/code/CodingInterviews";
 import Transcript from "../components/Transcript";
 import mockApi, { type TranscriptEntry } from "../api/mock.api";
 
@@ -234,36 +235,44 @@ export default function Reports() {
                   : "No score"}
               </Cell>
               <Cell kind="actions">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    opener.current = e.currentTarget;
-                    openReportModal(session.id);
-                  }}
-                  disabled={busyId !== null}
-                  className={button}
-                >
-                  View report
-                  {context}
-                </button>
-                {/* The Android app can't save files yet. */}
-                {!mobile && (
-                  <button
-                    type="button"
-                    onClick={() => handleDownload(session.id)}
-                    disabled={busyId !== null}
-                    className={`${button} flex items-center gap-1`}
-                  >
-                    <Download size={16} aria-hidden="true" />
-                    Download PDF
-                    {context}
-                  </button>
+                {session.hasReport === false ? (
+                  <p className={muted}>Nothing was answered, so no report.</p>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        opener.current = e.currentTarget;
+                        openReportModal(session.id);
+                      }}
+                      disabled={busyId !== null}
+                      className={button}
+                    >
+                      View report
+                      {context}
+                    </button>
+                    {/* The Android app can't save files yet. */}
+                    {!mobile && (
+                      <button
+                        type="button"
+                        onClick={() => handleDownload(session.id)}
+                        disabled={busyId !== null}
+                        className={`${button} flex items-center gap-1`}
+                      >
+                        <Download size={16} aria-hidden="true" />
+                        Download PDF
+                        {context}
+                      </button>
+                    )}
+                  </>
                 )}
               </Cell>
             </Row>
           );
         })}
       </Table>
+
+      <CodingInterviews shown={SHOWN} />
 
       <Modal
         label="Interview report"

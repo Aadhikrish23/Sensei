@@ -536,8 +536,20 @@ async function getAllSession(userid: string) {
     },
   });
 
- 
-  return session;
+  // A finished interview can be reported on once an answer was scored. Older
+  // ones may have answers and no summary yet.
+  const unsure = session.filter((s) => s.completed && !s.sessionSummary);
+  const scored = new Set(
+    unsure.length
+      ? await EvaluationLogModel.distinct("sessionId", {
+          sessionId: { $in: unsure.map((s) => s.id) },
+        })
+      : [],
+  );
+  return session.map((s) => ({
+    ...s,
+    hasReport: s.completed && (!!s.sessionSummary || scored.has(s.id)),
+  }));
 }
 async function getSessionById(userid: string, sessionId: string) {
   const session = await prisma.interviewSession.findFirst({
