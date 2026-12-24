@@ -1,4 +1,5 @@
 import apiClient from "./axios";
+import { oneAtATime } from "../utils/otherTabs";
 
 interface LoginSuccess {
    Status: string;
@@ -34,7 +35,9 @@ const userlogin = async (
 };
 
 const userRefresh = async (): Promise<LoginSuccess> => {
-  const userdata = await apiClient.post<LoginSuccess>("auth/refresh");
+  const userdata = await oneAtATime(() =>
+    apiClient.post<LoginSuccess>("auth/refresh"),
+  );
   return userdata.data;
 };
 
@@ -82,7 +85,7 @@ const changePassword = async (
 };
 
 const userLogout = async():Promise<string>=>{
-  const usedata = await apiClient.post<string>("/auth/logout");
+  const usedata = await oneAtATime(() => apiClient.post<string>("/auth/logout"));
   return usedata.data;
 }
 const deleteAccount = async (password: string): Promise<void> => {

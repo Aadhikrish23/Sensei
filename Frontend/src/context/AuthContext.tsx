@@ -8,7 +8,8 @@ import {
 } from "react";
 import auth from "../api/auth.api";
 import tokenServices from "../utils/tokenServices";
-import { clearWork, setOwner } from "../utils/saved";
+import { clearWork, currentOwner, setOwner } from "../utils/saved";
+import { accountLeft } from "../utils/otherTabs";
 import { sessionEnded } from "../utils/sessionEnded";
 
 type AuthContextType = {
@@ -121,6 +122,23 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     };
     // Registered once; it only touches state setters and the API.
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // Signing out, or in as someone else, in another tab. Starting again drops
+  // everything this page holds, and the saved work is that other tab's to remove.
+  useEffect(() => {
+    const check = () => {
+      if (!accountLeft(currentOwner(), tokenServices.readStored())) return;
+      // Nothing is kept from here on, until the page is gone.
+      setOwner(null);
+      window.location.reload();
+    };
+    window.addEventListener("storage", check);
+    // Back to a page the browser had put aside, which heard nothing meanwhile.
+    window.addEventListener("pageshow", check);
+    return () => {
+      window.removeEventListener("storage", check);
+      window.removeEventListener("pageshow", check);
+    };
   }, []);
   const hasInitialized = useRef(false);
   const [hasAttemptedRefresh, setHasAttemptedRefresh] = useState(false);

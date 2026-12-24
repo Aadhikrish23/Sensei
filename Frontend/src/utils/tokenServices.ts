@@ -12,6 +12,11 @@ function getToken() {
   return token;
 }
 
+// What is stored now, which another tab may have changed.
+function readStored() {
+  return localStorage.getItem("accessToken");
+}
+
 function clearToken() {
   token = null;
   localStorage.removeItem("accessToken");
@@ -30,6 +35,7 @@ function triggerLogout() {
 export default {
   setToken,
   getToken,
+  readStored,
   clearToken,
   triggerLogout,
   registerLogout
