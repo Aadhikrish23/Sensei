@@ -41,7 +41,8 @@ export type Curriculum = {
 
 // 2: groups carry their description and the groups to learn first.
 // 3: every group has its lesson and quiz.
-export const DSA_VERSION = 3;
+// 4: problems that Sensei's own editor has link to it.
+export const DSA_VERSION = 4;
 
 // The order NeetCode's roadmap draws: each group and the groups it builds on.
 const DSA_AFTER: Record<string, string[]> = {
@@ -112,6 +113,7 @@ const dsa: Curriculum = {
                 note: problem.note,
                 premium: problem.premium,
                 neetcode: problem.neetcode,
+                ...(problem.practiceId ? { practiceId: problem.practiceId } : {}),
               },
             }),
           ),
