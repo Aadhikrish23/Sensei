@@ -1,6 +1,7 @@
 import { GROUPS, PREMIUM } from "./groups.js";
 import { NEETCODE_250 } from "./neetcode250.js";
 import { LESSONS } from "./lessons.js";
+import { PROBLEMS } from "../../problems.js";
 
 export type DsaProblem = {
   slug: string;
@@ -10,6 +11,8 @@ export type DsaProblem = {
   premium: boolean;
   leetcode: string;
   neetcode: string;
+  // The same problem in Sensei's own editor, when it is there.
+  practiceId?: string;
 };
 
 export type DsaShape = { name: string; about: string; problems: DsaProblem[] };
@@ -21,6 +24,8 @@ export type DsaGroup = {
   shapes: DsaShape[];
   hasLesson: boolean;
 };
+
+const practiceBySlug = new Map(PROBLEMS.map((p) => [p.leetcode, p.id]));
 
 const bySlug = new Map(NEETCODE_250.map((row) => [row[0], row]));
 
@@ -36,6 +41,7 @@ const problem = (slug: string, note: string): DsaProblem => {
     premium: PREMIUM.has(slug),
     leetcode: `https://leetcode.com/problems/${slug}/`,
     neetcode: `https://neetcode.io/problems/${neetcode}/question`,
+    practiceId: practiceBySlug.get(slug),
   };
 };
 

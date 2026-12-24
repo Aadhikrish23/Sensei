@@ -115,6 +115,15 @@ export default function Login() {
           }}
         />
 
+        <p className="text-sm">
+          <Link
+            to="/forgot-password"
+            className={`${link} inline-flex items-center [@media(pointer:coarse)]:min-h-11`}
+          >
+            Forgot your password?
+          </Link>
+        </p>
+
         <button type="submit" disabled={loading} className={`${primaryButton} mt-2 w-full`}>
           {loading ? "Signing in..." : "Sign in"}
         </button>

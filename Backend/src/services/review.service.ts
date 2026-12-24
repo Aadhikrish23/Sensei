@@ -1,6 +1,7 @@
 import prisma from "../lib/prisma.js";
 import { EvaluationLogModel } from "../models/EvaluationLog.js";
 import { findProblem } from "../data/problems.js";
+import activityService from "./activity.service.js";
 import languageService from "./language.service.js";
 import studyTimeService from "./studyTime.service.js";
 
@@ -110,6 +111,23 @@ type Step = {
   to: string;
 };
 
+// Problems whose last attempt solved them and whose revisit is still ahead.
+const waitingForRevisit = async (userId: string) => {
+  const states = await prisma.problemState.findMany({
+    where: { userId, solvedAt: { not: null }, revisitAt: { gt: new Date() } },
+    select: { problemId: true },
+  });
+  const last = await prisma.attempt.findMany({
+    where: { userId, problemId: { in: states.map((s) => s.problemId) } },
+    orderBy: { createdAt: "desc" },
+    distinct: ["problemId"],
+    select: { problemId: true, testsPassed: true, testsTotal: true },
+  });
+  return new Set(
+    last.filter((a) => a.testsPassed === a.testsTotal).map((a) => a.problemId),
+  );
+};
+
 // A short list drawn from what is due, missed, unfinished and weak.
 const todaysPlan = async (
   userId: string,
@@ -129,7 +147,6 @@ const todaysPlan = async (
     prisma.backlogEntry.findMany({
       where: { userId, status: "OPEN", source: "PRACTICE" },
       orderBy: { createdAt: "asc" },
-      take: 2,
     }),
     prisma.course.findMany({
       where: { userId },
@@ -159,14 +176,20 @@ const todaysPlan = async (
       steps.push({ kind: "revisit", reason: "revisit_due", text: `Solve again: ${problem.title}`, to: `/coding/${problem.id}` });
     }
   }
-  // Failed or hinted problems that are not already listed as due.
+  // Failed or hinted problems that are not already listed as due. One solved
+  // with help waits for its revisit, as the result said.
+  const waiting = await waitingForRevisit(userId);
+  let missed = 0;
   for (const entry of unsolved) {
+    if (missed === 2) break;
     if (entry.sourceRef?.startsWith("react:")) {
       steps.push({ kind: "revisit", reason: "practice_missed", text: `Try again: ${entry.question}`, to: `/frontend/${entry.sourceRef.slice(6)}` });
+      missed++;
       continue;
     }
     const id = entry.sourceRef?.replace("problem:", "") ?? "";
-    if (findProblem(id) && !steps.some((s) => s.to === `/coding/${id}`)) {
+    if (findProblem(id) && !waiting.has(id) && !steps.some((s) => s.to === `/coding/${id}`)) {
+      missed++;
       steps.push({ kind: "revisit", reason: "practice_missed", text: `Try again: ${entry.question}`, to: `/coding/${id}` });
     }
   }
@@ -176,7 +199,10 @@ const todaysPlan = async (
 
   let items = 0;
   for (const course of courses) {
-    const all = course.modules.flatMap((m) => m.items);
+    // A checkpoint is a mock to take, never ticked, so it is never the next item.
+    const all = course.modules
+      .flatMap((m) => m.items)
+      .filter((i) => i.type !== "checkpoint");
     const next =
       all.find((i) => i.status === "IN_PROGRESS") ??
       all.find((i) => i.status === "NOT_STARTED");
@@ -232,8 +258,12 @@ const overview = async (userId: string, timeZone: string) => {
   }
 
   // Everything done today, grouped by course.
-  const groups = new Map<string, typeof activity>();
-  for (const a of activity.filter((x) => dayKey(x.createdAt) === today)) {
+  const groups = new Map<string, typeof doneToday>();
+  const doneToday = await activityService.withPlace(
+    userId,
+    activity.filter((x) => dayKey(x.createdAt) === today),
+  );
+  for (const a of doneToday) {
     const name =
       a.course?.name ??
       (a.type === "PROBLEM_SOLVED" ? "Coding" : a.type === "MOCK_COMPLETED" ? "Mock interviews" : "Other");
@@ -245,12 +275,13 @@ const overview = async (userId: string, timeZone: string) => {
     streak: streakFrom(new Set(activity.map((a) => dayKey(a.createdAt))), today),
     today: [...groups].map(([name, entries]) => ({
       name,
-      entries: entries.map(({ id, type, referenceId, detail, createdAt }) => ({
+      entries: entries.map(({ id, type, referenceId, detail, createdAt, place }) => ({
         id,
         type,
         referenceId,
         detail,
         createdAt,
+        place,
       })),
     })),
     week: {

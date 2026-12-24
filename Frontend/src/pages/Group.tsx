@@ -197,7 +197,7 @@ export default function Group() {
                 run={run}
                 busy={busy}
                 onLesson={stats.lesson ? () => go("lesson") : undefined}
-                readyMade={Boolean(course.curriculum)}
+                curriculum={course.curriculum}
               />
               {(stats.checkpoint || course.curriculum) && (
                 <CheckpointPanel stats={stats} busy={busy} onStart={startCheckpoint} />
@@ -207,7 +207,7 @@ export default function Group() {
           {step === "checkpoint" && (
             <div className="flex flex-col gap-6">
               <header className="space-y-2">
-                <h2 className="text-[32px] font-semibold leading-tight tracking-tight">
+                <h2 className="[overflow-wrap:anywhere] text-[32px] font-semibold leading-tight tracking-tight">
                   {STEP_LABEL.checkpoint}: {module.title}
                 </h2>
                 <p className={`text-[17px] leading-relaxed ${muted}`}>

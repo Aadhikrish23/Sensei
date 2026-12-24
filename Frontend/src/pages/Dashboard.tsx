@@ -136,7 +136,7 @@ function Resume({
     return fresh
       ? panel(
           "Start with one thing",
-          "A mock interview needs no resume. A course gives you something to do each day.",
+          "Preparing for a job? Learn Python or JavaScript first, then DSA, with a mock interview now and then. A mock needs no resume.",
           <>
             <Link to="/courses" className={buttonLink}>
               Browse courses

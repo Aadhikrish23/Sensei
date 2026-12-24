@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import prisma from "../lib/prisma.js";
 import { AppError } from "../utils/AppError.js";
 
@@ -73,17 +74,43 @@ async function updateJD(userId: string, JDId: string, data: UpdateJDParams) {
     throw new AppError("Job description not found", 404, "JD_NOT_FOUND");
   }
 
-  const jdData = await prisma.jobDescription.update({
-    where: {
-      id: JDId,
-    },
-    data: data,
-    select: {
-      id: true,
-      title: true,
-      updatedAt: true,
-    },
+  const select = { id: true, title: true, updatedAt: true };
+  const newText =
+    data.rawText !== undefined && data.rawText !== existJDData.rawText;
+
+  if (!newText) {
+    return prisma.jobDescription.update({ where: { id: JDId }, data, select });
+  }
+
+  // The questions of a running interview come from the analysis.
+  const running = await prisma.interviewSession.count({
+    where: { jdId: JDId, completed: false },
   });
+  if (running) {
+    throw new AppError(
+      "An interview in progress uses this job description. Finish or end it before changing the text.",
+      409,
+      "JD_IN_USE",
+    );
+  }
+
+  // What was worked out from the old text goes: the analysis, the role it
+  // found, and matches against it.
+  const [jdData] = await prisma.$transaction([
+    prisma.jobDescription.update({
+      where: { id: JDId },
+      data: {
+        ...data,
+        parsedData: Prisma.DbNull,
+        topicMatrix: Prisma.DbNull,
+        ...(existJDData.parsedData && !data.roleCategory
+          ? { roleCategory: null }
+          : {}),
+      },
+      select,
+    }),
+    prisma.resumeJDMatch.deleteMany({ where: { jdId: JDId } }),
+  ]);
 
   return jdData;
 }

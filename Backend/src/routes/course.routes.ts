@@ -1,6 +1,6 @@
 import express, { type Request, type Response } from "express";
 import authenticate from "../middlewares/auth.middleware.js";
-import { aiPerUserLimiter } from "../middlewares/aiLimit.middleware.js";
+import { aiPerUserLimiter, paidAi } from "../middlewares/aiLimit.middleware.js";
 import courseService from "../services/course.service.js";
 import curriculumService from "../services/curriculum.service.js";
 import courseImportService from "../services/courseImport.service.js";
@@ -79,7 +79,7 @@ courseRouter.delete(
 );
 courseRouter.post(
   "/modules/:id/regenerate",
-  aiPerUserLimiter,
+  paidAi,
   handle((req, userId, id) =>
     courseService.regenerateModule(userId, id, req.requestId),
   ),
@@ -110,7 +110,7 @@ courseRouter.get(
 );
 courseRouter.post(
   "/items/:id/draft",
-  aiPerUserLimiter,
+  paidAi,
   handle((req, userId, id) => courseEditService.draftContent(userId, id, req.requestId)),
 );
 courseRouter.put(
@@ -170,7 +170,7 @@ courseRouter.delete(
 );
 courseRouter.post(
   "/:id/roadmap",
-  aiPerUserLimiter,
+  paidAi,
   handle(
     (req, userId, id) =>
       courseService.generateRoadmap(userId, id, req.requestId),

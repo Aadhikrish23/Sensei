@@ -199,7 +199,7 @@ export default function Course() {
       <>
         <PageHeader title={course.name} back={BACK} />
         <div className={pageBody}>
-          <CurriculumRoadmap course={course} />
+          <CurriculumRoadmap course={course} testMe={testMe} busy={busy} />
           <div className="flex flex-wrap items-center justify-between gap-3">
             {exportButtons}
             <Link to={`/courses/${course.id}/edit`} className={buttonLink}>
@@ -240,12 +240,12 @@ export default function Course() {
       <div className={pageBody}>
         <section className="flex flex-wrap items-center justify-between gap-5 rounded-xl border bg-surface px-5 py-5 sm:px-6">
           <div className="min-w-0 flex-[1_1_320px] space-y-2">
-            <p className={`break-words ${muted}`}>
+            <p className={`[overflow-wrap:anywhere] ${muted}`}>
               {course.goal} ({course.level})
             </p>
             {total > 0 && (
               <>
-                <p className={`break-words ${text}`}>
+                <p className={`[overflow-wrap:anywhere] ${text}`}>
                   <span className="tabular-nums">
                     {done} of {total} done.
                   </span>{" "}

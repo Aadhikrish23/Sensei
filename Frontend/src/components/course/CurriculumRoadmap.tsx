@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { ExternalLink } from "lucide-react";
 import type { Course } from "../../api/course.api";
 import ProgressBar from "../ui/ProgressBar";
-import { itemLink, link, muted, primaryLink, buttonLink, sectionTitle, text } from "../ui/styles";
+import { button, itemLink, link, muted, primaryLink, buttonLink, sectionTitle, text } from "../ui/styles";
 import { nextStep, STEP_LABEL, stepOf } from "./groupStats";
 import Skeleton from "../ui/Skeleton";
 
@@ -22,7 +22,15 @@ const chip = (status: string) =>
     : "border-accent text-accent";
 
 // The ready-made course: a card to carry on from, then every group in order.
-export default function CurriculumRoadmap({ course }: { course: Course }) {
+export default function CurriculumRoadmap({
+  course,
+  testMe,
+  busy,
+}: {
+  course: Course;
+  testMe: () => void;
+  busy: boolean;
+}) {
   const [view, setView] = useState<"list" | "graph">(() =>
     localStorage.getItem(VIEW_KEY) === "graph" ? "graph" : "list",
   );
@@ -39,13 +47,14 @@ export default function CurriculumRoadmap({ course }: { course: Course }) {
   const compare = COMPARE[course.curriculum ?? ""];
   const readyMade = Boolean(course.curriculum);
   // Counted as the server counts them: problems, or all the work in an imported course.
+  const studied = course.modules.some((m) => m.items.some((i) => i.status !== "NOT_STARTED"));
   const unit = readyMade || groups.every((g) => g.stats.noun === "problems") ? "problems" : "items";
 
   return (
     <>
       <section className="flex flex-col gap-4 rounded-xl border bg-surface px-5 py-5 sm:px-6">
         <div>
-          <h2 className="text-[22px] font-semibold tracking-tight">
+          <h2 className="[overflow-wrap:anywhere] text-[22px] font-semibold tracking-tight">
             {current ? `Continue: ${current.module.title}` : "Every group is done"}
           </h2>
           <p className={`mt-1 ${muted}`}>
@@ -82,6 +91,14 @@ export default function CurriculumRoadmap({ course }: { course: Course }) {
               )}
             </>
           )}
+          <button
+            type="button"
+            className={button}
+            disabled={busy || !studied}
+            onClick={testMe}
+          >
+            {busy ? "Working..." : "Test me"}
+          </button>
           {compare && (
             <a
               href={compare}
@@ -95,6 +112,11 @@ export default function CurriculumRoadmap({ course }: { course: Course }) {
             </a>
           )}
         </div>
+        <p className={`text-sm ${muted}`}>
+          {studied
+            ? "Test me is a 15-minute mock on the items you have started or finished."
+            : "Start or finish an item to be tested on it."}
+        </p>
       </section>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -124,7 +146,7 @@ export default function CurriculumRoadmap({ course }: { course: Course }) {
       <section aria-labelledby="groups" className="overflow-hidden rounded-xl border">
         <div className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-3.5 sm:px-[18px]">
           <h2 id="groups" className={sectionTitle}>
-            {groups.length} groups, in the order to learn them
+            {groups.length} {groups.length === 1 ? "group" : "groups, in the order to learn them"}
           </h2>
           {readyMade && (
             <p className={muted}>Each group: problems and a checkpoint, and a lesson and quiz where written.</p>
@@ -147,7 +169,7 @@ export default function CurriculumRoadmap({ course }: { course: Course }) {
                   {stats.status === "Done" ? "✓" : index + 1}
                 </span>
                 <div className="min-w-0 flex-[3_1_260px]">
-                  <p className="font-medium">
+                  <p className="[overflow-wrap:anywhere] font-medium">
                     <Link
                       to={`groups/${module.id}?step=${nextStep(stats)}`}
                       className={`${itemLink} inline-flex items-center [@media(pointer:coarse)]:min-h-11`}
@@ -155,7 +177,7 @@ export default function CurriculumRoadmap({ course }: { course: Course }) {
                       {module.title}
                     </Link>
                   </p>
-                  {stats.about && <p className={`text-sm ${muted}`}>{stats.about}</p>}
+                  {stats.about && <p className={`text-sm [overflow-wrap:anywhere] ${muted}`}>{stats.about}</p>}
                 </div>
                 <div className="min-w-0 flex-[2_1_180px] space-y-1.5">
                   <span className={`block text-sm tabular-nums ${muted}`}>{count}</span>
@@ -177,7 +199,12 @@ export default function CurriculumRoadmap({ course }: { course: Course }) {
       </section>
       )}
 
-      {readyMade && (
+      {readyMade && course.curriculum !== "dsa" && (
+        <p className={`text-sm ${muted}`}>
+          The problems belong to the sites they link to. Lessons and hints are written for Sensei.
+        </p>
+      )}
+      {course.curriculum === "dsa" && (
       <p className={`text-sm ${muted}`}>
         Problem names, difficulty and links follow the NeetCode 250 list. Lessons
         and hints are written for Sensei.{" "}

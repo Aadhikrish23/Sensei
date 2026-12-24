@@ -12,6 +12,16 @@ from app.services.skill_graph_manager import (
 from app.utils.interview_memory_guard import extract_asked_skills, extract_questions
 
 
+def sample_question(difficulty, skills):
+    skill = str(skills[0]) if skills else "your last project"
+    return {
+        "questionText": f"Sample question: what should an interviewer know about {skill}?",
+        "questionType": "THEORY",
+        "difficulty": difficulty,
+        "skillTags": [skill],
+    }
+
+
 async def generate_question(data, request):
 
     strong_skills = data.matchAnalysis.strongSkills
@@ -46,7 +56,11 @@ Return ONLY this JSON structure:
 }}
 """
 
-    response = call_openai(prompt, request)
+    response = call_openai(
+        prompt,
+        request,
+        sample=sample_question(data.difficulty, (missing_skills or strong_skills)[:1]),
+    )
 
 
     return response
@@ -92,7 +106,18 @@ Return ONLY JSON:
 }}
 """
 
-    response = call_openai(prompt, request)
+    response = call_openai(
+        prompt,
+        request,
+        sample={
+            "evaluation": {"technical": 6, "depth": 6, "communication": 6, "relevance": 6},
+            "feedback": {
+                "strengths": ["Sample feedback: your answer was not read."],
+                "weaknesses": [],
+                "improvements": [],
+            },
+        },
+    )
 
 
     return response
@@ -194,7 +219,9 @@ async def generate_next_question(
     }}
     """
 
-    response = call_openai(prompt, request)
+    response = call_openai(
+        prompt, request, sample=sample_question(difficulty, [target_skill])
+    )
     question_data = response
 
     return {

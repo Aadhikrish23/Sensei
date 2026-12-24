@@ -31,6 +31,7 @@ import {
   sectionTitle,
 } from "../components/ui/styles";
 import { formatDate } from "../utils/date";
+import { readLanguage, readRun, saveLanguage, saveRun, type Run } from "../utils/saved";
 
 const starter = (problem: Problem, language: Language) => {
   const name = problem.entry[language];
@@ -76,20 +77,28 @@ const codeBlock = "overflow-x-auto rounded-lg border bg-surface p-3 text-sm";
 
 function Workspace({
   problem,
-  initialMode,
+  initialMode: askedMode,
+  resumed,
 }: {
   problem: Problem;
   initialMode: Mode;
+  // An interview that was under way when the page was left or refreshed.
+  resumed: Run | null;
 }) {
+  const initialMode: Mode = resumed ? "INTERVIEW" : askedMode;
   const [mode, setMode] = useState<Mode>(initialMode);
-  const [language, setLanguage] = useState<Language>("javascript");
+  const [language, setLanguage] = useState<Language>(() =>
+    resumed ? (resumed.language === "python" ? "python" : "javascript") : readLanguage(),
+  );
   const [code, setCode] = useState(
     () =>
-      (initialMode === "PRACTICE" && readDraft(problem.id, "javascript")) ||
-      starter(problem, "javascript"),
+      (resumed
+        ? resumed.code[language]
+        : initialMode === "PRACTICE" && readDraft(problem.id, language)) ||
+      starter(problem, language),
   );
   const [startedAt, setStartedAt] = useState<number | null>(() =>
-    initialMode === "INTERVIEW" ? null : Date.now(),
+    resumed ? resumed.startedAt : initialMode === "INTERVIEW" ? null : Date.now(),
   );
   const [now, setNow] = useState(Date.now);
   const [busy, setBusy] = useState<"run" | "submit" | null>(null);
@@ -98,9 +107,11 @@ function Workspace({
   const [hints, setHints] = useState(problem.hints);
   // Frozen at submission, while the practice clock keeps running.
   const [taken, setTaken] = useState({ seconds: 0, hints: 0 });
-  const [solution, setSolution] = useState<Record<Language, string> | null>(
-    null,
-  );
+  const [solution, setSolution] = useState<{
+    solution: Record<Language, string>;
+    // Absent when the server is older than the app.
+    idea?: string[];
+  } | null>(null);
 
   // One of the follow-up questions asks for the complexity, so in an interview
   // the analysis waits until they are answered.
@@ -125,8 +136,12 @@ function Workspace({
     return () => clearInterval(timer);
   }, [finished]);
 
-  // Interview code lives only in memory, apart from the practice drafts.
-  const interviewCode = useRef<Partial<Record<Language, string>>>({});
+  // Interview code is kept apart from the practice drafts, with its clock, so
+  // a refresh does not end the interview.
+  const interviewCode = useRef<Record<string, string>>(resumed?.code ?? {});
+  const keepRun = (startedAt: number | null, language: Language) =>
+    startedAt !== null &&
+    saveRun("coding", problem.id, { startedAt, language, code: interviewCode.current });
 
   // An interview starts from a blank function.
   const initialCode = (nextMode: Mode, nextLanguage: Language) =>
@@ -137,18 +152,23 @@ function Workspace({
 
   const edit = (next: string) => {
     setCode(next);
-    if (interview) interviewCode.current[language] = next;
-    else saveDraft(problem.id, language, next);
+    if (interview) {
+      interviewCode.current = { ...interviewCode.current, [language]: next };
+      keepRun(startedAt, language);
+    } else saveDraft(problem.id, language, next);
   };
 
   const switchLanguage = (next: Language) => {
     setLanguage(next);
+    saveLanguage(next);
+    if (interview) keepRun(startedAt, next);
     setCode(initialCode(mode, next));
     setSampleRun(null);
   };
 
   const restart = (nextMode: Mode) => {
     interviewCode.current = {};
+    saveRun("coding", problem.id, null);
     setSolution(null);
     setMode(nextMode);
     setCode(initialCode(nextMode, language));
@@ -176,9 +196,11 @@ function Workspace({
     setBusy("submit");
     setSampleRun(null);
     try {
-      const timeTakenSeconds = startedAt
-        ? Math.floor((Date.now() - startedAt) / 1000)
-        : 0;
+      // An interview's clock stops at its limit, also when the page was closed.
+      const timeTakenSeconds = Math.min(
+        startedAt ? Math.floor((Date.now() - startedAt) / 1000) : 0,
+        mode === "INTERVIEW" ? problem.minutes * 60 : 86400,
+      );
       const { inputs } = await problemApi.hiddenInputs(problem.id);
       const outputs = await runCode(
         language,
@@ -192,10 +214,11 @@ function Workspace({
           mode,
           language,
           code,
-          timeTakenSeconds: Math.min(timeTakenSeconds, 86400),
+          timeTakenSeconds,
           outputs,
         }),
       );
+      if (mode === "INTERVIEW") saveRun("coding", problem.id, null);
     } catch (error) {
       console.error(error);
     } finally {
@@ -222,7 +245,7 @@ function Workspace({
 
   const reveal = async () => {
     try {
-      setSolution((await problemApi.solution(problem.id)).solution);
+      setSolution(await problemApi.solution(problem.id));
     } catch (error) {
       console.error(error);
     }
@@ -296,9 +319,21 @@ function Workspace({
                     )}
                   </div>
                   {solution && (
-                    <pre className={`${codeBlock} ${text}`}>
-                      {solution[language]}
-                    </pre>
+                    <div className="space-y-3">
+                      <pre className={`${codeBlock} ${text}`}>
+                        {solution.solution[language]}
+                      </pre>
+                      {solution.idea && (
+                        <>
+                          <h2 className={sectionTitle}>Why this works</h2>
+                          {solution.idea.map((paragraph) => (
+                            <p key={paragraph} className={`leading-relaxed ${text}`}>
+                              {paragraph}
+                            </p>
+                          ))}
+                        </>
+                      )}
+                    </div>
                   )}
                 </div>
               </section>
@@ -360,8 +395,10 @@ function Workspace({
                     className={primaryButton}
                     onClick={() => {
                       autoSubmitted.current = false;
-                      setStartedAt(Date.now());
-                      setNow(Date.now());
+                      const start = Date.now();
+                      setStartedAt(start);
+                      setNow(start);
+                      keepRun(start, language);
                     }}
                   >
                     Start the interview
@@ -555,6 +592,7 @@ export default function CodingProblem() {
         key={problem.id}
         problem={problem}
         initialMode={initialMode}
+        resumed={readRun("coding", problem.id)}
       />
     );
   }

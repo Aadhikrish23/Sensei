@@ -27,6 +27,8 @@ export interface ItemData {
   note?: string;
   premium?: boolean;
   neetcode?: string;
+  // The same problem in Sensei's own editor.
+  practiceId?: string;
   score?: number;
   total?: number;
   attempts?: number;

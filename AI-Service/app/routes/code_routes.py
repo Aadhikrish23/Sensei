@@ -48,6 +48,12 @@ Return ONLY JSON: {{"questions": ["...", "..."]}}
         prompt,
         request,
         system="You are a senior coding interviewer. Return ONLY JSON.",
+        sample={
+            "questions": [
+                "Sample question: what are the time and space complexity of your code?",
+                "Sample question: what does your code do with empty input?",
+            ]
+        },
     )
 
 
@@ -109,4 +115,12 @@ def analyze_complexity(data: ComplexityRequest, request: Request):
         model=COMPLEXITY_MODEL,
         temperature=0,
         effort=COMPLEXITY_EFFORT,
+        sample={
+            "analyzable": True,
+            "reason": "",
+            "variables": "n = the input size",
+            "steps": ["Sample analysis: your code was not read."],
+            "time": "O(n)",
+            "space": "O(n)",
+        },
     )

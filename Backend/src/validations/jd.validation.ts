@@ -5,7 +5,7 @@ export const createJDSchema = z.object({
 
   rawText: z.string().trim().min(32).max(15000),
 
-  roleCategory: z.string().optional(),
+  roleCategory: z.string().trim().max(100).optional(),
 });
 
 export const updateJDSchema = z.object({
@@ -13,5 +13,5 @@ export const updateJDSchema = z.object({
 
   rawText: z.string().trim().min(32).max(15000).optional(),
 
-  roleCategory: z.string().optional(),
+  roleCategory: z.string().trim().max(100).optional(),
 });

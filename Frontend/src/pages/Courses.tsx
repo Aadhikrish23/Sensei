@@ -14,6 +14,7 @@ import {
   button,
   buttonLink,
   itemLink,
+  link,
   panel,
   primaryButton,
   sectionTitle,
@@ -97,6 +98,12 @@ export default function Courses() {
               <p className="text-muted">
                 Written once and the same for everyone. Nothing here is drafted by AI.
               </p>
+              <p className="mt-2 text-muted">
+                Preparing for a job? Start with the language you will use, Python or JavaScript,
+                then DSA for coding rounds. Add SQL, React or System design when the job asks for
+                it, and take a <Link to="/mocks" className={link}>mock interview</Link> every week
+                or so.
+              </p>
             </div>
             <ul className="space-y-3">
               {ready.map((course) => {
@@ -162,7 +169,7 @@ export default function Courses() {
                     <Cell kind="main">
                       <Link
                         to={`/courses/${course.id}`}
-                        className={`${itemLink} inline-flex items-center break-words font-medium focus-visible:!-outline-offset-2 max-sm:after:absolute max-sm:after:inset-0 sm:[@media(pointer:coarse)]:min-h-11`}
+                        className={`${itemLink} inline-flex items-center [overflow-wrap:anywhere] font-medium focus-visible:!-outline-offset-2 max-sm:after:absolute max-sm:after:inset-0 sm:[@media(pointer:coarse)]:min-h-11`}
                       >
                         {course.name}
                       </Link>
@@ -179,7 +186,7 @@ export default function Courses() {
                         />
                       </span>
                     </Cell>
-                    <Cell kind="line" className="break-words text-muted">
+                    <Cell kind="line" className="[overflow-wrap:anywhere] text-muted">
                       {course.nextItem ? (
                         <>
                           {/* The column says it where there are columns. */}

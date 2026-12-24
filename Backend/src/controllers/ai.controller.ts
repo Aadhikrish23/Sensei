@@ -1,9 +1,10 @@
 import { Request, Response } from "express";
 import aiService from "../services/ai.service.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
+import * as schema from "../validations/ai.validation.js";
  const parseJDController =asyncHandler( async (req: Request, res: Response) => {
 
-    const { jdId } = req.body;
+    const { jdId } = schema.jdSchema.parse(req.body);
     const userId = req.user!.id;
 
     const parsedJD = await aiService.parseJobDescription(jdId, userId, req.requestId);
@@ -14,7 +15,7 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 
  const parseResumeController =asyncHandler( async (req: Request, res: Response) => {
 
-    const { resumeId } = req.body;
+    const { resumeId } = schema.resumeSchema.parse(req.body);
     const userId = req.user!.id;
 
     const parsedJD = await aiService.parseResume(resumeId, userId, req.requestId);
@@ -26,7 +27,7 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 
  const matchJDResumeController = asyncHandler(async (req: Request, res: Response) => {
 
-  const { resumeId, jdId } = req.body;
+  const { resumeId, jdId } = schema.matchSchema.parse(req.body);
   const userId = req.user!.id;
     const matchedresult = await aiService.match_jd_resume(resumeId, jdId,userId, req.requestId);
 

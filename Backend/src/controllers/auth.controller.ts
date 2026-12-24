@@ -1,22 +1,34 @@
 import { Request, Response } from "express";
 import authServices from "../services/auth.services.js";
 import authValidation from "../validations/auth.validation.js";
+import { refreshLifetimeMs } from "../services/session.service.js";
 import accountService from "../services/account.service.js";
 
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { AppError } from "../utils/AppError.js";
 
-const getRefreshCookieOptions = () => {
-  const refreshDays = parseInt(
-    process.env.REFRESH_TOKEN_EXPIRY?.replace("d", "") || "7"
-  );
+const cookieBase = {
+  httpOnly: true,
+  secure: true,
+  sameSite: "none" as const,
+};
 
-  return {
-    httpOnly: true,
-    secure: true,
-    sameSite: "none" as const,
-    maxAge: refreshDays * 24 * 60 * 60 * 1000,
-  };
+const setRefreshCookie = (res: Response, token: string) =>
+  res.cookie("refreshToken", token, { ...cookieBase, maxAge: refreshLifetimeMs() });
+
+const clearRefreshCookie = (res: Response) =>
+  res.clearCookie("refreshToken", cookieBase);
+
+// Signs this device in with the session just made.
+const signIn = (
+  res: Response,
+  session: { userid: string; accessToken: string; refreshToken: string },
+) => {
+  setRefreshCookie(res, session.refreshToken);
+  return res.status(200).json({
+    status: "SUCCESS",
+    Data: { id: session.userid, accessToken: session.accessToken },
+  });
 };
 
 const signup = asyncHandler(async (req: Request, res: Response) => {
@@ -49,9 +61,7 @@ const login = asyncHandler(async (req: Request, res: Response) => {
   }
 
   if (userdata.status === "Verified") {
-    const cookieOptions = getRefreshCookieOptions();
-
-    res.cookie("refreshToken", userdata.refreshToken, cookieOptions);
+    setRefreshCookie(res, userdata.refreshToken);
 
     return res.status(200).json({
       status: "SUCCESS",
@@ -73,43 +83,39 @@ const refresh = asyncHandler(async (req: Request, res: Response) => {
     throw new AppError("Session expired login again...", 401);
   }
 
-  const { accessToken, refreshToken, userid } =
-    await authServices.refresh(token);
-
-  const cookieOptions = getRefreshCookieOptions();
-
-  res.cookie("refreshToken", refreshToken, cookieOptions);
-
-  return res.status(200).json({
-    status: "SUCCESS",
-    Data: {
-      accessToken,
-      id: userid,
-    },
-  });
+  return signIn(res, await authServices.refresh(token));
 });
 
 const verifyEmail = asyncHandler(async (req: Request, res: Response) => {
-  const token = req.query.token as string;
+  const { token, password } = authValidation.verifySchema.parse(req.body);
+  return signIn(res, await authServices.verifyEmail(token, password));
+});
 
-  if (!token) {
-    throw new AppError("Verification token is missing", 400);
-  }
+const resendVerification = asyncHandler(async (req: Request, res: Response) => {
+  const { email } = authValidation.emailSchema.parse(req.body);
+  await authServices.resendVerification(email);
+  return res.status(200).json({ status: "SUCCESS", Data: null });
+});
 
-  const { accessToken, refreshToken, userid } =
-    await authServices.verifyEmail(token);
+const forgotPassword = asyncHandler(async (req: Request, res: Response) => {
+  const { email } = authValidation.emailSchema.parse(req.body);
+  await authServices.forgotPassword(email);
+  return res.status(200).json({ status: "SUCCESS", Data: null });
+});
 
-  const cookieOptions = getRefreshCookieOptions();
+const resetPassword = asyncHandler(async (req: Request, res: Response) => {
+  const { token, password } = authValidation.resetSchema.parse(req.body);
+  await authServices.resetPassword(token, password);
+  clearRefreshCookie(res);
+  return res.status(200).json({ status: "SUCCESS", Data: null });
+});
 
-  res.cookie("refreshToken", refreshToken, cookieOptions);
-
-  return res.status(200).json({
-    status: "SUCCESS",
-    Data: {
-      id: userid,
-      accessToken,
-    },
-  });
+const changePassword = asyncHandler(async (req: Request, res: Response) => {
+  const { currentPassword, password } = authValidation.changeSchema.parse(req.body);
+  return signIn(
+    res,
+    await authServices.changePassword(req.user!.id, currentPassword, password),
+  );
 });
 
 const deleteAccount = asyncHandler(async (req: Request, res: Response) => {
@@ -117,11 +123,7 @@ const deleteAccount = asyncHandler(async (req: Request, res: Response) => {
 
   await accountService.deleteAccount(req.user!.id, password);
 
-  res.clearCookie("refreshToken", {
-    httpOnly: true,
-    secure: true,
-    sameSite: "none",
-  });
+  clearRefreshCookie(res);
 
   return res.status(200).json({ Status: "SUCCESS", Data: "Account deleted" });
 });
@@ -133,11 +135,7 @@ const logout = asyncHandler(async (req: Request, res: Response) => {
     await authServices.logout(token);
   }
 
-  res.clearCookie("refreshToken", {
-    httpOnly: true,
-    secure: true,
-    sameSite: "none",
-  });
+  clearRefreshCookie(res);
 
   return res.status(200).json({
     Status: "SUCCESS",
@@ -149,6 +147,10 @@ export default {
   signup,
   login,
   verifyEmail,
+  resendVerification,
+  forgotPassword,
+  resetPassword,
+  changePassword,
   refresh,
   logout,
   deleteAccount,

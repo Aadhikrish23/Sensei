@@ -6,6 +6,8 @@ export type TestCase = { args: unknown[]; expected: unknown };
 
 export type Problem = {
   id: string;
+  // The same problem's address on LeetCode, which names it in the DSA course.
+  leetcode: string;
   title: string;
   difficulty: "easy" | "medium" | "hard";
   topic: string;
@@ -14,6 +16,8 @@ export type Problem = {
   params: string[];
   // From a nudge to nearly the whole approach.
   hints: [string, string, string];
+  // Why the solution works, a paragraph each. Sent with the solution.
+  idea: string[];
   solution: Record<Language, string>;
   // Of both reference solutions: worst case, not counting input or result.
   complexity: { time: string; space: string };
@@ -26,6 +30,7 @@ const t = (args: unknown[], expected: unknown): TestCase => ({ args, expected })
 export const PROBLEMS: Problem[] = [
   {
     id: "two-sum",
+    leetcode: "two-sum",
     title: "Two sum",
     difficulty: "easy",
     topic: "Hashing",
@@ -39,6 +44,11 @@ export const PROBLEMS: Problem[] = [
       "Walk once, keeping a map from value to index. Before storing a number, check whether target minus it is in the map.",
     ],
     complexity: { time: "O(n)", space: "O(n)" },
+    idea: [
+      "Every number has exactly one partner that completes the target: target minus the number. So the question for each number is only whether its partner came earlier.",
+      "A map from value to index answers that in one step. Looking before storing the current number means a number can never be paired with itself.",
+      "The simple way tries every pair, which is O(n²). The map trades some memory for a single pass.",
+    ],
     solution: {
       javascript: `function twoSum(nums, target) {
   const seen = new Map();
@@ -68,6 +78,7 @@ export const PROBLEMS: Problem[] = [
   },
   {
     id: "contains-duplicate",
+    leetcode: "contains-duplicate",
     title: "Contains duplicate",
     difficulty: "easy",
     topic: "Hashing",
@@ -80,6 +91,10 @@ export const PROBLEMS: Problem[] = [
       "Add values to a set and stop when one is already there.",
     ],
     complexity: { time: "O(n)", space: "O(n)" },
+    idea: [
+      "A set keeps one copy of each value. If the set of all the numbers is smaller than the array, at least one value was dropped as a repeat.",
+      "Adding to a set takes about the same time however large it is, so this is one pass over the array. Comparing every pair would be O(n²).",
+    ],
     solution: {
       javascript: `function containsDuplicate(nums) {
   return new Set(nums).size !== nums.length;
@@ -98,6 +113,7 @@ export const PROBLEMS: Problem[] = [
   },
   {
     id: "valid-parentheses",
+    leetcode: "valid-parentheses",
     title: "Valid parentheses",
     difficulty: "easy",
     topic: "Stacks",
@@ -111,6 +127,11 @@ export const PROBLEMS: Problem[] = [
       "Push openers on a stack; on a closer, the top must be its partner. At the end the stack must be empty.",
     ],
     complexity: { time: "O(n)", space: "O(n)" },
+    idea: [
+      "The bracket opened last has to be closed first. A stack works in exactly that order: the newest item is on top.",
+      "Each opening bracket goes on the stack. Each closing bracket must match the one on top, which is then removed. A wrong or missing partner means the string is not valid.",
+      "At the end the stack must be empty. Anything left was opened and never closed.",
+    ],
     solution: {
       javascript: `function isValid(s) {
   const pair = { ")": "(", "]": "[", "}": "{" };
@@ -143,6 +164,7 @@ export const PROBLEMS: Problem[] = [
   },
   {
     id: "best-time-to-buy-stock",
+    leetcode: "best-time-to-buy-and-sell-stock",
     title: "Best time to buy and sell stock",
     difficulty: "easy",
     topic: "Sliding window",
@@ -156,6 +178,10 @@ export const PROBLEMS: Problem[] = [
       "Keep the lowest price so far and the best difference seen.",
     ],
     complexity: { time: "O(n)", space: "O(1)" },
+    idea: [
+      "If you sell on a certain day, the best day to have bought is the cheapest day before it. So you only need to remember the lowest price so far.",
+      "For each price, the profit from selling that day is the price minus that lowest price. Keep the largest one. The best profit starts at 0, which covers prices that only fall.",
+    ],
     solution: {
       javascript: `function maxProfit(prices) {
   let low = Infinity;
@@ -185,6 +211,7 @@ export const PROBLEMS: Problem[] = [
   },
   {
     id: "binary-search",
+    leetcode: "binary-search",
     title: "Binary search",
     difficulty: "easy",
     topic: "Binary search",
@@ -198,6 +225,11 @@ export const PROBLEMS: Problem[] = [
       "While left <= right, look at the middle and move one edge past it.",
     ],
     complexity: { time: "O(log n)", space: "O(1)" },
+    idea: [
+      "The array is sorted, so looking at the middle number tells you which half the target can be in. The other half is never looked at again.",
+      "lo and hi mark the part that could still hold the target. When the middle is too small, lo moves just past it; when it is too large, hi moves just before it. Moving past the middle, not onto it, is what makes the loop end.",
+      "Halving each time means a million numbers take about 20 looks. When lo passes hi nothing is left, so the target is not there.",
+    ],
     solution: {
       javascript: `function search(nums, target) {
   let lo = 0;
@@ -233,6 +265,7 @@ export const PROBLEMS: Problem[] = [
   },
   {
     id: "maximum-subarray",
+    leetcode: "maximum-subarray",
     title: "Maximum subarray",
     difficulty: "medium",
     topic: "Dynamic programming",
@@ -245,6 +278,11 @@ export const PROBLEMS: Problem[] = [
       "At each number, either extend the running sum or start again from this number; keep the best.",
     ],
     complexity: { time: "O(n)", space: "O(1)" },
+    idea: [
+      "Ask at each number: what is the best sum of a part that ends exactly here? It is either this number alone, or this number added to the best sum that ended one place earlier.",
+      "If the earlier sum is negative it only makes things worse, so you start again from this number. That is what the max of the two choices does.",
+      "The answer can end anywhere, so keep the largest of these sums as you go. Starting from the first number, not from 0, gives the right answer when every number is negative.",
+    ],
     solution: {
       javascript: `function maxSubArray(nums) {
   let run = nums[0];
@@ -273,6 +311,7 @@ export const PROBLEMS: Problem[] = [
   },
   {
     id: "merge-intervals",
+    leetcode: "merge-intervals",
     title: "Merge intervals",
     difficulty: "medium",
     topic: "Sorting",
@@ -286,6 +325,11 @@ export const PROBLEMS: Problem[] = [
       "Compare each interval with the last merged one: extend its end if they overlap, otherwise append.",
     ],
     complexity: { time: "O(n log n)", space: "O(n)" },
+    idea: [
+      "After sorting by start, an interval can only overlap the merged one just before it. Without sorting you would have to compare every pair.",
+      "If the next interval starts before the last merged one ends, or exactly where it ends, they join: the end becomes the later of the two ends. It has to be the later one because the next interval may sit completely inside the last.",
+      "Otherwise there is a gap, so a new merged interval begins. Sorting is the slow part, which gives O(n log n).",
+    ],
     solution: {
       javascript: `function merge(intervals) {
   const sorted = [...intervals].sort((a, b) => a[0] - b[0]);
@@ -320,6 +364,7 @@ export const PROBLEMS: Problem[] = [
   },
   {
     id: "longest-unique-substring",
+    leetcode: "longest-substring-without-repeating-characters",
     title: "Longest substring without repeating characters",
     difficulty: "medium",
     topic: "Sliding window",
@@ -332,6 +377,11 @@ export const PROBLEMS: Problem[] = [
       "Store each character's last index and jump the left edge forward, never backward.",
     ],
     complexity: { time: "O(n)", space: "O(n)" },
+    idea: [
+      "Keep a window, a stretch of the string from left to i, that never contains the same character twice. Its length is a candidate for the answer at every step.",
+      "When the new character was seen before, the window must start just after that earlier copy. The map of last positions lets left jump there at once.",
+      "The earlier copy may already be outside the window, as in \"abba\". Taking the larger of the two positions stops left from moving backwards.",
+    ],
     solution: {
       javascript: `function lengthOfLongestSubstring(s) {
   const last = new Map();
@@ -359,6 +409,7 @@ export const PROBLEMS: Problem[] = [
   },
   {
     id: "product-except-self",
+    leetcode: "product-of-array-except-self",
     title: "Product of array except self",
     difficulty: "medium",
     topic: "Arrays",
@@ -372,6 +423,11 @@ export const PROBLEMS: Problem[] = [
       "Fill the result with prefix products, then walk backwards multiplying in a running suffix product.",
     ],
     complexity: { time: "O(n)", space: "O(1)" },
+    idea: [
+      "The product of everything except one number is the product of all numbers to its left times the product of all numbers to its right.",
+      "The first loop fills each place with the product of what is on its left. The second walks back from the end, carrying the product of what is on the right, and multiplies it in.",
+      "No division is used, so zeros need no special case. Only one extra number is kept besides the result.",
+    ],
     solution: {
       javascript: `function productExceptSelf(nums) {
   const out = new Array(nums.length).fill(1);
@@ -404,6 +460,7 @@ export const PROBLEMS: Problem[] = [
   },
   {
     id: "number-of-islands",
+    leetcode: "number-of-islands",
     title: "Number of islands",
     difficulty: "medium",
     topic: "Graphs",
@@ -417,6 +474,11 @@ export const PROBLEMS: Problem[] = [
       "Count a new island on each unvisited land cell, then flood-fill it with DFS or BFS.",
     ],
     complexity: { time: "O(rows × cols)", space: "O(rows × cols)" },
+    idea: [
+      "An island is a group of land cells that touch. If you mark a whole group as soon as you meet its first cell, you count it once and never again.",
+      "Go through every cell. On land that has not been seen, add one to the count, then visit everything connected to it: take a cell from the stack, mark it, and add its four neighbours. Water, edges and marked cells are skipped.",
+      "Each cell is marked at most once, so the time grows with the size of the grid.",
+    ],
     solution: {
       javascript: `function numIslands(grid) {
   const seen = new Set();
@@ -469,6 +531,7 @@ export const PROBLEMS: Problem[] = [
   },
   {
     id: "coin-change",
+    leetcode: "coin-change",
     title: "Coin change",
     difficulty: "medium",
     topic: "Dynamic programming",
@@ -482,6 +545,11 @@ export const PROBLEMS: Problem[] = [
       "Fill best[a] for a from 1 to amount as 1 + the minimum of best[a - coin].",
     ],
     complexity: { time: "O(amount × coins)", space: "O(amount)" },
+    idea: [
+      "Always taking the largest coin can fail: with coins 1, 3 and 4, the amount 6 needs 3 + 3, not 4 + 1 + 1. So try every coin as the last one.",
+      "If the last coin is worth c, the rest is the amount minus c, and you already know the fewest coins for that smaller amount. The answer is one more than the smallest of these.",
+      "Working up from 0 to the amount means every smaller answer is ready when it is needed. Amounts that cannot be made stay at infinity, which becomes -1 at the end.",
+    ],
     solution: {
       javascript: `function coinChange(coins, amount) {
   const best = new Array(amount + 1).fill(Infinity);
@@ -512,6 +580,7 @@ export const PROBLEMS: Problem[] = [
   },
   {
     id: "trapping-rain-water",
+    leetcode: "trapping-rain-water",
     title: "Trapping rain water",
     difficulty: "hard",
     topic: "Two pointers",
@@ -525,6 +594,11 @@ export const PROBLEMS: Problem[] = [
       "Move two pointers inward from the ends, always advancing the side with the smaller maximum.",
     ],
     complexity: { time: "O(n)", space: "O(1)" },
+    idea: [
+      "The water above a bar reaches the lower of two heights: the tallest bar on its left and the tallest on its right. The bar's own height is then taken away.",
+      "Two pointers walk in from the ends, each remembering the tallest bar it has met. If the left maximum is the smaller one, the water at the left pointer is already certain, because something at least that tall stands on the right. The same is true the other way round.",
+      "So always settle the side with the smaller maximum and move that pointer. Each bar is visited once and no extra arrays are needed.",
+    ],
     solution: {
       javascript: `function trap(heights) {
   let left = 0;

@@ -6,6 +6,7 @@ import { PROBLEMS, findProblem, type Problem } from "../data/problems.js";
 import { AppError } from "../utils/AppError.js";
 import activityService from "./activity.service.js";
 import backlogService from "./backlog.service.js";
+import curriculumService from "./curriculum.service.js";
 
 export type Mode = "PRACTICE" | "INTERVIEW";
 export type RunOutput = { value?: unknown; error?: string; ms: number };
@@ -122,9 +123,9 @@ const nextHint = async (userId: string, id: string, mode: Mode) => {
 };
 
 const revealSolution = async (userId: string, id: string) => {
-  const { solution } = get(id);
+  const { solution, idea } = get(id);
   await saveState(userId, id, { solutionViewed: true });
-  return { solution };
+  return { solution, idea };
 };
 
 // Inputs only: expected values stay on the server, which does the grading.
@@ -216,6 +217,7 @@ const submit = async (
         durationSeconds: submission.timeTakenSeconds,
       },
     );
+    await curriculumService.markSolved(userId, [id]);
   }
 
   return {

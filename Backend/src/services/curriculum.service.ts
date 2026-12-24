@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client";
 import prisma from "../lib/prisma.js";
 import { AppError } from "../utils/AppError.js";
 import { CURRICULA, findCurriculum, type ModuleSeed } from "../data/curricula/index.js";
+import { findProblem } from "../data/problems.js";
 import { LESSONS } from "../data/curricula/lessons.js";
 import activityService from "./activity.service.js";
 import { storedQuestions } from "./courseImport.service.js";
@@ -180,6 +181,24 @@ const sync = async (courseId: string) => {
   );
 };
 
+// A problem solved in Sensei's own editor is done in the DSA course too. The
+// solve itself is already in the activity log, so nothing is added there.
+const markSolved = async (userId: string, problemIds: string[], courseId?: string) => {
+  const keys = problemIds.flatMap((id) => {
+    const problem = findProblem(id);
+    return problem ? [`p:${problem.leetcode}`] : [];
+  });
+  if (!keys.length) return;
+  await prisma.item.updateMany({
+    where: {
+      key: { in: keys },
+      status: { not: "DONE" },
+      module: { course: { userId, curriculum: "dsa", id: courseId } },
+    },
+    data: { status: "DONE", completedAt: new Date() },
+  });
+};
+
 // One copy of each ready-made course per person: starting it again opens it.
 const start = async (userId: string, id: string) => {
   const curriculum = findCurriculum(id);
@@ -187,13 +206,13 @@ const start = async (userId: string, id: string) => {
 
   // The lock makes two simultaneous starts take turns, so the second finds the
   // first one's course instead of making its own.
-  const courseId = await prisma.$transaction(async (tx) => {
+  const { courseId, isNew } = await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${userId}:${curriculum.id}`}))`;
     const existing = await tx.course.findFirst({
       where: { userId, curriculum: curriculum.id },
       select: { id: true },
     });
-    if (existing) return existing.id;
+    if (existing) return { courseId: existing.id, isNew: false };
 
     const created = await tx.course.create({
       data: {
@@ -206,9 +225,17 @@ const start = async (userId: string, id: string) => {
       },
       select: { id: true },
     });
-    return created.id;
+    return { courseId: created.id, isNew: true };
   });
   await sync(courseId);
+
+  if (isNew && curriculum.id === "dsa") {
+    const solved = await prisma.problemState.findMany({
+      where: { userId, solvedAt: { not: null } },
+      select: { problemId: true },
+    });
+    await markSolved(userId, solved.map((s) => s.problemId), courseId);
+  }
   return { id: courseId };
 };
 
@@ -284,6 +311,13 @@ const gradeQuiz = async (userId: string, itemId: string, answers: number[]) => {
             : {}),
       },
     });
+    // Passing shows the lesson is known, so it is not the next thing to do.
+    if (passed) {
+      await tx.item.updateMany({
+        where: { moduleId: item.moduleId, type: "lesson", status: { not: "DONE" } },
+        data: { status: "DONE", completedAt: new Date() },
+      });
+    }
     return passed && !wasDone;
   });
 
@@ -300,4 +334,4 @@ const gradeQuiz = async (userId: string, itemId: string, answers: number[]) => {
   return { score, total, passed, results };
 };
 
-export default { catalog, sync, start, getLesson, gradeQuiz };
+export default { catalog, sync, start, markSolved, getLesson, gradeQuiz };

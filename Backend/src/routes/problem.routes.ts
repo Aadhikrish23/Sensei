@@ -1,6 +1,6 @@
 import express, { type Request, type Response } from "express";
 import authenticate from "../middlewares/auth.middleware.js";
-import { aiPerUserLimiter } from "../middlewares/aiLimit.middleware.js";
+import { paidAi } from "../middlewares/aiLimit.middleware.js";
 import problemService from "../services/problem.service.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import * as schema from "../validations/problem.validation.js";
@@ -46,7 +46,7 @@ problemRouter.post(
 );
 problemRouter.post(
   "/:id/complexity",
-  aiPerUserLimiter,
+  paidAi,
   handle((req, _userId, id) => {
     const { language, code } = schema.complexitySchema.parse(req.body);
     return problemService.complexity(id, language, code, req.requestId);
@@ -54,14 +54,14 @@ problemRouter.post(
 );
 problemRouter.post(
   "/attempts/:id/follow-ups",
-  aiPerUserLimiter,
+  paidAi,
   handle((req, userId, id) =>
     problemService.followUps(userId, id, req.requestId),
   ),
 );
 problemRouter.post(
   "/attempts/:id/follow-ups/:index",
-  aiPerUserLimiter,
+  paidAi,
   handle((req, userId, id) =>
     problemService.answerFollowUp(
       userId,

@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { ChevronDown, ChevronUp, GripVertical, X } from "lucide-react";
 import courseApi, { type Course, type CourseModule, type Item } from "../api/course.api";
 import ContentEditor from "../components/course/ContentEditor";
+import { FieldError } from "../components/AuthShell";
 import PageHeader, { pageBody } from "../components/PageHeader";
 import ConfirmButton from "../components/ui/ConfirmButton";
 import LoadError from "../components/ui/LoadError";
@@ -113,7 +114,7 @@ function ItemRow({
           </label>
         </div>
       ) : (
-        <span className="min-w-0 flex-[1_1_120px] break-words">
+        <span className="min-w-0 flex-[1_1_120px] [overflow-wrap:anywhere]">
           {item.type === "checkpoint" ? "15-minute mock on this group" : item.title}
         </span>
       )}
@@ -410,7 +411,7 @@ export default function CourseEditor() {
                     }}
                     className={`flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 rounded-lg px-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${current ? "font-medium text-fg" : "text-muted hover:text-fg"}`}
                   >
-                    <span className="min-w-0 break-words">{module.title}</span>
+                    <span className="min-w-0 [overflow-wrap:anywhere]">{module.title}</span>
                     <span className="shrink-0 text-xs tabular-nums">{module.items.length}</span>
                   </button>
                   <span className="flex shrink-0">
@@ -463,6 +464,8 @@ export default function CourseEditor() {
                 <input
                   value={groupTitle}
                   maxLength={200}
+                  aria-invalid={!groupTitle.trim()}
+                  aria-describedby={groupTitle.trim() ? undefined : "group-name-error"}
                   onChange={(e) => setGroupTitle(e.target.value)}
                   onBlur={() =>
                     groupTitle.trim() &&
@@ -470,6 +473,10 @@ export default function CourseEditor() {
                     run(() => courseApi.updateModule(group.id, { title: groupTitle.trim() }))
                   }
                   className={`${field} !text-xl font-semibold`}
+                />
+                <FieldError
+                  id="group-name-error"
+                  message={groupTitle.trim() ? "" : `A group needs a name. It is still called "${group.title}".`}
                 />
               </label>
               <label className={`flex flex-col gap-1.5 text-sm ${muted}`}>
@@ -495,7 +502,7 @@ export default function CourseEditor() {
                       if (!m) return null;
                       return (
                         <li key={id} className="flex items-center rounded-lg border border-control bg-raised pl-3 text-sm">
-                          {m.title}
+                          <span className="min-w-0 [overflow-wrap:anywhere]">{m.title}</span>
                           <button
                             type="button"
                             disabled={busy}
