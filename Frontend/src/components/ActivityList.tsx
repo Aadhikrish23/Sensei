@@ -8,8 +8,17 @@ import { itemLink } from "./ui/styles";
 
 const LANGUAGE_TYPES = ["CARDS_REVIEWED", "QUIZ_COMPLETED", "CONVERSATION"];
 
+// Back to the finished item: its step in the group, or the course's own page.
+const placeLink = (place: Activity["place"]) => {
+  if (!place) return "/courses";
+  const course = `/courses/${place.courseId}`;
+  if (place.itemType === "learn" || place.itemType === "practice") return course;
+  const step = place.itemType === "problem" ? "practice" : place.itemType;
+  return `${course}/groups/${place.moduleId}?step=${step}`;
+};
+
 // The kind of thing it was, said the same way on every row.
-const describe = ({ type, detail }: Activity) =>
+const describe = ({ type, detail, place }: Activity) =>
   LANGUAGE_TYPES.includes(type)
     ? {
         title: detail?.title ?? "Language practice",
@@ -30,7 +39,7 @@ const describe = ({ type, detail }: Activity) =>
     ? {
         title: `Finished: ${detail?.title ?? "course item"}`,
         kind: detail?.courseName ? `Course, ${detail.courseName}` : "Course",
-        to: "/courses",
+        to: placeLink(place),
       }
     : {
         title: interviewName(detail?.roleCategory ?? "general"),
@@ -71,7 +80,7 @@ export default function ActivityList({
             <Cell kind="main">
               <Link
                 to={to}
-                className={`inline-flex items-center break-words font-medium focus-visible:!-outline-offset-2 max-sm:after:absolute max-sm:after:inset-0 sm:[@media(pointer:coarse)]:min-h-11 ${itemLink}`}
+                className={`inline-flex items-center [overflow-wrap:anywhere] font-medium focus-visible:!-outline-offset-2 max-sm:after:absolute max-sm:after:inset-0 sm:[@media(pointer:coarse)]:min-h-11 ${itemLink}`}
               >
                 {name}
               </Link>
@@ -81,8 +90,10 @@ export default function ActivityList({
             </Cell>
             <Cell>{kind}</Cell>
             <Cell className="tabular-nums">
-              {item.detail?.score !== undefined &&
-                `${item.detail.score} / 100`}
+              {item.detail?.score !== undefined
+                ? `${item.detail.score} / 100`
+                : item.place?.score !== undefined &&
+                  `${item.place.score} of ${item.place.total}`}
             </Cell>
           </Row>
         );

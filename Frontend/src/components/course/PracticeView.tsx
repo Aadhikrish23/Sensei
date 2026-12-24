@@ -1,7 +1,8 @@
 import toast from "react-hot-toast";
+import { Link } from "react-router-dom";
 import { ExternalLink } from "lucide-react";
 import courseApi, { type Difficulty, type Item } from "../../api/course.api";
-import { itemLink, muted, quietButton } from "../ui/styles";
+import { itemLink, link, muted, quietButton } from "../ui/styles";
 import type { Run } from "./ItemRow";
 import type { GroupStats } from "./groupStats";
 
@@ -54,7 +55,7 @@ function Row({ item, run, busy }: { item: Item; run: Run; busy: boolean }) {
       </button>
 
       <div className="min-w-0 flex-[3_1_260px]">
-        <p className="font-medium">
+        <p className="[overflow-wrap:anywhere] font-medium">
           {href ? (
             <a
               href={href}
@@ -70,6 +71,17 @@ function Row({ item, run, busy }: { item: Item; run: Run; busy: boolean }) {
             item.title
           )}
         </p>
+        {data.practiceId && (
+          <p className="text-sm">
+            <Link
+              to={`/coding/${data.practiceId}`}
+              className={`${link} inline-flex items-center [@media(pointer:coarse)]:min-h-11`}
+            >
+              Solve it in Sensei
+              <span className="sr-only">: {item.title}</span>
+            </Link>
+          </p>
+        )}
         {data.note && <p className={`text-sm ${muted}`}>{data.note}</p>}
         {data.premium && (
           <p className={`text-sm ${muted}`}>
@@ -100,9 +112,10 @@ export default function PracticeView({
   run,
   busy,
   onLesson,
-  readyMade,
+  curriculum,
 }: {
-  readyMade: boolean;
+  // The ready-made course this group belongs to, if any.
+  curriculum: string | null;
   stats: GroupStats;
   title: string;
   run: Run;
@@ -123,16 +136,19 @@ export default function PracticeView({
     shape.items.push(item);
   }
   const count = stats.problems.length;
+  const readyMade = Boolean(curriculum);
 
   return (
     <section className="flex flex-col gap-6" aria-labelledby="practice-title">
       <header className="space-y-2">
-        <h2 id="practice-title" className="text-[32px] font-semibold leading-tight tracking-tight">
+        <h2 id="practice-title" className="[overflow-wrap:anywhere] text-[32px] font-semibold leading-tight tracking-tight">
           Practice: {title}
         </h2>
         <p className={`text-[17px] leading-relaxed ${muted}`}>
           {readyMade
-            ? `${count} problems, grouped by the shape of the solution. Solve each on LeetCode, then mark it done here.`
+            ? curriculum === "dsa"
+              ? `${count} problems, grouped by the shape of the solution. Solve each on LeetCode, or here where it says so, then mark it done.`
+              : `${count} ${count === 1 ? "problem" : "problems"}, each on the site it links to. Solve it there, then mark it done here.`
             : `${count} ${stats.noun}. Open each one, then mark it done here.`}
           {onLesson && (
             <>
@@ -172,8 +188,9 @@ export default function PracticeView({
 
       {readyMade && (
         <p className={`text-sm ${muted}`}>
-          Problem names, difficulty and links follow the NeetCode 250 list. The short notes are
-          written for Sensei.
+          {curriculum === "dsa"
+            ? "Problem names, difficulty and links follow the NeetCode 250 list. The short notes are written for Sensei."
+            : "The problems belong to the sites they link to. The short notes are written for Sensei."}
         </p>
       )}
     </section>

@@ -26,6 +26,20 @@ const apiClient = axios.create({
 // -----------------------------
 // 🔥 Error helper
 // -----------------------------
+// Used when the server gave no words of its own.
+const whatHappened = (failure: AxiosError<ErrorBody | Blob>) => {
+  if (!axios.isAxiosError(failure)) return "Something went wrong";
+  if (failure.code === "ECONNABORTED" || failure.code === "ETIMEDOUT") {
+    return "Sensei took too long to answer. Please try again.";
+  }
+  if (!failure.response) {
+    return "We couldn't reach Sensei. Check your connection and try again.";
+  }
+  return failure.response.status === 429
+    ? "Too many requests just now. Wait a few minutes and try again."
+    : "Something went wrong. Please try again.";
+};
+
 const showError = async (error: unknown) => {
   const failure = error as AxiosError<ErrorBody | Blob>;
   let data: unknown = failure?.response?.data;
@@ -41,8 +55,7 @@ const showError = async (error: unknown) => {
   const message =
     body?.message ||
     body?.errors?.[0] ||
-    failure?.message ||
-    "Something went wrong";
+    whatHappened(failure);
 
   toast.error(message, { id: message });
 };

@@ -96,7 +96,7 @@ export default function ItemRow({
           ))}
         </select>
 
-        <div className="min-w-0 flex-1 break-words">
+        <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
           {item.resourceUrl ? (
             <a
               href={item.resourceUrl}

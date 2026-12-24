@@ -80,7 +80,7 @@ export default {
   solution: (id: string) =>
     apiClient
       .post<{
-        data: { solution: Record<Language, string> };
+        data: { solution: Record<Language, string>; idea?: string[] };
       }>(`/problems/${id}/solution`)
       .then(unwrap),
   hiddenInputs: (id: string) =>

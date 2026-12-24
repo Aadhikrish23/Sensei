@@ -18,6 +18,7 @@ import {
   primaryButton,
   text,
 } from "../components/ui/styles";
+import { clearAnswer, readAnswer, saveAnswer } from "../utils/saved";
 import { interviewName } from "../utils/interviewName";
 import ReadAloud from "../components/ReadAloud";
 import SpeakAnswer, { type Recorder } from "../components/SpeakAnswer";
@@ -159,6 +160,20 @@ export default function Interview() {
     [],
   );
 
+  const questionNumber = question?.questionNumber;
+
+  // A refresh keeps what was typed for this question.
+  useEffect(() => {
+    if (!sessionId || !questionNumber) return;
+    const saved = readAnswer(sessionId, questionNumber);
+    if (saved) setAnswer((current) => current || saved);
+  }, [sessionId, questionNumber]);
+  useEffect(() => {
+    if (sessionId && questionNumber && answer) saveAnswer(sessionId, questionNumber, answer);
+    // Only when the words change: on a new question they still belong to the last one.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [answer]);
+
   const handleSubmit = async () => {
     if (busy || !sessionId || !question || !answer.trim()) return;
 
@@ -171,6 +186,7 @@ export default function Interview() {
         questionNumber: question.questionNumber,
         answerText: answer,
       });
+      clearAnswer(sessionId);
 
       if (records) {
         const scored = {
@@ -223,7 +239,6 @@ export default function Interview() {
   };
 
   // Voice interview: read the question, then listen for the answer.
-  const questionNumber = question?.questionNumber;
   const questionText = question?.questionText;
 
   // After a submit, take the reader to the new question.
@@ -271,6 +286,7 @@ export default function Interview() {
 
     try {
       const { summary } = await interviewApi.endInterview(sessionId);
+      clearAnswer(sessionId);
 
       if (summary) {
         toast.success("Interview complete");
@@ -430,7 +446,10 @@ export default function Interview() {
               <textarea
                 id="answer"
                 value={answer}
-                onChange={(e) => setAnswer(e.target.value)}
+                onChange={(e) => {
+                  setAnswer(e.target.value);
+                  if (!e.target.value && sessionId) clearAnswer(sessionId);
+                }}
                 rows={10}
                 maxLength={MAX_ANSWER_LENGTH}
                 readOnly={busy !== null}

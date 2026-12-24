@@ -20,6 +20,7 @@ import {
   text,
   sectionTitle,
 } from "../components/ui/styles";
+import { readRun, saveRun, type Run } from "../utils/saved";
 
 const BACK = { to: "/mocks/coding", label: "All problems" };
 
@@ -68,14 +69,24 @@ function Preview({ code }: { code: string }) {
   );
 }
 
-function Workspace({ task, initialMode }: { task: Task; initialMode: Mode }) {
+function Workspace({
+  task,
+  initialMode: askedMode,
+  resumed,
+}: {
+  task: Task;
+  initialMode: Mode;
+  // An interview that was under way when the page was left or refreshed.
+  resumed: Run | null;
+}) {
+  const initialMode: Mode = resumed ? "INTERVIEW" : askedMode;
   const initial = (mode: Mode) =>
     (mode === "PRACTICE" && readDraft(task.id)) || task.starter;
 
   const [mode, setMode] = useState<Mode>(initialMode);
-  const [code, setCode] = useState(() => initial(initialMode));
+  const [code, setCode] = useState(() => resumed?.code.react || initial(initialMode));
   const [startedAt, setStartedAt] = useState<number | null>(() =>
-    initialMode === "INTERVIEW" ? null : Date.now(),
+    resumed ? resumed.startedAt : initialMode === "INTERVIEW" ? null : Date.now(),
   );
   const [now, setNow] = useState(Date.now);
   const [busy, setBusy] = useState(false);
@@ -99,13 +110,20 @@ function Workspace({ task, initialMode }: { task: Task; initialMode: Mode }) {
     return () => clearInterval(timer);
   }, [finished]);
 
+  // Kept with its clock, so a refresh does not end the interview.
+  const keepRun = (startedAt: number | null, code: string) =>
+    startedAt !== null &&
+    saveRun("react", task.id, { startedAt, language: "react", code: { react: code } });
+
   const edit = (next: string) => {
     setCode(next);
     setPreviewOn(true);
     if (!interview) saveDraft(task.id, next);
+    else keepRun(startedAt, next);
   };
 
   const restart = (next: Mode) => {
+    saveRun("react", task.id, null);
     setMode(next);
     setCode(initial(next));
     setPreviewOn(initial(next) === task.starter);
@@ -124,18 +142,19 @@ function Workspace({ task, initialMode }: { task: Task; initialMode: Mode }) {
           mode,
           code,
           timeTakenSeconds: Math.min(
-            86400,
+            mode === "INTERVIEW" ? task.minutes * 60 : 86400,
             startedAt ? Math.floor((Date.now() - startedAt) / 1000) : 0,
           ),
         }),
       );
+      if (mode === "INTERVIEW") saveRun("react", task.id, null);
     } catch (error) {
       // The API client shows the message.
       console.error(error);
     } finally {
       setBusy(false);
     }
-  }, [task.id, mode, code, startedAt]);
+  }, [task.id, task.minutes, mode, code, startedAt]);
 
   // Time up submits whatever is there, once.
   useEffect(() => {
@@ -215,8 +234,10 @@ function Workspace({ task, initialMode }: { task: Task; initialMode: Mode }) {
                   <button
                     className={primaryButton}
                     onClick={() => {
-                      setStartedAt(Date.now());
-                      setNow(Date.now());
+                      const start = Date.now();
+                      setStartedAt(start);
+                      setNow(start);
+                      keepRun(start, code);
                     }}
                   >
                     Start the interview
@@ -330,7 +351,14 @@ export default function FrontendTask() {
   }, [taskId, attempt]);
 
   if (!failed && task && task.id === taskId) {
-    return <Workspace key={task.id} task={task} initialMode={initialMode} />;
+    return (
+      <Workspace
+        key={task.id}
+        task={task}
+        initialMode={initialMode}
+        resumed={readRun("react", task.id)}
+      />
+    );
   }
 
   return (
