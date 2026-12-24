@@ -14,7 +14,8 @@ load_dotenv()
 
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
-# Toggle AI calls during development
+# With MOCK_FLAG=true nothing leaves this machine: every call answers with its
+# sample instead, for development without a key or a bill.
 USE_MOCK = os.getenv("MOCK_FLAG", "false").lower() == "true"
 
 MODEL = os.getenv("OPENAI_MODEL", "gpt-6-luna")
@@ -50,7 +51,13 @@ def call_openai(
     model: Optional[str] = None,
     temperature: float = 0.2,
     effort: Optional[str] = None,
+    sample: Optional[dict] = None,
 ):
+    if USE_MOCK:
+        if sample is None:
+            raise RuntimeError("MOCK_FLAG is on and this call has no sample reply")
+        return sample
+
     request_id = getattr(request.state, "request_id", "unknown")
 
     start = time.time()

@@ -40,6 +40,18 @@ def generate_final_report(data, request):
 
     prompt = build_prompt(data)
 
-    response = call_openai(prompt, request)
+    response = call_openai(
+        prompt,
+        request,
+        sample={
+            "hiring_recommendation": "Sample report",
+            "candidate_summary": "Sample report: your answers were not read.",
+            "strengths": [],
+            "weaknesses": [],
+            "technical_depth_feedback": "",
+            "communication_feedback": "",
+            "improvement_plan": [],
+        },
+    )
 
     return response

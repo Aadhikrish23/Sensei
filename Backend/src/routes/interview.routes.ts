@@ -3,6 +3,7 @@ import mockService from "../services/mock.service.js";
 import { mockSchema } from "../validations/mock.validation.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import authenticate from "../middlewares/auth.middleware.js";
+import { aiDailyLimit } from "../middlewares/aiLimit.middleware.js";
 import interviewController from "../controllers/interview.controller.js";
 
 const interviewRouter = express.Router();
@@ -10,11 +11,13 @@ const interviewRouter = express.Router();
 interviewRouter.post(
   "/start-interview",
   authenticate,
+  aiDailyLimit,
   interviewController.startInterview,
 );
 interviewRouter.post(
   "/mocks",
   authenticate,
+  aiDailyLimit,
   asyncHandler(async (req: Request, res: Response) => {
     const data = await mockService.start(
       req.user!.id,
@@ -27,6 +30,7 @@ interviewRouter.post(
 interviewRouter.post(
   "/answer",
   authenticate,
+  aiDailyLimit,
   interviewController.submitInterviewAnswer,
 );
 interviewRouter.post(

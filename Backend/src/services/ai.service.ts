@@ -4,6 +4,8 @@ import crypto from "crypto";
 import { buildTopicMatrix } from "./topicMatrixBuilder.js";
 import resumeService from "./resume.service.js";
 import { AppError } from "../utils/AppError.js";
+import { shareInFlight } from "../utils/shareInFlight.js";
+import type { JobDescription, Resume } from "@prisma/client";
 
 async function parseJobDescription(
   jdId: string,
@@ -27,6 +29,12 @@ throw new AppError("Job description not found", 404, "JD_NOT_FOUND");  }
     };
   }
 
+  return shareInFlight(`jd:${jd.id}:${jd.updatedAt.getTime()}`, () =>
+    analyzeJD(jd, requestId),
+  );
+}
+
+async function analyzeJD(jd: JobDescription, requestId: string) {
   // 2️⃣ Call FastAPI AI service
   const response = await aiClient.post(
     "/parse-jd",
@@ -44,9 +52,11 @@ throw new AppError("Job description not found", 404, "JD_NOT_FOUND");  }
   const topicMatrix = buildTopicMatrix(parsedData.topics || []);
 
   // 3️⃣ Update JD with parsed data
-  const updatedJD = await prisma.jobDescription.update({
+  const { count } = await prisma.jobDescription.updateMany({
+    // Not if the text was edited meanwhile: this analysis is of the old one.
     where: {
-      id: jdId,
+      id: jd.id,
+      rawText: jd.rawText,
     },
     data: {
       parsedData: parsedData,
@@ -55,7 +65,15 @@ throw new AppError("Job description not found", 404, "JD_NOT_FOUND");  }
     },
   });
 
-  return updatedJD;
+  if (!count) {
+    throw new AppError(
+      "The job description changed while it was being analyzed. Analyze it again.",
+      409,
+      "JD_CHANGED",
+    );
+  }
+
+  return prisma.jobDescription.findUniqueOrThrow({ where: { id: jd.id } });
 }
 
 async function parseResume(
@@ -78,6 +96,13 @@ throw new AppError("Resume not found", 404, "RESUME_NOT_FOUND");  }
       parsedData: Resume.parsedData,
     };
   }
+
+  return shareInFlight(`resume:${Resume.id}`, () =>
+    analyzeResume(Resume, requestId),
+  );
+}
+
+async function analyzeResume(Resume: Resume, requestId: string) {
   const response = await aiClient.post(
     "/parse-resume",
     {
@@ -93,7 +118,7 @@ throw new AppError("Resume not found", 404, "RESUME_NOT_FOUND");  }
   const parsedData = response.data;
 
   if (!parsedData.name && !parsedData.email && !parsedData.phone) {
-    const data = await resumeService.deleteResumeService(resumeId, userId);
+    await resumeService.deleteResumeService(Resume.id, Resume.userId);
 throw new AppError(
   "Uploaded file is not a valid resume",
   400,
@@ -103,7 +128,7 @@ throw new AppError(
   const topicMatrix = buildTopicMatrix(parsedData.topics || []);
   const updatedResume = await prisma.resume.update({
     where: {
-      id: resumeId,
+      id: Resume.id,
     },
     data: {
       parsedData: parsedData,
@@ -152,8 +177,9 @@ throw new AppError(
 
   const existingMatch = await prisma.resumeJDMatch.findFirst({
     where: {
-      resumeId,
-      jdId,
+      userId,
+      resumeId: resume.id,
+      jdId: jd.id,
       resumeVersionHash,
       jdVersionHash,
     },
@@ -161,6 +187,22 @@ throw new AppError(
   if (existingMatch) {
     return existingMatch;
   }
+
+  return shareInFlight(
+    `match:${resume.id}:${jd.id}:${resumeVersionHash}:${jdVersionHash}`,
+    () => matchWithAI(resume, jd, resumeVersionHash, jdVersionHash, requestId),
+  );
+}
+
+async function matchWithAI(
+  resume: Resume,
+  jd: JobDescription,
+  resumeVersionHash: string,
+  jdVersionHash: string,
+  requestId: string,
+) {
+  const { userId, id: resumeId } = resume;
+  const jdId = jd.id;
 
   const aiResponse = await aiClient.post(
     "/match-resume-jd",

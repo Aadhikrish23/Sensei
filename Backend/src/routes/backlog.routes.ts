@@ -1,6 +1,6 @@
 import express, { type Request, type Response } from "express";
 import authenticate from "../middlewares/auth.middleware.js";
-import { aiPerUserLimiter } from "../middlewares/aiLimit.middleware.js";
+import { paidAi } from "../middlewares/aiLimit.middleware.js";
 import backlogService from "../services/backlog.service.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import * as schema from "../validations/course.validation.js";
@@ -42,7 +42,7 @@ backlogRouter.delete(
 );
 backlogRouter.post(
   "/:id/retry",
-  aiPerUserLimiter,
+  paidAi,
   handle((req, userId, id) =>
     backlogService.retry(
       userId,
