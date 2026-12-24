@@ -1,5 +1,6 @@
 import multer,{FileFilterCallback} from "multer";
 import { Request } from "express";
+import { AppError } from "../utils/AppError.js";
 
 const allowedMimeTypes = ["application/pdf"];
 
@@ -11,7 +12,7 @@ const fileFilter = (
     if(allowedMimeTypes.includes(file.mimetype)){
         cb(null,true);
     } else {
-        cb(new Error("Only PDF files allowed"));
+        cb(new AppError("Only PDF files are allowed", 415, "NOT_A_PDF"));
     }
 };
 

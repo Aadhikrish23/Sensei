@@ -3,9 +3,8 @@ import resumeService from "../services/resume.service.js";
 import { renameResumeSchema, resumeIdParamSchema } from "../validations/resume.validation.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { AppError } from "../utils/AppError.js";
-import { uploadResumeFile,generateSignedUrl } from "../services/storage.services.js";
+import { generateSignedUrl } from "../services/storage.services.js";
 
-import { v4 as uuidv4 } from "uuid";
 import prisma from "../lib/prisma.js";
 const uploadResume = asyncHandler(async (
   req: Request,
@@ -20,22 +19,14 @@ const uploadResume = asyncHandler(async (
     throw new AppError("Unauthorized",401);
   }
 
-  // A token outlives its account, and the file is saved before the database row.
+  // A token outlives its account, so this is checked before the file is read.
   if (!(await prisma.user.count({ where: { id: req.user.id } }))) {
     throw new AppError("Account not found", 404, "NOT_FOUND");
   }
 
-  const filename = `${req.user.id}-${uuidv4()}.pdf`;
-
-  const key = await uploadResumeFile(
-    req.file.buffer,
-    filename
-  );
-
   const resumedata = await resumeService.uploadResumeService({
     userId: req.user.id,
     buffer: req.file.buffer,
-    key,
     title: req.file.originalname,
   });
 

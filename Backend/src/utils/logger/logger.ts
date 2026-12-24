@@ -25,7 +25,9 @@ const transport = isProduction || isTest
           level: "debug",
           options: {
             file: "./logs/backend.log",
-            frequency: "daily",  
+            frequency: "daily",
+            // A fresh copy has no logs folder yet.
+            mkdir: true,  
              dateFormat: "yyyy-MM-dd",
             size: "10m",          
             limit: {
@@ -41,6 +43,8 @@ const transport = isProduction || isTest
           options: {
             file: "./logs/error.log",
             frequency: "daily",
+            // A fresh copy has no logs folder yet.
+            mkdir: true,
              dateFormat: "yyyy-MM-dd",
             size: "10m",
             limit: {
