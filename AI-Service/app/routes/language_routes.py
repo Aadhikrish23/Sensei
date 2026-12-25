@@ -49,7 +49,18 @@ Do not repeat any of these: {data.exclude}
 
 Return ONLY JSON: {{"cards": [{{"front": "", "back": "", "reading": ""}}]}}
 """
-    return call_openai(prompt, request, max_tokens=2000, system=SYSTEM)
+    return call_openai(
+        prompt,
+        request,
+        max_tokens=2000,
+        system=SYSTEM,
+        sample={
+            "cards": [
+                {"front": f"Sample {i + 1}", "back": f"Sample meaning {i + 1}", "reading": ""}
+                for i in range(data.count)
+            ]
+        },
+    )
 
 
 @router.post("/placement")
@@ -67,7 +78,24 @@ its choices must not give the answer away.
 Return ONLY JSON:
 {{"questions": [{{"level": "", "question": "", "choices": ["", "", "", ""], "answer": 0}}]}}
 """
-    return call_openai(prompt, request, max_tokens=3000, system=SYSTEM)
+    return call_openai(
+        prompt,
+        request,
+        max_tokens=3000,
+        system=SYSTEM,
+        sample={
+            "questions": [
+                {
+                    "level": level,
+                    "question": f"Sample question {i + 1} for {level}: choose A",
+                    "choices": ["A", "B", "C", "D"],
+                    "answer": 0,
+                }
+                for level in data.levels
+                for i in range(2)
+            ]
+        },
+    )
 
 
 @router.post("/converse")
@@ -88,4 +116,13 @@ form, in English. Use an empty string if there was nothing to correct.
 
 Return ONLY JSON: {{"reply": "", "translation": "", "correction": ""}}
 """
-    return call_openai(prompt, request, system=SYSTEM)
+    return call_openai(
+        prompt,
+        request,
+        system=SYSTEM,
+        sample={
+            "reply": "Sample reply.",
+            "translation": "Sample translation.",
+            "correction": "",
+        },
+    )

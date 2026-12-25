@@ -74,8 +74,15 @@ export const parseCsv = (source: string): string[][] => {
   return rows.filter((r) => r.some((v) => v.trim()));
 };
 
+// A spreadsheet takes a cell that starts like this for a formula. An apostrophe
+// in front makes it text; reading the file back takes it off again.
+const FORMULA = /^'*[=+\-@\t\r]/;
+const asText = (text: string) => (FORMULA.test(text) ? `'${text}` : text);
+const fromText = (cell: string) =>
+  cell.startsWith("'") && FORMULA.test(cell) ? cell.slice(1) : cell;
+
 const csvCell = (value: string | number | undefined) => {
-  const text = value === undefined ? "" : String(value);
+  const text = asText(value === undefined ? "" : String(value));
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 };
 
@@ -105,6 +112,26 @@ export class SheetError extends Error {
   }
 }
 
+// Options share a cell, separated by |. A | that belongs to an option is written
+// \| there, and backslashes right before it are doubled. Any other backslash
+// stays as it is, so files from before this rule read as they always did.
+const joinOptions = (options: string[]) =>
+  options.map((o) => o.replace(/(\\*)\|/g, "$1$1\\|")).join(" | ");
+
+const splitOptions = (cell: string) => {
+  const options = [""];
+  for (const part of cell.match(/\\*\||\\+|[^\\|]+/g) ?? []) {
+    const slashes = part.length - 1;
+    if (!part.endsWith("|")) options[options.length - 1] += part;
+    else if (slashes % 2) options[options.length - 1] += `${"\\".repeat((slashes - 1) / 2)}|`;
+    else {
+      options[options.length - 1] += "\\".repeat(slashes);
+      options.push("");
+    }
+  }
+  return options.map((o) => o.trim()).filter(Boolean);
+};
+
 // One row per item. Question rows that follow each other in a group make that
 // group's quiz.
 export const rowsToFile = (table: string[][], course: CurriculumFile["course"]): CurriculumFile => {
@@ -125,7 +152,7 @@ export const rowsToFile = (table: string[][], course: CurriculumFile["course"]):
     const line = index + 2;
     const row: Row = {};
     head.forEach((name, i) => {
-      if ((CSV_COLUMNS as readonly string[]).includes(name)) row[name as Column] = (cells[i] ?? "").trim();
+      if ((CSV_COLUMNS as readonly string[]).includes(name)) row[name as Column] = fromText((cells[i] ?? "").trim());
     });
     const groupTitle = row.group ?? "";
     const type = TYPE_ALIASES[(row.type ?? "").toLowerCase()];
@@ -152,7 +179,7 @@ export const rowsToFile = (table: string[][], course: CurriculumFile["course"]):
     if (type === "lesson") {
       group.items.push({ type: "lesson", title: row.title, intro: row.note || undefined, text: row.content ?? "" });
     } else if (type === "question") {
-      const options = (row.content ?? "").split("|").map((o) => o.trim()).filter(Boolean);
+      const options = splitOptions(row.content ?? "");
       const answer = Number(row.answer);
       if (options.length < 2) {
         problems.push(`Row ${line}: put at least two options in the content column, separated by |.`);
@@ -295,7 +322,7 @@ export const fileToCsv = (file: CurriculumFile) => {
         rows.push([group.title, "lesson", item.title, "", "", "", item.intro, item.text ?? blocksToText(item.blocks ?? [])]);
       } else if (item.type === "quiz") {
         for (const q of item.questions) {
-          rows.push([group.title, "question", q.q, "", "", q.answer, q.why, q.options.join(" | ")]);
+          rows.push([group.title, "question", q.q, "", "", q.answer, q.why, joinOptions(q.options)]);
         }
       } else {
         rows.push([group.title, item.type, item.title, item.url, item.difficulty, "", item.note, ""]);

@@ -1,4 +1,5 @@
 import apiClient from "./axios";
+import { oneAtATime } from "../utils/otherTabs";
 
 interface LoginSuccess {
    Status: string;
@@ -34,7 +35,9 @@ const userlogin = async (
 };
 
 const userRefresh = async (): Promise<LoginSuccess> => {
-  const userdata = await apiClient.post<LoginSuccess>("auth/refresh");
+  const userdata = await oneAtATime(() =>
+    apiClient.post<LoginSuccess>("auth/refresh"),
+  );
   return userdata.data;
 };
 
@@ -49,17 +52,54 @@ const userSignup = async (
   return userdata.data;
 };
 
-const userVerify = async (token: string) : Promise<LoginSuccess> => {
-  // The page words the failure itself.
-  const userdata = await apiClient.get<LoginSuccess>(`auth/verify-email?token=${token}`, { silent: true });
+const userVerify = async (token: string, password: string) : Promise<LoginSuccess> => {
+  const userdata = await apiClient.post<LoginSuccess>("auth/verify-email", {
+    token,
+    password: password.trim(),
+  });
   return userdata.data;
 };
 
+const resendVerification = async (email: string): Promise<void> => {
+  await apiClient.post("auth/resend-verification", { email: email.trim() });
+};
+
+const forgotPassword = async (email: string): Promise<void> => {
+  await apiClient.post("auth/forgot-password", { email: email.trim() });
+};
+
+const resetPassword = async (token: string, password: string): Promise<void> => {
+  await apiClient.post("auth/reset-password", { token, password });
+};
+
+// Signs out the other devices; this one goes on with the new access token.
+const changePassword = async (
+  currentPassword: string,
+  password: string,
+): Promise<string> => {
+  const response = await apiClient.post<{ Data: { accessToken: string } }>(
+    "auth/change-password",
+    { currentPassword, password },
+  );
+  return response.data.Data.accessToken;
+};
+
 const userLogout = async():Promise<string>=>{
-  const usedata = await apiClient.post<string>("/auth/logout");
+  const usedata = await oneAtATime(() => apiClient.post<string>("/auth/logout"));
   return usedata.data;
 }
 const deleteAccount = async (password: string): Promise<void> => {
   await apiClient.delete("/auth/account", { data: { password } });
 };
-export default { userlogin, userRefresh, userSignup,userVerify,userLogout, deleteAccount };
+export default {
+  userlogin,
+  userRefresh,
+  userSignup,
+  userVerify,
+  resendVerification,
+  forgotPassword,
+  resetPassword,
+  changePassword,
+  userLogout,
+  deleteAccount,
+};

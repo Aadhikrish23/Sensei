@@ -1,7 +1,7 @@
 import express, { type Request, type Response } from "express";
 import { z } from "zod";
 import authenticate from "../middlewares/auth.middleware.js";
-import { aiPerUserLimiter } from "../middlewares/aiLimit.middleware.js";
+import { paidAi } from "../middlewares/aiLimit.middleware.js";
 import { LANGUAGES } from "../data/languages.js";
 import languageService from "../services/language.service.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
@@ -57,7 +57,7 @@ router.post(
 );
 router.post(
   "/courses/:id/cards/generate",
-  aiPerUserLimiter,
+  paidAi,
   handle(
     (req, user, id) =>
       languageService.generateCards(user, id, generateSchema.parse(req.body), req.requestId),
@@ -78,7 +78,7 @@ router.post(
 
 router.post(
   "/courses/:id/placement",
-  aiPerUserLimiter,
+  paidAi,
   handle((req, user, id) => languageService.startPlacement(user, id, req.requestId)),
 );
 router.post(
@@ -90,7 +90,7 @@ router.post(
 
 router.post(
   "/courses/:id/converse",
-  aiPerUserLimiter,
+  paidAi,
   handle((req, user, id) =>
     languageService.converse(user, id, converseSchema.parse(req.body).messages, req.requestId),
   ),

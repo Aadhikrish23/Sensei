@@ -23,8 +23,48 @@ const recordActivity = (
     skipDuplicates: true,
   });
 
-const listActivity = (userId: string, limit: number, before?: string) =>
-  prisma.activityLog.findMany({
+// Adds where a finished course item is, and a quiz's best score, so a list can
+// lead back to it. An item deleted since has no place.
+const withPlace = async <T extends { type: string; referenceId: string }>(
+  userId: string,
+  entries: T[],
+) => {
+  const ids = entries
+    .filter((e) => e.type === "ITEM_COMPLETED")
+    .map((e) => e.referenceId);
+  const items = ids.length
+    ? await prisma.item.findMany({
+        where: { id: { in: ids }, module: { course: { userId } } },
+        select: {
+          id: true,
+          type: true,
+          data: true,
+          moduleId: true,
+          module: { select: { courseId: true } },
+        },
+      })
+    : [];
+  const places = new Map(
+    items.map(({ id, type, data, moduleId, module }) => {
+      const { score, total } = (data ?? {}) as { score?: unknown; total?: unknown };
+      return [
+        id,
+        {
+          courseId: module.courseId,
+          moduleId,
+          itemType: type,
+          ...(type === "quiz" && typeof score === "number" && typeof total === "number"
+            ? { score, total }
+            : {}),
+        },
+      ];
+    }),
+  );
+  return entries.map((e) => ({ ...e, place: places.get(e.referenceId) ?? null }));
+};
+
+const listActivity = async (userId: string, limit: number, before?: string) =>
+  withPlace(userId, await prisma.activityLog.findMany({
     where: { userId },
     // The id breaks ties, so paging never skips or repeats an entry.
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
@@ -37,6 +77,6 @@ const listActivity = (userId: string, limit: number, before?: string) =>
       detail: true,
       createdAt: true,
     },
-  });
+  }));
 
-export default { recordActivity, listActivity };
+export default { recordActivity, listActivity, withPlace };

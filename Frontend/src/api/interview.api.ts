@@ -85,6 +85,8 @@ const downloadReportPDF = async (sessionId: string) => {
     `/report/${sessionId}/final-report/pdf`,
     {
       responseType: "blob",
+      // The date in it is written for the reader's own clock.
+      params: { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone },
     }
   )
 

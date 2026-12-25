@@ -20,6 +20,10 @@ const POLICY = [
 // Code that holds the page this long without a pause is stopped.
 const LIMIT_MS = 2000;
 
+// What the frame tells the page: whether the libraries arrived.
+export const PREVIEW_READY = "sensei-preview-ready";
+export const PREVIEW_UNAVAILABLE = "sensei-preview-unavailable";
+
 // "<" is escaped so the user's code can never close the script element.
 const inline = (value: unknown) =>
   JSON.stringify(value).replace(/</g, "\\u003c");
@@ -66,7 +70,9 @@ const guard = ({ types: t }) => {
   };
   return { visitor: { Loop: add, Function: add } };
 };
-try {
+const arrived = window.React && window.ReactDOM && window.Babel;
+parent.postMessage(arrived ? "${PREVIEW_READY}" : "${PREVIEW_UNAVAILABLE}", "*");
+if (arrived) try {
   const compiled = Babel.transform(${inline(code)}, { presets: ["react"], plugins: [guard] }).code;
   const hooks = ["useState", "useEffect", "useMemo", "useRef", "useCallback", "useReducer", "useId", "useLayoutEffect"];
   const App = new Function("React", ...hooks, compiled + "\\n;return typeof App === 'function' ? App : null;")(

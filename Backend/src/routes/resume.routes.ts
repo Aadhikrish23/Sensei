@@ -2,12 +2,20 @@ import express from "express";
 import multer from "../lib/multer.js";
 import resumeController from "../controllers/resume.controller.js";
 import authenticate from "../middlewares/auth.middleware.js";
+import { perUserLimiter } from "../middlewares/aiLimit.middleware.js";
 
 const resumeRouter = express.Router();
+
+const uploadLimiter = perUserLimiter("RESUME_UPLOAD", {
+  max: 10,
+  minutes: 10,
+  message: "Too many uploads. Wait a few minutes and try again.",
+});
 
 resumeRouter.post(
   "/upload",
   authenticate,
+  uploadLimiter,
   multer,
   resumeController.uploadResume,
 );

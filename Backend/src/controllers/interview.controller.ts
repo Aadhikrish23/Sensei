@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import interviewService from "../services/interview.service.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { AppError } from "../utils/AppError.js";
+import { answerSchema, startSchema } from "../validations/interview.validation.js";
 
 const startInterview = asyncHandler(async (
   req: Request,
@@ -13,7 +14,7 @@ const startInterview = asyncHandler(async (
       throw new AppError( "Unauthorized" ,401);
     }
     const userId = req.user.id;
-    const { resumeId, jdId, difficulty } = req.body;
+    const { resumeId, jdId, difficulty } = startSchema.parse(req.body);
 
     const sessionData = await interviewService.createInterviewSession(
       userId,
@@ -40,11 +41,7 @@ const submitInterviewAnswer =asyncHandler (async (
     }
     const userId = req.user.id;
 
-    const { sessionId, questionNumber, answerText } = req.body;
-
-    if (!sessionId || !questionNumber || !answerText) {
-     throw new AppError( "sessionId, questionNumber and answerText are required",400);
-    }
+    const { sessionId, questionNumber, answerText } = answerSchema.parse(req.body);
 
     const result = await interviewService.submitAnswer(
       userId,

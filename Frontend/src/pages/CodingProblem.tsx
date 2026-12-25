@@ -1,16 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
+import {
+  Link,
+  Navigate,
+  useLocation,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
 import problemApi, {
   type Mode,
   type Problem,
   type Submission,
 } from "../api/problem.api";
 import {
+  RuntimeUnavailable,
   runCode,
   sameValue,
   type Language,
   type RunOutput,
 } from "../lib/sandbox/runCode";
+import AttemptTable from "../components/code/AttemptTable";
 import CodeEditor from "../components/code/CodeEditor";
 import FollowUps from "../components/code/FollowUps";
 import ComplexityPanel from "../components/code/ComplexityPanel";
@@ -18,19 +26,27 @@ import ConfirmButton from "../components/ui/ConfirmButton";
 import PageHeader, { pageBody } from "../components/PageHeader";
 import LoadError from "../components/ui/LoadError";
 import Skeleton from "../components/ui/Skeleton";
-import Table, { Cell, Row } from "../components/ui/Table";
 import {
   button,
   buttonLink,
   card,
   field,
+  link,
   muted,
   primaryButton,
-  quietButton,
   text,
   sectionTitle,
 } from "../components/ui/styles";
-import { formatDate } from "../utils/date";
+import { clock } from "../utils/clock";
+import {
+  readDraft,
+  readLanguage,
+  readRun,
+  saveDraft,
+  saveLanguage,
+  saveRun,
+  type Run,
+} from "../utils/saved";
 
 const starter = (problem: Problem, language: Language) => {
   const name = problem.entry[language];
@@ -40,29 +56,6 @@ const starter = (problem: Problem, language: Language) => {
     : `function ${name}(${params}) {\n  \n}\n`;
 };
 
-// Drafts are a convenience, so a blocked or full storage is ignored.
-const draftKey = (id: string, language: Language) =>
-  `sensei-code:${id}:${language}`;
-
-const readDraft = (id: string, language: Language) => {
-  try {
-    return localStorage.getItem(draftKey(id, language));
-  } catch {
-    return null;
-  }
-};
-
-const saveDraft = (id: string, language: Language, code: string) => {
-  try {
-    localStorage.setItem(draftKey(id, language), code);
-  } catch {
-    // Nothing to do.
-  }
-};
-
-const clock = (seconds: number) =>
-  `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-
 const show = (value: unknown) => JSON.stringify(value);
 
 const BACK = { to: "/mocks/coding", label: "All problems" };
@@ -70,37 +63,52 @@ const LANGUAGES: Record<Language, string> = {
   javascript: "JavaScript",
   python: "Python",
 };
-// Earlier attempts shown before "Show all".
-const RECENT = 3;
 const codeBlock = "overflow-x-auto rounded-lg border bg-surface p-3 text-sm";
 
 function Workspace({
   problem,
-  initialMode,
+  initialMode: askedMode,
+  resumed,
 }: {
   problem: Problem;
   initialMode: Mode;
+  // An interview that was under way when the page was left or refreshed.
+  resumed: Run | null;
 }) {
+  const initialMode: Mode = resumed ? "INTERVIEW" : askedMode;
   const [mode, setMode] = useState<Mode>(initialMode);
-  const [language, setLanguage] = useState<Language>("javascript");
+  const [language, setLanguage] = useState<Language>(() =>
+    resumed ? (resumed.language === "python" ? "python" : "javascript") : readLanguage(),
+  );
   const [code, setCode] = useState(
     () =>
-      (initialMode === "PRACTICE" && readDraft(problem.id, "javascript")) ||
-      starter(problem, "javascript"),
+      (resumed
+        ? resumed.code[language]
+        : initialMode === "PRACTICE" && readDraft(`code:${problem.id}:${language}`)) ||
+      starter(problem, language),
   );
   const [startedAt, setStartedAt] = useState<number | null>(() =>
-    initialMode === "INTERVIEW" ? null : Date.now(),
+    resumed ? resumed.startedAt : initialMode === "INTERVIEW" ? null : Date.now(),
   );
   const [now, setNow] = useState(Date.now);
   const [busy, setBusy] = useState<"run" | "submit" | null>(null);
+  // Nothing can be handed in before it can be written.
+  const [writable, setWritable] = useState(false);
+  const markWritable = useCallback(() => setWritable(true), []);
   const [sampleRun, setSampleRun] = useState<RunOutput[] | null>(null);
   const [submission, setSubmission] = useState<Submission | null>(null);
+  // What was pressed when the language itself could not be loaded.
+  const [unavailable, setUnavailable] = useState<"run" | "submit" | null>(null);
+  // Names the finished interview in the address, so a refresh opens it again.
+  const [, setParams] = useSearchParams();
   const [hints, setHints] = useState(problem.hints);
   // Frozen at submission, while the practice clock keeps running.
   const [taken, setTaken] = useState({ seconds: 0, hints: 0 });
-  const [solution, setSolution] = useState<Record<Language, string> | null>(
-    null,
-  );
+  const [solution, setSolution] = useState<{
+    solution: Record<Language, string>;
+    // Absent when the server is older than the app.
+    idea?: string[];
+  } | null>(null);
 
   // One of the follow-up questions asks for the complexity, so in an interview
   // the analysis waits until they are answered.
@@ -116,6 +124,7 @@ function Workspace({
   const waiting = interview && startedAt === null;
   // One submission ends an interview.
   const finished = interview && submission !== null;
+  const timeRanOut = finished && taken.seconds >= problem.minutes * 60;
   const elapsed = startedAt ? Math.floor((now - startedAt) / 1000) : 0;
   const remaining = Math.max(0, problem.minutes * 60 - elapsed);
 
@@ -125,30 +134,48 @@ function Workspace({
     return () => clearInterval(timer);
   }, [finished]);
 
-  // Interview code lives only in memory, apart from the practice drafts.
-  const interviewCode = useRef<Partial<Record<Language, string>>>({});
+  // Interview code is kept apart from the practice drafts, with its clock, so
+  // a refresh does not end the interview.
+  const interviewCode = useRef<Record<string, string>>(resumed?.code ?? {});
+  const keepRun = (startedAt: number | null, language: Language) =>
+    startedAt !== null &&
+    saveRun("coding", problem.id, {
+      startedAt,
+      language,
+      code: interviewCode.current,
+      title: problem.title,
+      minutes: problem.minutes,
+    });
 
   // An interview starts from a blank function.
   const initialCode = (nextMode: Mode, nextLanguage: Language) =>
     (nextMode === "PRACTICE"
-      ? readDraft(problem.id, nextLanguage)
+      ? readDraft(`code:${problem.id}:${nextLanguage}`)
       : interviewCode.current[nextLanguage]) ||
     starter(problem, nextLanguage);
 
   const edit = (next: string) => {
     setCode(next);
-    if (interview) interviewCode.current[language] = next;
-    else saveDraft(problem.id, language, next);
+    if (interview) {
+      interviewCode.current = { ...interviewCode.current, [language]: next };
+      keepRun(startedAt, language);
+    } else saveDraft(`code:${problem.id}:${language}`, next);
   };
 
   const switchLanguage = (next: Language) => {
     setLanguage(next);
+    saveLanguage(next);
+    if (interview) keepRun(startedAt, next);
     setCode(initialCode(mode, next));
     setSampleRun(null);
+    setUnavailable(null);
   };
 
   const restart = (nextMode: Mode) => {
     interviewCode.current = {};
+    saveRun("coding", problem.id, null);
+    setParams({}, { replace: true });
+    setUnavailable(null);
     setSolution(null);
     setMode(nextMode);
     setCode(initialCode(nextMode, language));
@@ -161,24 +188,43 @@ function Workspace({
   const run = async () => {
     setBusy("run");
     setSubmission(null);
-    setSampleRun(
-      await runCode(
-        language,
-        code,
-        problem.entry[language],
-        problem.samples.map((s) => s.args),
-      ),
-    );
-    setBusy(null);
+    setUnavailable(null);
+    try {
+      setSampleRun(
+        await runCode(
+          language,
+          code,
+          problem.entry[language],
+          problem.samples.map((s) => s.args),
+        ),
+      );
+    } catch (error) {
+      console.error(error);
+      setSampleRun(null);
+      if (error instanceof RuntimeUnavailable) setUnavailable("run");
+    } finally {
+      setBusy(null);
+    }
   };
+
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
 
   const submit = useCallback(async () => {
     setBusy("submit");
     setSampleRun(null);
+    setUnavailable(null);
     try {
-      const timeTakenSeconds = startedAt
-        ? Math.floor((Date.now() - startedAt) / 1000)
-        : 0;
+      // An interview's clock stops at its limit, also when the page was closed.
+      const timeTakenSeconds = Math.min(
+        startedAt ? Math.floor((Date.now() - startedAt) / 1000) : 0,
+        mode === "INTERVIEW" ? problem.minutes * 60 : 86400,
+      );
       const { inputs } = await problemApi.hiddenInputs(problem.id);
       const outputs = await runCode(
         language,
@@ -187,21 +233,28 @@ function Workspace({
         inputs,
       );
       setTaken({ seconds: timeTakenSeconds, hints: hints.length });
-      setSubmission(
-        await problemApi.submit(problem.id, {
-          mode,
-          language,
-          code,
-          timeTakenSeconds: Math.min(timeTakenSeconds, 86400),
-          outputs,
-        }),
-      );
+      const graded = await problemApi.submit(problem.id, {
+        mode,
+        language,
+        code,
+        timeTakenSeconds,
+        outputs,
+      });
+      setSubmission(graded);
+      if (mode === "INTERVIEW") {
+        saveRun("coding", problem.id, null);
+        // Not when the page was left meanwhile: this would come back to it.
+        if (here.current) {
+          setParams({ attempt: graded.attemptId }, { replace: true });
+        }
+      }
     } catch (error) {
       console.error(error);
+      if (error instanceof RuntimeUnavailable) setUnavailable("submit");
     } finally {
       setBusy(null);
     }
-  }, [problem, mode, language, code, startedAt, hints.length]);
+  }, [problem, mode, language, code, startedAt, hints.length, setParams]);
 
   // Time up submits whatever is there, once.
   const autoSubmitted = useRef(false);
@@ -222,14 +275,13 @@ function Workspace({
 
   const reveal = async () => {
     try {
-      setSolution((await problemApi.solution(problem.id)).solution);
+      setSolution(await problemApi.solution(problem.id));
     } catch (error) {
       console.error(error);
     }
   };
 
   const hintLimit = interview ? 1 : problem.hintCount;
-  const [allAttempts, setAllAttempts] = useState(false);
   // The complexity answer sits under the run results, away from its button.
   const [complexitySlot, setComplexitySlot] = useState<HTMLElement | null>(
     null,
@@ -296,9 +348,21 @@ function Workspace({
                     )}
                   </div>
                   {solution && (
-                    <pre className={`${codeBlock} ${text}`}>
-                      {solution[language]}
-                    </pre>
+                    <div className="space-y-3">
+                      <pre className={`${codeBlock} ${text}`}>
+                        {solution.solution[language]}
+                      </pre>
+                      {solution.idea && (
+                        <>
+                          <h2 className={sectionTitle}>Why this works</h2>
+                          {solution.idea.map((paragraph) => (
+                            <p key={paragraph} className={`leading-relaxed ${text}`}>
+                              {paragraph}
+                            </p>
+                          ))}
+                        </>
+                      )}
+                    </div>
                   )}
                 </div>
               </section>
@@ -360,8 +424,10 @@ function Workspace({
                     className={primaryButton}
                     onClick={() => {
                       autoSubmitted.current = false;
-                      setStartedAt(Date.now());
-                      setNow(Date.now());
+                      const start = Date.now();
+                      setStartedAt(start);
+                      setNow(start);
+                      keepRun(start, language);
                     }}
                   >
                     Start the interview
@@ -373,19 +439,20 @@ function Workspace({
                     language={language}
                     value={code}
                     onChange={edit}
+                    onReady={markWritable}
                     readOnly={finished}
                   />
                   <div className="flex flex-wrap items-center gap-2 p-3">
                     <button
                       className={button}
-                      disabled={busy !== null || finished}
+                      disabled={busy !== null || finished || !writable}
                       onClick={run}
                     >
                       {busy === "run" ? "Running..." : "Run examples"}
                     </button>
                     <button
                       className={primaryButton}
-                      disabled={busy !== null || finished}
+                      disabled={busy !== null || finished || !writable}
                       onClick={submit}
                     >
                       {busy === "submit" ? "Testing..." : "Submit"}
@@ -418,6 +485,20 @@ function Workspace({
             </section>
 
             <div aria-live="polite" className="space-y-3 empty:-mt-4">
+              {unavailable && (
+                <div role="alert" className={`space-y-1 ${card} ${text}`}>
+                  <p className="font-semibold">
+                    {LANGUAGES[language]} could not be loaded, so your code did not run
+                  </p>
+                  <p>
+                    Nothing was recorded and your code is kept. Check your
+                    connection, then press{" "}
+                    {unavailable === "run" ? "Run examples" : "Submit"} again.
+                    {interview && " You can still submit after the time is up."}
+                  </p>
+                </div>
+              )}
+
               {sampleRun?.map((output, i) => {
                 const passed =
                   !output.error &&
@@ -453,12 +534,33 @@ function Workspace({
                       tests passed
                     </span>
                   </p>
+                  {timeRanOut && (
+                    <p>The time ran out, so your code was handed in as it was.</p>
+                  )}
                   <p className={`text-sm ${muted}`}>
                     Time taken {clock(taken.seconds)}, hints used {taken.hints}.
                     {submission.solved
                       ? " It will come back for a revisit in four days."
                       : ""}
+                    {submission.solved &&
+                      submission.inBacklog &&
+                      " You used help, so it is in your backlog too, until you solve it without."}
                   </p>
+                  {submission.solved && (
+                    <p className={`text-sm ${muted}`}>
+                      The tests check the answers, not how fast the code would
+                      be on large inputs.
+                    </p>
+                  )}
+                  {interview && (
+                    <p className="text-sm">
+                      This interview is saved.{" "}
+                      <Link to={`/attempts/${submission.attemptId}`} className={link}>
+                        Open the saved copy
+                      </Link>{" "}
+                      or find it later under Reports.
+                    </p>
+                  )}
                   <ul className="divide-y border-t text-sm">
                     {submission.results.map((result, i) => (
                       <li key={i} className="break-words py-1.5">
@@ -485,45 +587,7 @@ function Workspace({
 
           {problem.attempts.length > 0 && !interview && (
             <div className="min-w-0 xl:col-start-1 xl:row-start-2">
-              <Table
-                title="Earlier attempts"
-                columns={["Date", "Tests", "Time", "Details"]}
-                footer={
-                  problem.attempts.length > RECENT && (
-                    <button
-                      type="button"
-                      className={`${quietButton} -mx-3`}
-                      aria-expanded={allAttempts}
-                      onClick={() => setAllAttempts(!allAttempts)}
-                    >
-                      {allAttempts
-                        ? "Show fewer"
-                        : `Show all ${problem.attempts.length} attempts`}
-                    </button>
-                  )
-                }
-              >
-                {problem.attempts
-                  .slice(0, allAttempts ? undefined : RECENT)
-                  .map((a) => (
-                    <Row key={a.id}>
-                      <Cell kind="main" className="tabular-nums">
-                        {formatDate(a.createdAt)}
-                      </Cell>
-                      <Cell kind="detail" className="tabular-nums">
-                        {a.testsPassed}/{a.testsTotal}
-                        <span className="sm:hidden"> tests</span>
-                      </Cell>
-                      <Cell className="tabular-nums">
-                        {clock(a.timeTakenSeconds)}
-                      </Cell>
-                      <Cell>
-                        {a.hintsUsed} {a.hintsUsed === 1 ? "hint" : "hints"},{" "}
-                        {LANGUAGES[a.language]}
-                      </Cell>
-                    </Row>
-                  ))}
-              </Table>
+              <AttemptTable attempts={problem.attempts} />
             </div>
           )}
         </div>
@@ -537,6 +601,9 @@ export default function CodingProblem() {
   const location = useLocation();
   const initialMode: Mode =
     location.state?.mode === "INTERVIEW" ? "INTERVIEW" : "PRACTICE";
+  // Read once, on arrival: a finished interview to show instead of a new start.
+  const [params] = useSearchParams();
+  const [finished] = useState(() => params.get("attempt"));
   const [problem, setProblem] = useState<Problem | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -548,6 +615,10 @@ export default function CodingProblem() {
       .catch(() => setFailed(true));
   }, [problemId, attempt]);
 
+  if (finished) {
+    return <Navigate to={`/attempts/${encodeURIComponent(finished)}`} replace />;
+  }
+
   // The key resets the editor when the address changes to another problem.
   if (!failed && problem && problem.id === problemId) {
     return (
@@ -555,6 +626,7 @@ export default function CodingProblem() {
         key={problem.id}
         problem={problem}
         initialMode={initialMode}
+        resumed={readRun("coding", problem.id)}
       />
     );
   }

@@ -1,6 +1,9 @@
 import axios, { type AxiosError } from "axios";
 import tokenServices from "../utils/tokenServices";
 import toast from "react-hot-toast";
+import { currentOwner } from "../utils/saved";
+import { oneAtATime } from "../utils/otherTabs";
+import { sessionEnded } from "../utils/sessionEnded";
 
 declare module "axios" {
   export interface AxiosRequestConfig {
@@ -26,6 +29,20 @@ const apiClient = axios.create({
 // -----------------------------
 // 🔥 Error helper
 // -----------------------------
+// Used when the server gave no words of its own.
+const whatHappened = (failure: AxiosError<ErrorBody | Blob>) => {
+  if (!axios.isAxiosError(failure)) return "Something went wrong";
+  if (failure.code === "ECONNABORTED" || failure.code === "ETIMEDOUT") {
+    return "Sensei took too long to answer. Please try again.";
+  }
+  if (!failure.response) {
+    return "We couldn't reach Sensei. Check your connection and try again.";
+  }
+  return failure.response.status === 429
+    ? "Too many requests just now. Wait a few minutes and try again."
+    : "Something went wrong. Please try again.";
+};
+
 const showError = async (error: unknown) => {
   const failure = error as AxiosError<ErrorBody | Blob>;
   let data: unknown = failure?.response?.data;
@@ -41,8 +58,7 @@ const showError = async (error: unknown) => {
   const message =
     body?.message ||
     body?.errors?.[0] ||
-    failure?.message ||
-    "Something went wrong";
+    whatHappened(failure);
 
   toast.error(message, { id: message });
 };
@@ -51,7 +67,7 @@ const showError = async (error: unknown) => {
 // 🔥 Refresh control
 // -----------------------------
 let isRefreshing = false;
-let refreshPromise: Promise<{ data: { Data: { accessToken: string } } }> | null = null;
+let refreshPromise: Promise<{ data: { Data: { accessToken: string; id: string } } }> | null = null;
 
 // -----------------------------
 // 🔥 Response Interceptor
@@ -77,28 +93,44 @@ apiClient.interceptors.response.use(
 
       originalRequest._retry = true;
 
+      const owner = currentOwner();
+
       try {
+        let refreshed;
         // 🔒 Wait if refresh already happening
         if (isRefreshing && refreshPromise) {
-          await refreshPromise;
+          refreshed = await refreshPromise;
         } else {
           isRefreshing = true;
 
-          refreshPromise = axios.post(
-            `${API_BASE_URL}/api/auth/refresh`,
-            {},
-            { withCredentials: true }
+          refreshPromise = oneAtATime(() =>
+            axios.post(
+              `${API_BASE_URL}/api/auth/refresh`,
+              {},
+              // Other tabs may be waiting for it.
+              { withCredentials: true, timeout: 60000 }
+            )
           );
 
-          const res = await refreshPromise;
+          refreshed = await refreshPromise;
 
-          const newToken = res.data.Data.accessToken;
+          // Signed out in another tab meanwhile: this page is on its way out.
+          if (owner && !currentOwner()) return Promise.reject(error);
+
+          const newToken = refreshed.data.Data.accessToken;
 
           tokenServices.setToken(newToken);
 
           apiClient.defaults.headers.common[
             "Authorization"
           ] = `Bearer ${newToken}`;
+        }
+
+        // Someone else signed in from another tab. This page still shows the
+        // work of whoever was here before, so it starts again as them.
+        if (owner && refreshed.data.Data.id !== owner) {
+          window.location.reload();
+          return new Promise(() => {});
         }
 
         // 🔁 Retry original request
@@ -110,6 +142,12 @@ apiClient.interceptors.response.use(
 
         return apiClient(originalRequest);
       } catch (refreshError) {
+        // Too many requests, or no answer: the session may well still hold.
+        if (!sessionEnded(refreshError)) {
+          if (!originalRequest.silent) showError(refreshError);
+          return Promise.reject(refreshError);
+        }
+
         // ❌ Refresh failed → logout
         tokenServices.clearToken();
         tokenServices.triggerLogout();

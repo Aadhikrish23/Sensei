@@ -60,22 +60,21 @@ CORS_ALLOWED_ORIGIN=http://localhost:5173
 RESEND_API_KEY=your-resend-key
 ```
 
-Sign-up sends a verification email through [Resend](https://resend.com), so a new account needs a working key.
+Sign-up and forgotten passwords send an email through [Resend](https://resend.com), so a new account needs a working key.
 
 ```bash
 cd Backend
 npm install
-mkdir logs
 npx prisma migrate deploy
 npx prisma generate
 npm run dev
 ```
 
-The API docs are at `http://localhost:5000/api-docs`.
+The API docs are at `http://localhost:5000/api-docs` (not served in production).
 
 **2. AI service**
 
-Create `AI-Service/.env` with `OPENAI_API_KEY` and the same `AI_SERVICE_SECRET`, then:
+Create `AI-Service/.env` with `OPENAI_API_KEY` and the same `AI_SERVICE_SECRET`. To work without a key, set `MOCK_FLAG=true`: every AI feature then answers with a sample and nothing is sent out. Then:
 
 ```bash
 cd AI-Service

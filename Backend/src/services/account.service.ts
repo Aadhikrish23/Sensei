@@ -37,6 +37,7 @@ const deleteAccount = async (userId: string, password: string) => {
   // Sessions block the user delete; every other record cascades from it.
   await prisma.$transaction([
     prisma.interviewSession.deleteMany({ where: { userId } }),
+    prisma.aiUsage.deleteMany({ where: { key: userId } }),
     prisma.user.delete({ where: { id: userId } }),
   ]);
 };

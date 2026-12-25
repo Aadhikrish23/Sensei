@@ -32,6 +32,7 @@ Check each provider's current free limits before relying on them.
 | `RESEND_API_KEY` | From Resend |
 | `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY`, `R2_SECRET_KEY` | From Cloudflare |
 | `SENTRY_DSN` | Optional |
+| `AI_DAILY_LIMIT`, `AI_DAILY_TOTAL_LIMIT` | Optional. AI requests a day for one account (300) and for everybody together (3000). The total is the most a day can cost |
 | `OPENAI_API_KEY` | On `sensei-ai` only |
 
    `AI_SERVICE_SECRET` and the token secrets are generated for you.
@@ -52,7 +53,7 @@ Set `VITE_API_BASE_URL` to `https://api.sensei-ai.site` and redeploy.
 
 1. `https://api.sensei-ai.site/health` answers `ok`.
 2. The AI service's `/health` answers `ok`, and its `/docs` answers **401**.
-3. Sign up, verify the email, upload a resume, and run a mock interview.
+3. Sign up, verify the email with your password, try "Forgot your password?", upload a resume, and run a mock interview.
 
 ## What to expect on the free plan
 

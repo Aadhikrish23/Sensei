@@ -1,7 +1,7 @@
 import express, { type Request, type Response } from "express";
 import { z } from "zod";
 import authenticate from "../middlewares/auth.middleware.js";
-import { aiPerUserLimiter } from "../middlewares/aiLimit.middleware.js";
+import { paidAi } from "../middlewares/aiLimit.middleware.js";
 import frontendRoundService from "../services/frontendRound.service.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 
@@ -24,13 +24,16 @@ router.get(
 router.get(
   "/:id",
   asyncHandler(async (req: Request, res: Response) => {
-    const data = frontendRoundService.detail(req.params.id as string);
+    const data = await frontendRoundService.detail(
+      req.user!.id,
+      req.params.id as string,
+    );
     res.json({ status: "SUCCESS", data });
   }),
 );
 router.post(
   "/:id/submissions",
-  aiPerUserLimiter,
+  paidAi,
   asyncHandler(async (req: Request, res: Response) => {
     const data = await frontendRoundService.submit(
       req.user!.id,

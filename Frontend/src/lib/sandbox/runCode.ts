@@ -14,6 +14,15 @@ const RUN_LIMIT_MS = 6000;
 // Python's first load downloads the runtime.
 const LOAD_LIMIT_MS = 60000;
 
+// The language could not be started. It says nothing about the code, so it is
+// never an answer to a test.
+export class RuntimeUnavailable extends Error {
+  constructor(language: Language) {
+    super(`${language === "python" ? "Python" : "The code runner"} could not be loaded`);
+    this.name = "RuntimeUnavailable";
+  }
+}
+
 let frame: Promise<HTMLIFrameElement> | null = null;
 
 const sandbox = () =>
@@ -36,7 +45,8 @@ const sandbox = () =>
 
 let nextRun = 0;
 
-// Runs the function once per input. Never rejects: failures are per input.
+// Runs the function once per input. What the code does wrong is reported per
+// input; it rejects only with RuntimeUnavailable, when nothing could be run.
 export async function runCode(
   language: Language,
   code: string,
@@ -47,22 +57,31 @@ export async function runCode(
   const runId = ++nextRun;
   const outputs: RunOutput[] = [];
 
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     let timer = 0;
 
-    // Fill in the inputs that never reported.
-    const finish = (reason: string, kill: boolean) => {
+    const stop = (kill: boolean) => {
       window.clearTimeout(timer);
       window.removeEventListener("message", receive);
       if (kill) {
         element.contentWindow?.postMessage({ type: "kill", language }, "*");
       }
+    };
+
+    // Fill in the inputs that never reported.
+    const finish = (reason: string, kill: boolean) => {
+      stop(kill);
       resolve(inputs.map((_, i) => outputs[i] ?? { error: reason, ms: 0 }));
     };
 
-    const limit = (ms: number, reason: string) => {
+    const unavailable = () => {
+      stop(true);
+      reject(new RuntimeUnavailable(language));
+    };
+
+    const limit = (ms: number, expired: () => void) => {
       window.clearTimeout(timer);
-      timer = window.setTimeout(() => finish(reason, true), ms);
+      timer = window.setTimeout(expired, ms);
     };
 
     const receive = (event: MessageEvent) => {
@@ -72,7 +91,7 @@ export async function runCode(
       }
 
       if (message.type === "ready") {
-        limit(RUN_LIMIT_MS, "Time limit exceeded");
+        limit(RUN_LIMIT_MS, () => finish("Time limit exceeded", true));
       } else if (message.type === "result") {
         let value: unknown;
         let error: string | undefined = message.error;
@@ -93,13 +112,15 @@ export async function runCode(
         // A fresh JavaScript worker each time; Python is kept, as it is
         // slow to load and each run gets its own namespace.
         finish("Did not run", language === "javascript");
+      } else if (message.type === "unavailable") {
+        unavailable();
       } else if (message.type === "fatal") {
         finish(String(message.error).slice(0, 2000), true);
       }
     };
 
     window.addEventListener("message", receive);
-    limit(LOAD_LIMIT_MS, "The runtime took too long to load");
+    limit(LOAD_LIMIT_MS, unavailable);
     element.contentWindow?.postMessage(
       { type: "run", runId, language, code, entry, inputs },
       "*",

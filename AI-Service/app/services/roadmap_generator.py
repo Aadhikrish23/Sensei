@@ -30,6 +30,14 @@ def course_details(data) -> str:
     )
 
 
+def sample_items(topic: str):
+    return [
+        {"title": f"Sample: read about {topic}", "type": "learn", "resourceUrl": None},
+        {"title": f"Sample: practise {topic}", "type": "practice", "resourceUrl": None},
+        {"title": f"Sample: explain {topic}", "type": "practice", "resourceUrl": None},
+    ]
+
+
 def generate_roadmap(data, request: Request):
     prompt = f"""
 Draft a learning roadmap for interview preparation.
@@ -45,7 +53,16 @@ Return ONLY this JSON structure:
 ]}}]}}
 """
     return call_openai(
-        prompt, request, max_tokens=ROADMAP_MAX_TOKENS, system=SYSTEM_PROMPT
+        prompt,
+        request,
+        max_tokens=ROADMAP_MAX_TOKENS,
+        system=SYSTEM_PROMPT,
+        sample={
+            "modules": [
+                {"title": f"Sample module {i + 1}", "items": sample_items(data.name)}
+                for i in range(4)
+            ]
+        },
     )
 
 
@@ -65,5 +82,9 @@ Return ONLY this JSON structure:
 {{"items": [{{"title": "string", "type": "learn", "resourceUrl": "https://..."}}]}}
 """
     return call_openai(
-        prompt, request, max_tokens=ROADMAP_MAX_TOKENS, system=SYSTEM_PROMPT
+        prompt,
+        request,
+        max_tokens=ROADMAP_MAX_TOKENS,
+        system=SYSTEM_PROMPT,
+        sample={"items": sample_items(data.moduleTitle)},
     )

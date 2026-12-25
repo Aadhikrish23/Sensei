@@ -31,15 +31,15 @@ export const python: TopicCourse = {
   aliases: ["python", "python3", "py", "learn python", "python programming"],
   goal: "Write clean, tested, idiomatic Python",
   level: "Beginner",
-  version: 1,
+  version: 2,
   groups: [
     {
       id: "py-basics",
       name: "Values, names and types",
       about: "Numbers, strings, booleans and None; how names refer to values; basic operators and f-strings.",
       practice: [
-        doc("tutorial-intro", "Tutorial: an informal introduction", "tutorial/introduction.html", "Easy", "Try every example in a REPL."),
-        ex("hello-world", "Hello World", "Easy", "Set up the Exercism workflow."),
+        doc("tutorial-intro", "Tutorial: an informal introduction", "tutorial/introduction.html", "Easy", "Try the examples yourself: run python in a terminal, or use the live shell on python.org, to get a prompt that runs one line at a time (a REPL)."),
+        ex("hello-world", "Hello World", "Easy", "Your first Exercism exercise. Sign up there (it is free) and use its in-browser editor, so there is nothing to install."),
         ex("guidos-gorgeous-lasagna", "Guido's Gorgeous Lasagna", "Easy", "Variables, arithmetic and small functions."),
         ex("currency-exchange", "Currency Exchange", "Easy", "int and float arithmetic."),
       ],

@@ -60,7 +60,7 @@ export default function ModuleSection({
               aria-hidden="true"
               className={`shrink-0 text-muted ${open ? "rotate-90" : ""}`}
             />
-            <span className="min-w-0 flex-1 break-words">{module.title}</span>
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{module.title}</span>
             <span className={`shrink-0 text-sm font-normal tabular-nums ${muted}`}>
               {done} of {module.items.length}
               <span className="sr-only"> done</span>

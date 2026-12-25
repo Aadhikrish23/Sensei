@@ -5,6 +5,8 @@ import "./App.css";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import VerifyEmail from "./pages/VerifyEmail";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 import Dashboard from "./pages/Dashboard";
 
 import ProtectedRoute from "./routes/ProtectedRoute";
@@ -14,6 +16,7 @@ import PageHeader, { pageBody } from "./components/PageHeader";
 import Skeleton from "./components/ui/Skeleton";
 import Interview from "./pages/Interview";
 import Jobs from "./pages/Jobs";
+import Attempt from "./pages/Attempt";
 import Reports from "./pages/Reports";
 import Resumes from "./pages/Resumes";
 import NotFound from "./pages/NotFound";
@@ -62,6 +65,8 @@ function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
       <Route path="/verify-email" element={<VerifyEmail />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
 
       {/* Protected Routes */}
       <Route
@@ -104,6 +109,7 @@ function App() {
             </Suspense>
           }
         />
+        <Route path="attempts/:attemptId" element={<Attempt />} />
         <Route path="backlog" element={<Backlog />} />
         <Route path="reviews" element={<Reviews />} />
         <Route

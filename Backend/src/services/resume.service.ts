@@ -1,58 +1,37 @@
-import fs from "fs/promises";
-
+import { randomUUID } from "node:crypto";
 import prisma from "../lib/prisma.js";
-import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.mjs";
 import { AppError } from "../utils/AppError.js";
-import { deleteResumeFile } from "./storage.services.js";
+import { extractTextFromPDF } from "./pdfText.service.js";
+import { deleteResumeFile, uploadResumeFile } from "./storage.services.js";
 
 interface UploadResumeParams {
   userId: string;
   buffer: Buffer;
-  key: string;
   title: string;
 }
 
-async function extractTextFromPDF(buffer: Buffer): Promise<string> {
-  const data = new Uint8Array(buffer);
-  const loadingTask = pdfjsLib.getDocument({ data });
-  const pdf = await loadingTask.promise;
-
-  let textContent = "";
-
-  for (let i = 1; i <= pdf.numPages; i++) {
-    const page = await pdf.getPage(i);
-    const content = await page.getTextContent();
-
-    const strings = content.items.map((item: any) => item.str);
-    textContent += strings.join(" ") + "\n";
-  }
-
-  return textContent;
-}
-
-async function uploadResumeService({
-  userId,
-  buffer,
-  key,
-  title,
-}: UploadResumeParams) {
+async function uploadResumeService({ userId, buffer, title }: UploadResumeParams) {
+  // Read first: a file that is refused is never stored.
   let extractedText = await extractTextFromPDF(buffer);
 
+  extractedText = extractedText.replaceAll("\u0000", "");
   extractedText = extractedText.replace(/[ \t]+/g, " ");
   extractedText = extractedText.replace(/\n{2,}/g, "\n");
   extractedText = extractedText.replace(/(?<!\n)([A-Z]{3,})/g, "\n$1");
   extractedText = extractedText.trim();
 
-  const resume = await prisma.resume.create({
-    data: {
-      userId,
-      title,
-      filePath: key,
-      extractedText,
-    },
-  });
+  const key = await uploadResumeFile(buffer, `${userId}-${randomUUID()}.pdf`);
 
-  return resume;
+  try {
+    return await prisma.resume.create({
+      data: { userId, title, filePath: key, extractedText },
+    });
+  } catch (error) {
+    await deleteResumeFile(key).catch((failure) => {
+      console.error("Resume file not deleted", key, failure);
+    });
+    throw error;
+  }
 }
 
 async function deleteResumeService(resumeId: string, userId: string) {
@@ -71,7 +50,6 @@ async function deleteResumeService(resumeId: string, userId: string) {
   const sessionCount = await prisma.interviewSession.count({
     where: { resumeId },
   });
-  console.error("sessionCount", sessionCount);
   if (sessionCount > 0) {
     throw new AppError(
       ` Cannot Delete , This resume is used in ${sessionCount} interview session(s)`,

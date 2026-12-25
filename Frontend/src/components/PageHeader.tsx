@@ -40,7 +40,7 @@ export default function PageHeader({
               <>
                 <Link
                   to={back.to}
-                  className="inline-flex items-center text-muted underline-offset-4 hover:text-fg hover:underline [@media(pointer:coarse)]:min-h-11"
+                  className="inline-flex min-w-0 items-center text-muted [overflow-wrap:anywhere] underline-offset-4 hover:text-fg hover:underline [@media(pointer:coarse)]:min-h-11"
                 >
                   {back.label}
                 </Link>
@@ -49,7 +49,7 @@ export default function PageHeader({
                 </span>
               </>
             )}
-            <h1 className="min-w-0 break-words text-[15px] font-semibold">
+            <h1 className="min-w-0 [overflow-wrap:anywhere] text-[15px] font-semibold">
               {title}
             </h1>
           </div>

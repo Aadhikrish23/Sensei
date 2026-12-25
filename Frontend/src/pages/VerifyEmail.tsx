@@ -1,70 +1,118 @@
+import { useState, type FormEvent } from "react";
 import { isAxiosError } from "axios";
-import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import AuthShell from "../components/AuthShell";
-import { primaryLink, text } from "../components/ui/styles";
+import { Link, useSearchParams } from "react-router-dom";
+import AuthShell, { PasswordField } from "../components/AuthShell";
+import { link, muted, primaryButton, primaryLink, text } from "../components/ui/styles";
 import { useAuth } from "../context/AuthContext";
+import { useFocusInvalid } from "../hooks/useFocusInvalid";
 
-const MESSAGES = {
-  checking: "Checking your link...",
-  verified: "Your email is verified.",
-  // Signing in to an unverified account sends a new link.
-  failed:
-    "This link is invalid or has expired. Sign in to get a new one.",
-  unreachable: "We couldn't reach the server. Open the link again.",
-  limited:
-    "Too many requests just now. Wait a few minutes, then open the link again.",
-};
-
-// Being turned away for now, no answer, or the server itself failing say
-// nothing about the link.
-const failure = (error: unknown) => {
-  if (!isAxiosError(error)) return "failed";
-  const code = error.response?.status;
-  if (code === 429) return "limited";
-  return !code || code >= 500 ? "unreachable" : "failed";
-};
-
+// The link shows the address is yours; the password shows the account is.
 export default function VerifyEmail() {
   const [params] = useSearchParams();
   const token = params.get("token");
-  const [status, setStatus] = useState<keyof typeof MESSAGES>(
-    token ? "checking" : "failed",
-  );
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [verified, setVerified] = useState(false);
+  // The link was used before, so there is nothing left to do but sign in.
+  const [already, setAlready] = useState(false);
   const { verify, accessToken } = useAuth();
-  const navigate = useNavigate();
-  const asked = useRef(false);
+  const { form, focusInvalid } = useFocusInvalid();
 
-  // A verification link is used once.
-  useEffect(() => {
-    if (!token || asked.current) return;
-    asked.current = true;
-    verify(token)
-      .then(() => setStatus("verified"))
-      .catch((error) => setStatus(failure(error)));
-  }, [token, verify]);
-
-  // Someone already signed in has no use for a link that did not work.
-  useEffect(() => {
-    if (accessToken && status !== "checking" && status !== "verified") {
-      navigate("/dashboard", { replace: true });
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!token) return;
+    if (!password.trim()) {
+      setError("Enter your password");
+      focusInvalid();
+      return;
     }
-  }, [accessToken, status, navigate]);
+    setBusy(true);
+    try {
+      await verify(token, password);
+      setVerified(true);
+    } catch (failure) {
+      // The API client shows the message.
+      console.error(failure);
+      if (
+        isAxiosError<{ code?: string }>(failure) &&
+        failure.response?.data?.code === "ALREADY_VERIFIED"
+      ) {
+        setAlready(true);
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (verified || (!token && accessToken)) {
+    return (
+      <AuthShell title="Verify your email">
+        <p role="status" className={text}>
+          Your email is verified.
+        </p>
+        <Link to="/dashboard" className={`${primaryLink} mt-2 w-full`}>
+          Go to dashboard
+        </Link>
+      </AuthShell>
+    );
+  }
+
+  if (already) {
+    return (
+      <AuthShell title="Verify your email">
+        <p role="status" className={text}>
+          Your email is already verified. You can sign in.
+        </p>
+        <Link to="/login" className={`${primaryLink} mt-2 w-full`}>
+          Go to sign in
+        </Link>
+      </AuthShell>
+    );
+  }
+
+  if (!token) {
+    return (
+      <AuthShell title="Verify your email">
+        <p className={text}>
+          This link is incomplete. Open it from the email again, or sign in to get a new one.
+        </p>
+        <Link to="/login" className={`${primaryLink} mt-2 w-full`}>
+          Go to sign in
+        </Link>
+      </AuthShell>
+    );
+  }
 
   return (
     <AuthShell title="Verify your email">
-      <p className={text} aria-live="polite">
-        {MESSAGES[status]}
-      </p>
-      {status !== "checking" && (
-        // Verifying signs the person in, so there is no signing in left to do.
-        <Link
-          to={status === "verified" ? "/dashboard" : "/login"}
-          className={`${primaryLink} mt-2 w-full`}
-        >
-          {status === "verified" ? "Go to dashboard" : "Go to sign in"}
+      <p className={muted}>Enter the password you chose when you signed up.</p>
+      <form ref={form} onSubmit={submit} className="space-y-4">
+        <PasswordField
+          label="Password"
+          autoComplete="current-password"
+          value={password}
+          error={error}
+          onChange={(value) => {
+            setPassword(value);
+            setError("");
+          }}
+        />
+        <button type="submit" disabled={busy} className={`${primaryButton} w-full`}>
+          {busy ? "Verifying..." : "Verify and sign in"}
+        </button>
+      </form>
+      <p className={`text-sm ${muted}`}>
+        Not sure of it, or did someone else sign up with your address?{" "}
+        <Link to="/forgot-password" className={link}>
+          Choose a new password
         </Link>
-      )}
+        . Link expired?{" "}
+        <Link to="/login" className={link}>
+          Sign in to get a new one
+        </Link>
+        .
+      </p>
     </AuthShell>
   );
 }

@@ -1,4 +1,5 @@
 import apiClient from "./axios";
+import type { ItemType } from "./course.api";
 
 export interface Activity {
   id: string;
@@ -17,6 +18,15 @@ export interface Activity {
     title?: string;
     courseName?: string;
     problemId?: string;
+  } | null;
+  // Where a finished course item is, while it exists.
+  place?: {
+    courseId: string;
+    moduleId: string;
+    itemType: ItemType;
+    // A quiz's best score.
+    score?: number;
+    total?: number;
   } | null;
   createdAt: string;
 }

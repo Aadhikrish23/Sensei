@@ -94,7 +94,7 @@ self.onmessage = async ({ data }) => {
     run = await (runtime ??= load());
   } catch (error) {
     runtime = undefined;
-    send({ runId, type: "fatal", error: "Python could not be loaded. Check your connection." });
+    send({ runId, type: "unavailable" });
     return;
   }
   send({ runId, type: "ready" });
@@ -104,7 +104,12 @@ self.onmessage = async ({ data }) => {
       const outcome = JSON.parse(run(code, entry, JSON.stringify(inputs[index])));
       send({ runId, type: "result", index, ...outcome, ms: performance.now() - start });
     } catch (error) {
+      // Python reports the code's own errors as results, so this is Python itself
+      // breaking down (endless recursion does it). It starts afresh next time.
+      runtime = undefined;
       send({ runId, type: "result", index, error: String(error), logs: "", ms: performance.now() - start });
+      send({ runId, type: "fatal", error: "Not run: Python stopped at an earlier test" });
+      return;
     }
   }
   send({ runId, type: "done" });

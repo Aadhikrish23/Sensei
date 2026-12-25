@@ -4,8 +4,11 @@ import aiClient from "../lib/aiClient.js";
 import prisma from "../lib/prisma.js";
 import { PROBLEMS, findProblem, type Problem } from "../data/problems.js";
 import { AppError } from "../utils/AppError.js";
+import { TASK_PREFIX, findTask } from "../data/frontendTasks.js";
 import activityService from "./activity.service.js";
+import frontendRoundService from "./frontendRound.service.js";
 import backlogService from "./backlog.service.js";
+import curriculumService from "./curriculum.service.js";
 
 export type Mode = "PRACTICE" | "INTERVIEW";
 export type RunOutput = { value?: unknown; error?: string; ms: number };
@@ -14,6 +17,10 @@ export type RunOutput = { value?: unknown; error?: string; ms: number };
 const INTERVIEW_HINTS = 1;
 const REVISIT_AFTER_DAYS = 4;
 const MINUTES = { easy: 20, medium: 30, hard: 45 };
+
+// PostgreSQL refuses these in JSON, and an error message can hold anything.
+const storable = (text: string) =>
+  Buffer.from(text.replaceAll("\0", ""), "utf8").toString("utf8");
 
 const get = (id: string): Problem => {
   const problem = findProblem(id);
@@ -122,15 +129,22 @@ const nextHint = async (userId: string, id: string, mode: Mode) => {
 };
 
 const revealSolution = async (userId: string, id: string) => {
-  const { solution } = get(id);
+  const { solution, idea } = get(id);
   await saveState(userId, id, { solutionViewed: true });
-  return { solution };
+  return { solution, idea };
 };
 
 // Inputs only: expected values stay on the server, which does the grading.
 const hiddenInputs = (id: string) => ({
   inputs: get(id).hidden.map((test) => test.args),
 });
+
+// What the page reports for every test when the language's runtime never
+// started. That says nothing about the code, so it is not an attempt.
+const RUNTIME_FAILURES = new Set([
+  "Python could not be loaded. Check your connection.",
+  "The runtime took too long to load",
+]);
 
 const submit = async (
   userId: string,
@@ -145,6 +159,14 @@ const submit = async (
 ) => {
   const problem = get(id);
   const { outputs, ...attemptData } = submission;
+
+  if (outputs.some((o) => o.error && RUNTIME_FAILURES.has(o.error))) {
+    throw new AppError(
+      "Your code could not be run, so nothing was recorded. Check your connection and submit again.",
+      422,
+      "RUNTIME_UNAVAILABLE",
+    );
+  }
 
   const results = problem.hidden.map((test, i) => {
     const output = outputs[i];
@@ -174,6 +196,9 @@ const submit = async (
       testsTotal: results.length,
       hintsUsed,
       solutionViewed,
+      results: results.map(({ passed, error }) =>
+        passed ? { passed } : { passed, error: storable(error!) },
+      ),
     },
   });
 
@@ -216,6 +241,7 @@ const submit = async (
         durationSeconds: submission.timeTakenSeconds,
       },
     );
+    await curriculumService.markSolved(userId, [id]);
   }
 
   return {
@@ -224,6 +250,8 @@ const submit = async (
     testsPassed,
     testsTotal: results.length,
     results,
+    // Solved, but with help: the page says why it is on the list.
+    inBacklog: needsPractice,
   };
 };
 
@@ -248,6 +276,77 @@ const aiFailed = () =>
     502,
     "AI_FAILED",
   );
+
+// React tasks keep their attempts in the same table, under a prefixed id, with
+// the review where a coding problem has its follow-up questions.
+const placeOf = (key: string) => {
+  const react = key.startsWith(TASK_PREFIX);
+  const id = react ? key.slice(TASK_PREFIX.length) : key;
+  const source = react ? findTask(id) : findProblem(id);
+  return {
+    kind: react ? ("react" as const) : ("coding" as const),
+    problemId: id,
+    // A problem since taken out still shows what was done.
+    title: source?.title ?? id,
+  };
+};
+
+const wasSolved = (a: { solved: boolean | null; testsPassed: number; testsTotal: number }) =>
+  a.solved ?? a.testsPassed === a.testsTotal;
+
+// Finished timed interviews, newest first.
+const interviews = async (userId: string) => {
+  const attempts = await prisma.attempt.findMany({
+    where: { userId, mode: "INTERVIEW" },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+    omit: { code: true, results: true },
+  });
+
+  return attempts.map((attempt) => {
+    const place = placeOf(attempt.problemId);
+    const asked =
+      place.kind === "coding" ? ((attempt.followUps ?? []) as FollowUp[]) : [];
+    return {
+      ...place,
+      id: attempt.id,
+      testsPassed: attempt.testsPassed,
+      testsTotal: attempt.testsTotal,
+      solved: wasSolved(attempt),
+      createdAt: attempt.createdAt,
+      followUps: asked.length,
+      answered: asked.filter((f) => f.score !== undefined).length,
+    };
+  });
+};
+
+// One attempt as it was handed in, with everything said about it.
+const attemptDetail = async (userId: string, attemptId: string) => {
+  const attempt = await ownedAttempt(userId, attemptId);
+  const place = placeOf(attempt.problemId);
+  const react = place.kind === "react";
+
+  return {
+    ...place,
+    id: attempt.id,
+    mode: attempt.mode,
+    language: attempt.language,
+    code: attempt.code,
+    testsPassed: attempt.testsPassed,
+    testsTotal: attempt.testsTotal,
+    solved: wasSolved(attempt),
+    timeTakenSeconds: attempt.timeTakenSeconds,
+    hintsUsed: attempt.hintsUsed,
+    createdAt: attempt.createdAt,
+    statement: (react ? findTask(place.problemId) : findProblem(place.problemId))
+      ?.statement,
+    results: attempt.results,
+    followUps: react ? null : attempt.followUps,
+    review: react
+      ? frontendRoundService.storedReview(place.problemId, attempt.followUps)
+      : null,
+  };
+};
 
 // Questions about complexity and edge cases, asked once per interview attempt.
 const followUps = async (userId: string, attemptId: string, requestId: string) => {
@@ -390,6 +489,8 @@ export default {
   revealSolution,
   hiddenInputs,
   submit,
+  interviews,
+  attemptDetail,
   followUps,
   answerFollowUp,
 };

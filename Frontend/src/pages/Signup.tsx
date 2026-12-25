@@ -13,6 +13,7 @@ import {
 } from "../components/ui/styles";
 import { useAuth } from "../context/AuthContext";
 import { useFocusInvalid } from "../hooks/useFocusInvalid";
+import { PASSWORD_RULE, passwordProblem } from "../utils/password";
 import toast from "react-hot-toast";
 
 function Signup() {
@@ -29,7 +30,7 @@ function Signup() {
     e.preventDefault();
     const found = {
       email: email.trim() ? "" : "Enter your email",
-      password: password.trim() ? "" : "Enter your password",
+      password: passwordProblem(password.trim()),
       confirm: !confirmpassword.trim()
         ? "Enter your password again"
         : password !== confirmpassword
@@ -108,6 +109,7 @@ function Signup() {
             changed("password");
           }}
         />
+        <p className={`text-sm ${muted}`}>{PASSWORD_RULE}</p>
         <PasswordField
           label="Confirm password"
           autoComplete="new-password"

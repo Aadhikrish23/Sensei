@@ -49,4 +49,12 @@ Return ONLY JSON:
         system="You are a strict senior frontend interviewer. Return ONLY JSON.",
         # Without thinking first, it passes behaviour that is written but never wired up.
         effort="low",
+        sample={
+            "correctness": 5,
+            "structure": 5,
+            "accessibility": 5,
+            "requirements": [False for _ in data.requirements],
+            "strengths": ["Sample review: your code was not read."],
+            "problems": [],
+        },
     )

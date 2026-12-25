@@ -19,11 +19,17 @@ model User{
   password String
   isEmailVerified Boolean @default(false)
 
+  // No longer read: sessions have their own table. Kept so the version before
+  // it still works while a deployment changes over; drop them later.
   refreshToken String? @unique
   refreshExpires DateTime?
 
   verificationToken    String? @unique
   verificationExpires  DateTime?
+
+  // A password reset link, stored as a hash
+  resetTokenHash String?   @unique
+  resetExpires   DateTime?
 
   createdAt DateTime @default(now())
   updatedAt  DateTime @updatedAt
@@ -39,6 +45,30 @@ resumeMatches ResumeJDMatch[]
   attempts       Attempt[]
   problemStates  ProblemState[]
   flashcards     Flashcard[]
+  sessions       Session[]
+}
+
+// One signed-in device. The refresh token itself is never stored.
+model Session {
+  id        String   @id @default(uuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// Requests that cost AI money, per day (UTC). The key is a user's id, or
+// "total" for everybody together.
+model AiUsage {
+  key   String
+  day   String
+  calls Int    @default(0)
+
+  @@id([key, day])
 }
 
 model Resume {
@@ -344,6 +374,8 @@ model Attempt {
   hintsUsed        Int
   solutionViewed   Boolean
   followUps        Json?
+  // How each hidden test went. Absent for attempts from before it was kept.
+  results          Json?
   // Set for React tasks, where meeting every requirement is not enough to pass
   solved           Boolean?
   createdAt        DateTime    @default(now())

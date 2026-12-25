@@ -97,7 +97,7 @@ const WRITTEN: Record<string, Lesson> = {
         head: ["Approach", "Time", "Extra space"],
         rows: [
           ["Check every pair", "O(n\u00b2)", "O(1)"],
-          ["Sort, then two pointers", "O(n log n)", "O(1)"],
+          ["Sort, then two pointers", "O(n log n)", "O(n), to keep the original places"],
           ["Hash map", "O(n)", "O(n)"],
         ],
       },

@@ -110,6 +110,10 @@ export default function Course() {
       const session = await mockApi.start({
         round: "TOPIC",
         courseId,
+        // Someone who knows the subject can be tested before starting it.
+        everything: !course?.modules.some((m) =>
+          m.items.some((i) => i.status !== "NOT_STARTED"),
+        ),
         difficulty: "medium",
         durationMinutes: 15,
       });
@@ -199,7 +203,7 @@ export default function Course() {
       <>
         <PageHeader title={course.name} back={BACK} />
         <div className={pageBody}>
-          <CurriculumRoadmap course={course} />
+          <CurriculumRoadmap course={course} testMe={testMe} busy={busy} />
           <div className="flex flex-wrap items-center justify-between gap-3">
             {exportButtons}
             <Link to={`/courses/${course.id}/edit`} className={buttonLink}>
@@ -240,12 +244,12 @@ export default function Course() {
       <div className={pageBody}>
         <section className="flex flex-wrap items-center justify-between gap-5 rounded-xl border bg-surface px-5 py-5 sm:px-6">
           <div className="min-w-0 flex-[1_1_320px] space-y-2">
-            <p className={`break-words ${muted}`}>
+            <p className={`[overflow-wrap:anywhere] ${muted}`}>
               {course.goal} ({course.level})
             </p>
             {total > 0 && (
               <>
-                <p className={`break-words ${text}`}>
+                <p className={`[overflow-wrap:anywhere] ${text}`}>
                   <span className="tabular-nums">
                     {done} of {total} done.
                   </span>{" "}
@@ -266,14 +270,14 @@ export default function Course() {
               <p className={`text-sm ${muted}`}>
                 {studied
                   ? "Test me is a 15-minute mock on the items you have started or finished."
-                  : "Start or finish an item to be tested on it."}
+                  : "Know this already? Test me is a 15-minute mock on the whole course. Once you start, it asks only about what you have studied."}
               </p>
             )}
           </div>
           {testable && (
             <button
               className={primaryButton}
-              disabled={busy || !studied}
+              disabled={busy}
               onClick={testMe}
             >
               {busy ? "Working..." : "Test me"}

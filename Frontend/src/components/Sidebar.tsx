@@ -1,7 +1,9 @@
 import { NavLink, useNavigate } from "react-router-dom";
-import type { Ref } from "react";
+import { useState, type Ref } from "react";
 import { useAuth } from "../context/AuthContext";
-import { iconButton } from "./ui/styles";
+import { button, iconButton, primaryButton, sectionTitle } from "./ui/styles";
+import Modal from "./ui/Modal";
+import { hasUnsentWork, runningInterviews } from "../utils/saved";
 import Logo, { LogoMark } from "./Logo";
 
 import {
@@ -51,7 +53,14 @@ export default function Sidebar({
   const navigate = useNavigate();
   const rail = collapsed && !drawer;
 
+  const [asking, setAsking] = useState(false);
+
   const handleLogout = () => {
+    // It would be lost without a word.
+    if (!asking && hasUnsentWork()) {
+      setAsking(true);
+      return;
+    }
     logout();
     navigate("/login");
   };
@@ -135,6 +144,28 @@ export default function Sidebar({
           "Log out"
         )}
       </button>
+
+      <Modal label="Log out" open={asking} onClose={() => setAsking(false)}>
+        <div className="space-y-4">
+          <h2 className={`pr-12 ${sectionTitle}`}>Log out?</h2>
+          {asking && runningInterviews().length > 0 && (
+            <p>You have a coding interview in progress. Logging out ends it.</p>
+          )}
+          <p>
+            Code and answers you have not submitted are kept only in this
+            browser, and logging out removes them. Everything you submitted
+            stays in your account.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={primaryButton} onClick={handleLogout}>
+              Log out and remove them
+            </button>
+            <button type="button" className={button} onClick={() => setAsking(false)}>
+              Stay logged in
+            </button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

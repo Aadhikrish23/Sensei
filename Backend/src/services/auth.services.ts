@@ -1,251 +1,269 @@
 import prisma from "../lib/prisma.js";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
-import jsonwebtoken from "jsonwebtoken";
-import { sendVerificationEmail } from "./email.service.js";
+import type { User } from "@prisma/client";
+import {
+  sendPasswordResetEmail,
+  sendVerificationEmail,
+} from "./email.service.js";
+import sessionService, { hashToken } from "./session.service.js";
 import { AppError } from "../utils/AppError.js";
 
-interface payloaddata {
-  email: string;
-  password: string;
-}
+const MINUTE = 60 * 1000;
+const VERIFY_LIFETIME = 15 * MINUTE;
+const RESET_LIFETIME = 30 * MINUTE;
+// At most one email of each kind per address in this time.
+const EMAIL_COOLDOWN = MINUTE;
 
-async function createUser(email: string, password: string) {
-  // Check if user already exists
-  const existingUser = await prisma.user.findUnique({
-    where: { email },
-  });
+const newToken = () => crypto.randomBytes(32).toString("hex");
 
-  if (existingUser) {
-    throw new AppError("User already exists", 400, "USER_EXISTS");
-  }
+// Sends the link, unless one went out a moment ago. A link still in time is
+// sent again rather than replaced, so every email received so far works.
+async function emailVerification(user: User) {
+  const now = Date.now();
+  const live =
+    user.verificationToken &&
+    user.verificationExpires &&
+    user.verificationExpires.getTime() > now;
+  const token = live ? user.verificationToken! : newToken();
 
-  const hashedPassword = await bcrypt.hash(password, 10);
-  const token = crypto.randomBytes(32).toString("hex");
-  const expiry = new Date(Date.now() + 1000 * 60 * 15);
-
-  const user = await prisma.user.create({
+  // Claimed before sending, so requests arriving together send one email.
+  const { count } = await prisma.user.updateMany({
+    where: {
+      id: user.id,
+      isEmailVerified: false,
+      OR: [
+        { verificationExpires: null },
+        { verificationExpires: { lte: new Date(now + VERIFY_LIFETIME - EMAIL_COOLDOWN) } },
+      ],
+    },
     data: {
-      email: email,
-      password: hashedPassword,
       verificationToken: token,
-      verificationExpires: expiry,
+      verificationExpires: new Date(now + VERIFY_LIFETIME),
     },
   });
+  if (!count) return;
 
-  const verificationLink = `${process.env.FRONTEND_URL}/verify-email?token=${token}`;
-  await sendVerificationEmail(email, verificationLink);
+  try {
+    await sendVerificationEmail(
+      user.email,
+      `${process.env.FRONTEND_URL}/verify-email?token=${token}`,
+    );
+  } catch (error) {
+    // Nothing was sent, so asking again must not have to wait.
+    await prisma.user.updateMany({
+      where: { id: user.id, verificationToken: token },
+      data: {
+        verificationToken: user.verificationToken,
+        verificationExpires: user.verificationExpires,
+      },
+    });
+    throw error;
+  }
+}
+
+const userExists = () => new AppError("User already exists", 400, "USER_EXISTS");
+
+async function createUser(email: string, password: string) {
+  const existing = await prisma.user.findUnique({ where: { email } });
+  if (existing?.isEmailVerified) throw userExists();
+
+  const hashed = await bcrypt.hash(password, 10);
+
+  // Nobody has confirmed this address yet, so an earlier sign-up does not
+  // reserve it: the newest password is the one that counts.
+  if (existing) {
+    const { count } = await prisma.user.updateMany({
+      where: { id: existing.id, isEmailVerified: false },
+      data: { password: hashed },
+    });
+    if (!count) throw userExists();
+  }
+
+  const user =
+    existing ??
+    (await prisma.user
+      .create({ data: { email, password: hashed } })
+      .catch((error) => {
+        // Two sign-ups at the same moment.
+        if (error?.code === "P2002") throw userExists();
+        throw error;
+      }));
+
+  await emailVerification(user);
 
   return {
     id: user.id,
     email: user.email,
-    isEmailVerified: user.isEmailVerified,
+    isEmailVerified: false,
     createdAt: user.createdAt,
   };
 }
 
-async function verifyEmail(token: string) {
+const badLink = () =>
+  new AppError("Invalid or expired verification link", 400, "INVALID_TOKEN");
+
+// The link proves who owns the address, the password who made the account.
+// Both are needed: anyone can sign up with somebody else's address.
+async function verifyEmail(token: string, password: string) {
   const user = await prisma.user.findUnique({
     where: { verificationToken: token },
   });
-
-  if (!user) {
+  // The link stays known after it is used, so opening it again says so.
+  if (user?.isEmailVerified) {
     throw new AppError(
-      "Invalid or expired verification link",
+      "Your email is already verified. Sign in with your password.",
       400,
-      "INVALID_TOKEN",
+      "ALREADY_VERIFIED",
+    );
+  }
+  if (!user?.verificationExpires || user.verificationExpires < new Date()) {
+    throw badLink();
+  }
+
+  if (!(await bcrypt.compare(password, user.password))) {
+    throw new AppError(
+      "That is not the password this account was made with. Try again, or choose a new one.",
+      400,
+      "BAD_PASSWORD",
     );
   }
 
-  if (!user.verificationExpires || user.verificationExpires < new Date()) {
-    throw new AppError(
-      "Invalid or expired verification link",
-      400,
-      "INVALID_TOKEN",
-    );
-  }
-
-  const accessToken = generateToken(user.id, user.email, "access");
-  const refreshToken = generateToken(user.id, user.email, "refresh");
-
-  // Calculate refresh expiry safely
-  const refreshDays = parseInt(
-    process.env.REFRESH_TOKEN_EXPIRY?.replace("d", "") || "7",
-  );
-
-  const refreshExpires = new Date(
-    Date.now() + refreshDays * 24 * 60 * 60 * 1000,
-  );
-
-  await prisma.user.update({
-    where: { id: user.id },
+  const { count } = await prisma.user.updateMany({
+    // The password just checked must still be the current one.
+    where: { id: user.id, verificationToken: token, password: user.password },
     data: {
       isEmailVerified: true,
-      verificationToken: null,
       verificationExpires: null,
-      refreshToken,
-      refreshExpires,
     },
   });
+  if (!count) throw badLink();
 
-  return {
-    userid: user.id,
-    isEmailVerified: user.isEmailVerified,
-    accessToken,
-    refreshToken,
-  };
+  return sessionService.start(user);
+}
+
+// Says nothing about whether the address has an account.
+async function resendVerification(email: string) {
+  const user = await prisma.user.findUnique({ where: { email } });
+  if (user && !user.isEmailVerified) await emailVerification(user);
 }
 
 async function loginuser(email: string, password: string) {
-  const userdata = await prisma.user.findUnique({
-    where: { email: email },
+  const user = await prisma.user.findUnique({ where: { email } });
+  if (!user || !(await bcrypt.compare(password, user.password))) {
+    throw new AppError("Invalid credentials", 401, "INVALID_CREDENTIALS");
+  }
+
+  if (!user.isEmailVerified) {
+    await emailVerification(user);
+    return { status: "Not Verified" as const, isEmailVerified: false };
+  }
+
+  const session = await sessionService.start(user);
+  return {
+    status: "Verified" as const,
+    id: user.id,
+    isEmailVerified: true,
+    accessToken: session.accessToken,
+    refreshToken: session.refreshToken,
+  };
+}
+
+// Says nothing about whether the address has an account.
+async function forgotPassword(email: string) {
+  const user = await prisma.user.findUnique({ where: { email } });
+  if (!user) return;
+
+  const now = Date.now();
+  const token = newToken();
+  const { count } = await prisma.user.updateMany({
+    where: {
+      id: user.id,
+      OR: [
+        { resetExpires: null },
+        { resetExpires: { lte: new Date(now + RESET_LIFETIME - EMAIL_COOLDOWN) } },
+      ],
+    },
+    data: {
+      resetTokenHash: hashToken(token),
+      resetExpires: new Date(now + RESET_LIFETIME),
+    },
   });
-  if (!userdata) {
-    throw new AppError("Invalid credentials", 401, "INVALID_CREDENTIALS");
-  }
+  if (!count) return;
 
-  const validpassword = await bcrypt.compare(password, userdata.password);
-  if (!validpassword) {
-    throw new AppError("Invalid credentials", 401, "INVALID_CREDENTIALS");
-  }
-  if (!userdata.isEmailVerified) {
-    const token = crypto.randomBytes(32).toString("hex");
-    const expiry = new Date(Date.now() + 1000 * 60 * 15);
-
-    const user = await prisma.user.update({
-      where: { id: userdata.id },
-      data: {
-        verificationToken: token,
-        verificationExpires: expiry,
-      },
+  try {
+    await sendPasswordResetEmail(
+      user.email,
+      `${process.env.FRONTEND_URL}/reset-password?token=${token}`,
+    );
+  } catch (error) {
+    await prisma.user.updateMany({
+      where: { id: user.id, resetTokenHash: hashToken(token) },
+      data: { resetTokenHash: user.resetTokenHash, resetExpires: user.resetExpires },
     });
-    console.log("Calling email service for:", email);
-
-    const verificationLink = `${process.env.FRONTEND_URL}/verify-email?token=${token}`;
-    console.log("EMAIL FUNCTION START");
-    await sendVerificationEmail(email, verificationLink);
-    console.log("EMAIL FUNCTION END");
-
-    return {
-      status: "Not Verified",
-      isEmailVerified: userdata.isEmailVerified,
-    };
+    throw error;
   }
-  const accessToken = generateToken(userdata.id, userdata.email, "access");
-  const refreshToken = generateToken(userdata.id, userdata.email, "refresh");
-
-  // Calculate refresh expiry safely
-  const refreshDays = parseInt(
-    process.env.REFRESH_TOKEN_EXPIRY?.replace("d", "") || "7",
-  );
-
-  const refreshExpires = new Date(
-    Date.now() + refreshDays * 24 * 60 * 60 * 1000,
-  );
-
-  await prisma.user.update({
-    where: { id: userdata.id },
-    data: {
-      refreshToken,
-      refreshExpires,
-    },
-  });
-
-  return {
-    status: "Verified",
-    id: userdata.id,
-    isEmailVerified: userdata.isEmailVerified,
-    accessToken,
-    refreshToken,
-  };
 }
 
-async function refresh(token: string) {
-  const secret = process.env.REFRESH_TOKEN_SECRET;
+// What a new password always does: ends every session and every link.
+const newPasswordData = async (password: string) => ({
+  password: await bcrypt.hash(password, 10),
+  resetTokenHash: null,
+  resetExpires: null,
+  verificationToken: null,
+  verificationExpires: null,
+  refreshToken: null,
+  refreshExpires: null,
+});
 
-  const expiry = process.env.REFRESH_TOKEN_EXPIRY;
-  if (!secret || !expiry) {
-    throw new Error("JWT configuration missing");
-  }
-  const validtoken = jsonwebtoken.verify(token, secret) as payloaddata;
+async function resetPassword(token: string, password: string) {
+  const data = await newPasswordData(password);
 
-  const userdata = await prisma.user.findUnique({
-    where: {
-      refreshToken: token,
-    },
+  await prisma.$transaction(async (tx) => {
+    const user = await tx.user.findUnique({
+      where: { resetTokenHash: hashToken(token) },
+    });
+    // The link came by email, so using it also confirms the address.
+    const { count } = await tx.user.updateMany({
+      where: { resetTokenHash: hashToken(token), resetExpires: { gt: new Date() } },
+      data: { ...data, isEmailVerified: true },
+    });
+    if (!user || !count) {
+      throw new AppError(
+        "This link is invalid or has expired. Ask for a new one.",
+        400,
+        "INVALID_TOKEN",
+      );
+    }
+    await tx.session.deleteMany({ where: { userId: user.id } });
   });
-  if (!userdata || validtoken.email !== userdata.email) {
-    throw new AppError("Session expired, login again", 401, "SESSION_EXPIRED");
-  }
-  if (!userdata.refreshExpires || userdata.refreshExpires < new Date()) {
-    throw new AppError("Session expired, login again", 401, "SESSION_EXPIRED");
-  }
-  const accessToken = generateToken(userdata.id, userdata.email, "access");
-  const refreshToken = generateToken(userdata.id, userdata.email, "refresh");
-
-  // Calculate refresh expiry safely
-  const refreshDays = parseInt(
-    process.env.REFRESH_TOKEN_EXPIRY?.replace("d", "") || "7",
-  );
-
-  const refreshExpires = new Date(
-    Date.now() + refreshDays * 24 * 60 * 60 * 1000,
-  );
-
-  await prisma.user.update({
-    where: { id: userdata.id },
-    data: {
-      refreshToken,
-      refreshExpires,
-    },
-  });
-
-  return {
-    userid: userdata.id,
-    accessToken,
-    refreshToken,
-  };
 }
 
-async function logout(token: string) {
-  const secret = process.env.REFRESH_TOKEN_SECRET;
+// Signs out every other device; this one gets a new session.
+async function changePassword(userId: string, current: string, password: string) {
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) throw new AppError("Account not found", 404, "NOT_FOUND");
 
-  const expiry = process.env.REFRESH_TOKEN_EXPIRY;
-  if (!secret || !expiry) {
-    throw new Error("JWT configuration missing");
+  // Not 401: the client treats that as an expired session.
+  if (!(await bcrypt.compare(current, user.password))) {
+    throw new AppError("Your current password is not correct", 400, "BAD_PASSWORD");
   }
-  const validtoken = jsonwebtoken.verify(token, secret) as payloaddata;
 
-  const userdata = await prisma.user.findUnique({
-    where: {
-      refreshToken: token,
-    },
-  });
-  if (!userdata || validtoken.email !== userdata.email) {
-    throw new AppError("Session expired, login again", 401, "SESSION_EXPIRED");
-  }
-  const userlogout = await prisma.user.update({
-    data: { refreshToken: null, refreshExpires: null },
-    where: { id: userdata.id },
-  });
-  return "Success";
+  await prisma.$transaction([
+    prisma.user.update({ where: { id: userId }, data: await newPasswordData(password) }),
+    prisma.session.deleteMany({ where: { userId } }),
+  ]);
+  return sessionService.start(user);
 }
 
-function generateToken(id: string, email: string, type: "access" | "refresh") {
-  const secret =
-    type === "access"
-      ? process.env.ACCESS_TOKEN_SECRET
-      : process.env.REFRESH_TOKEN_SECRET;
-
-  const expiry =
-    type === "access"
-      ? process.env.ACCESS_TOKEN_EXPIRY
-      : process.env.REFRESH_TOKEN_EXPIRY;
-
-  if (!secret || !expiry) {
-    throw new Error("JWT configuration missing");
-  }
-
-  return jsonwebtoken.sign({ id, email }, secret, { expiresIn: expiry as any });
-}
-export default { createUser, loginuser, verifyEmail, refresh, logout };
+export default {
+  createUser,
+  loginuser,
+  verifyEmail,
+  resendVerification,
+  forgotPassword,
+  resetPassword,
+  changePassword,
+  refresh: sessionService.refresh,
+  logout: sessionService.end,
+};
