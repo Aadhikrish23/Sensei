@@ -1,6 +1,6 @@
 import aiClient from "../lib/aiClient.js";
 import prisma from "../lib/prisma.js";
-import questionMongoRepo from "../repositories/question.mongo.repo.js";
+import interviewLogs from "../repositories/interviewLog.repo.js";
 import { AppError } from "../utils/AppError.js";
 
 export type Round = "SYSTEM_DESIGN" | "FRONTEND" | "BEHAVIORAL" | "TOPIC";
@@ -214,7 +214,7 @@ const start = async (
     skillTags: (question.skillTags ?? []) as string[],
   };
 
-  await questionMongoRepo.createQuestion({
+  await interviewLogs.createQuestion({
     ...first,
     sessionId: session.id,
     roleCategory: scope.title,

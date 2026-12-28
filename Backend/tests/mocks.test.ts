@@ -1,6 +1,5 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import jwt from "jsonwebtoken";
-import mongoose from "mongoose";
 import request from "supertest";
 import { randomUUID } from "node:crypto";
 
@@ -13,12 +12,7 @@ const { streakFrom } = await import("../src/services/review.service.js");
 
 let score = 8;
 
-beforeAll(async () => {
-  await mongoose.connect(process.env.LOCAL_URL_Mongo!);
-});
-
 afterAll(async () => {
-  await mongoose.disconnect();
   await prisma.$disconnect();
 });
 

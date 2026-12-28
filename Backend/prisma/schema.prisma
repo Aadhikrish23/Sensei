@@ -160,6 +160,70 @@ model InterviewSession {
   course Course? @relation(fields: [courseId], references: [id], onDelete: SetNull)
 
   sessionSummary SessionSummary?
+  questions      InterviewQuestion[]
+  answers        InterviewAnswer[]
+  evaluations    InterviewEvaluation[]
+}
+
+model InterviewQuestion {
+  id             String   @id @default(uuid())
+  sessionId      String
+  questionNumber Int
+  questionText   String   @db.Text
+  // "THEORY" or "APPLIED"
+  questionType   String
+  difficulty     String
+  skillTags      String[] @default([])
+  roleCategory   String
+  createdAt      DateTime @default(now())
+
+  session InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, questionNumber])
+}
+
+model InterviewAnswer {
+  id                  String   @id @default(uuid())
+  sessionId           String
+  questionNumber      Int
+  answerText          String   @db.Text
+  answerLength        Int
+  questionType        String
+  editedCount         Int      @default(0)
+  responseTimeSeconds Int      @default(0)
+  submittedAt         DateTime @default(now())
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  session InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, questionNumber])
+}
+
+// Scores are 0 to 10.
+model InterviewEvaluation {
+  id                  String   @id @default(uuid())
+  sessionId           String
+  questionNumber      Int
+  technical           Float
+  depth               Float
+  communication       Float
+  relevance           Float
+  codeCorrectness     Float?
+  timeComplexityScore Float?
+  structureScore      Float?
+  edgeCaseHandling    Float?
+  strengths           String[] @default([])
+  weaknesses          String[] @default([])
+  improvements        String[] @default([])
+  skillTags           String[] @default([])
+  evaluatedAt         DateTime @default(now())
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  session InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, questionNumber])
 }
 
 model SessionSummary {

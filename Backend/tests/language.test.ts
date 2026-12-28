@@ -1,6 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import jwt from "jsonwebtoken";
-import mongoose from "mongoose";
 import request from "supertest";
 import { randomUUID } from "node:crypto";
 
@@ -20,13 +19,9 @@ const CARDS = ["neko", "inu", "tori", "uma", "usagi"].map((front) => ({
 
 afterAll(async () => {
   await prisma.$disconnect();
-  await mongoose.disconnect();
 });
 
 beforeEach(async () => {
-  if (!mongoose.connection.readyState) {
-    await mongoose.connect(process.env.LOCAL_URL_Mongo!);
-  }
   aiPost.mockReset();
   aiPost.mockImplementation(async (url: string) => {
     if (url === "/language/cards") return { data: { cards: [...CARDS, { front: "" }] } };

@@ -1,6 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import jwt from "jsonwebtoken";
-import mongoose from "mongoose";
 import request from "supertest";
 import { randomUUID } from "node:crypto";
 
@@ -10,12 +9,7 @@ vi.mock("../src/lib/aiClient.js", () => ({ default: { post: aiPost } }));
 const { default: app } = await import("../src/app.js");
 const { default: prisma } = await import("../src/lib/prisma.js");
 
-beforeAll(async () => {
-  await mongoose.connect(process.env.LOCAL_URL_Mongo!);
-});
-
 afterAll(async () => {
-  await mongoose.disconnect();
   await prisma.$disconnect();
 });
 

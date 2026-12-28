@@ -1,5 +1,4 @@
 import prisma from "../lib/prisma.js";
-import { EvaluationLogModel } from "../models/EvaluationLog.js";
 import { findProblem } from "../data/problems.js";
 import courseService from "./course.service.js";
 import { CURRICULA } from "../data/curricula/index.js";
@@ -52,7 +51,9 @@ const topicStrength = async (userId: string) => {
     select: { id: true },
   });
   const [evaluations, backlog] = await Promise.all([
-    EvaluationLogModel.find({ sessionId: { $in: sessions.map((s) => s.id) } }).lean(),
+    prisma.interviewEvaluation.findMany({
+      where: { sessionId: { in: sessions.map((s) => s.id) } },
+    }),
     prisma.backlogEntry.findMany({
       where: { userId },
       select: { topic: true, status: true },

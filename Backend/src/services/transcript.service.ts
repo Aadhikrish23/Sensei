@@ -1,13 +1,14 @@
-import { AnswerLogModel } from "../models/AnswerLog.js";
-import { EvaluationLogModel } from "../models/EvaluationLog.js";
-import { QuestionLogModel } from "../models/QuestionLog.js";
+import prisma from "../lib/prisma.js";
 
 // Every question with its answer and feedback, matched by question number.
 export const getTranscript = async (sessionId: string) => {
   const [questions, answers, evaluations] = await Promise.all([
-    QuestionLogModel.find({ sessionId }).sort({ questionNumber: 1 }).lean(),
-    AnswerLogModel.find({ sessionId }).lean(),
-    EvaluationLogModel.find({ sessionId }).lean(),
+    prisma.interviewQuestion.findMany({
+      where: { sessionId },
+      orderBy: { questionNumber: "asc" },
+    }),
+    prisma.interviewAnswer.findMany({ where: { sessionId } }),
+    prisma.interviewEvaluation.findMany({ where: { sessionId } }),
   ]);
 
   return questions.map((q) => {

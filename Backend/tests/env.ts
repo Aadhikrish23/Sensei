@@ -4,8 +4,6 @@ import { testDatabaseUrl } from "./testDatabase.js";
 Object.assign(process.env, {
   NODE_ENV: "test",
   DATABASE_URL: testDatabaseUrl(),
-  LOCAL_URL_Mongo:
-    process.env.TEST_MONGO_URL || "mongodb://127.0.0.1:27017/sensei_test",
   ACCESS_TOKEN_SECRET: "test-access-secret",
   REFRESH_TOKEN_SECRET: "test-refresh-secret",
   ACCESS_TOKEN_EXPIRY: "15m",

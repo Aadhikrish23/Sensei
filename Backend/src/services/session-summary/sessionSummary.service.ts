@@ -1,7 +1,5 @@
 import prisma from "../../lib/prisma.js";
 import activityService from "../activity.service.js";
-import { EvaluationLogModel } from "../../models/EvaluationLog.js";
-import { QuestionLogModel } from "../../models/QuestionLog.js";
 
 
 import sessionSummaryEngine from "./sessionSummary.engine.js";
@@ -27,9 +25,15 @@ const ensureSessionSummary = async (sessionId: string) => {
     return session.sessionSummary
   }
 
-  // Fetch Mongo logs
-  const evaluationLogs = await EvaluationLogModel.find({ sessionId }).lean()
-  const questionLogs = await QuestionLogModel.find({ sessionId }).lean()
+  // What was asked and how it was scored
+  const evaluationLogs = await prisma.interviewEvaluation.findMany({
+    where: { sessionId },
+    orderBy: { questionNumber: "asc" }
+  })
+  const questionLogs = await prisma.interviewQuestion.findMany({
+    where: { sessionId },
+    orderBy: { questionNumber: "asc" }
+  })
 
   if (!evaluationLogs.length) {
     return null

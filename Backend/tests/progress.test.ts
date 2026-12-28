@@ -1,6 +1,5 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import jwt from "jsonwebtoken";
-import mongoose from "mongoose";
 import request from "supertest";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -18,11 +17,7 @@ beforeEach(() => {
   aiPost.mockReset();
   aiPost.mockResolvedValue({ data: { questions: ["a", "b"] } });
 });
-beforeAll(async () => {
-  await mongoose.connect(process.env.LOCAL_URL_Mongo!);
-});
 afterAll(async () => {
-  await mongoose.disconnect();
   await prisma.$disconnect();
 });
 

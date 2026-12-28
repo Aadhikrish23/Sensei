@@ -1,6 +1,5 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import jwt from "jsonwebtoken";
-import mongoose from "mongoose";
 import request from "supertest";
 import { randomUUID } from "node:crypto";
 
@@ -27,9 +26,6 @@ const MATCH = {
 const later = (data: object) =>
   new Promise((resolve) => setTimeout(() => resolve({ data }), 150));
 
-beforeAll(async () => {
-  await mongoose.connect(process.env.LOCAL_URL_Mongo!);
-});
 beforeEach(() => {
   aiPost.mockReset();
   aiPost.mockImplementation((url: string) =>
@@ -39,7 +35,6 @@ beforeEach(() => {
   );
 });
 afterAll(async () => {
-  await mongoose.disconnect();
   await prisma.$disconnect();
 });
 

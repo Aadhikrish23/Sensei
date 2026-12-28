@@ -30,16 +30,16 @@ The first version is done. There is no public demo at the moment, so you need to
 | Part | Tech |
 |---|---|
 | `Frontend/` | React 19, TypeScript, Vite, Tailwind CSS |
-| `Backend/` | Node.js, Express 5, TypeScript, Prisma (PostgreSQL), Mongoose (MongoDB) |
+| `Backend/` | Node.js, Express 5, TypeScript, Prisma (PostgreSQL) |
 | `AI-Service/` | Python, FastAPI, OpenAI API |
 | `Desktop/` | Electron app for Windows ([README](Desktop/README.md)) |
 | `Mobile/` | Capacitor app for Android ([README](Mobile/README.md)) |
 
-PostgreSQL holds accounts, courses and progress. MongoDB holds the interview logs.
+PostgreSQL holds everything: accounts, courses, progress and interview logs.
 
 ## Run it locally
 
-You need Node.js 22, Python 3.10 or newer, PostgreSQL and MongoDB. AI features also need an OpenAI API key.
+You need Node.js 22, Python 3.10 or newer, and PostgreSQL. AI features also need an OpenAI API key.
 
 **1. Backend**
 
@@ -48,7 +48,6 @@ Create `Backend/.env`:
 ```bash
 PORT=5000
 DATABASE_URL=postgresql://USER:PASSWORD@localhost:5432/sensei
-LOCAL_URL_Mongo=mongodb://localhost:27017/sensei
 ACCESS_TOKEN_SECRET=a-long-random-string
 REFRESH_TOKEN_SECRET=another-long-random-string
 ACCESS_TOKEN_EXPIRY=15m
