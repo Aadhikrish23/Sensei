@@ -1,10 +1,16 @@
-import express from "express";
+import { AsyncResource } from "node:async_hooks";
+import express, { type RequestHandler } from "express";
 import multer from "../lib/multer.js";
 import resumeController from "../controllers/resume.controller.js";
 import authenticate from "../middlewares/auth.middleware.js";
 import { perUserLimiter } from "../middlewares/aiLimit.middleware.js";
 
 const resumeRouter = express.Router();
+
+// The upload parser finishes from a stream's callback, which would forget whose
+// request this is (the workspace of new rows).
+const upload: RequestHandler = (req, res, next) =>
+  multer(req, res, AsyncResource.bind(next));
 
 const uploadLimiter = perUserLimiter("RESUME_UPLOAD", {
   max: 10,
@@ -16,7 +22,7 @@ resumeRouter.post(
   "/upload",
   authenticate,
   uploadLimiter,
-  multer,
+  upload,
   resumeController.uploadResume,
 );
 resumeRouter.delete(

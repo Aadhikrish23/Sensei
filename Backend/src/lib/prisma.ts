@@ -3,6 +3,7 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import pg from "pg";
 import { PrismaClient } from "../generated/prisma/client.js";
+import { WorkspacePool } from "./workspace.js";
 
 let client: PrismaClient | undefined;
 
@@ -17,7 +18,7 @@ const standalone = () => {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is not set");
   const schema = new URL(url).searchParams.get("schema") ?? undefined;
-  return clientFor(new pg.Pool({ connectionString: url }), schema);
+  return clientFor(new WorkspacePool({ connectionString: url }), schema);
 };
 
 const prisma = new Proxy({} as PrismaClient, {
