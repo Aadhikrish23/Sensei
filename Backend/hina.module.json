@@ -18,6 +18,9 @@
       "AiUsage"
     ]
   },
+  "import": {
+    "entry": "src/hina/import.ts"
+  },
   "requires": [
     "files"
   ],
