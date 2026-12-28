@@ -11,7 +11,6 @@ yourself; none belongs in the repository.
 2. Create a new OpenAI API key and delete the old one. Set a monthly budget.
 3. Have these ready:
    - a **PostgreSQL** database (not Render's free one, which expires after 30 days);
-   - a **MongoDB Atlas** cluster;
    - a **Cloudflare R2** bucket for resumes;
    - a **Resend** API key, with `sensei-ai.site` verified for email.
 
@@ -25,7 +24,6 @@ Check each provider's current free limits before relying on them.
 | Variable | Value |
 |---|---|
 | `DATABASE_URL` | PostgreSQL connection string |
-| `LOCAL_URL_Mongo` | MongoDB Atlas connection string |
 | `AI_SERVICES_URL` | Address of the `sensei-ai` service, `https://...onrender.com` |
 | `FRONTEND_URL` | `https://www.sensei-ai.site` |
 | `CORS_ALLOWED_ORIGIN` | `https://www.sensei-ai.site,https://sensei-ai.site` |
@@ -44,6 +42,22 @@ Check each provider's current free limits before relying on them.
 
 The website and the API must share a domain (`sensei-ai.site`), because sign-in
 uses a cookie.
+
+## Once: interview logs from MongoDB
+
+Older versions kept interview questions, answers and scores in MongoDB. Deploy
+first, so the new tables exist, then copy them from your own machine. In
+`Backend/`, set `DATABASE_URL` to the live PostgreSQL database and
+`LOCAL_URL_Mongo` to the old MongoDB one, then:
+
+```bash
+npx tsx scripts/copyMongoInterviews.ts          # what would be copied
+npx tsx scripts/copyMongoInterviews.ts --apply  # copy it
+```
+
+It only reads MongoDB, and running it again adds nothing. "Orphaned" rows belong
+to interviews that no longer exist. Until it has run, older interviews show
+without their questions and answers. Keep MongoDB until you have checked a few.
 
 ## Vercel
 

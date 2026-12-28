@@ -39,8 +39,6 @@ services:
       # Filled in on Render. Never commit these.
       - key: DATABASE_URL
         sync: false
-      - key: LOCAL_URL_Mongo
-        sync: false
       - key: AI_SERVICES_URL
         sync: false
       - key: FRONTEND_URL
