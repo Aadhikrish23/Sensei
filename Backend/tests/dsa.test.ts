@@ -1,6 +1,5 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import jwt from "jsonwebtoken";
-import mongoose from "mongoose";
 import request from "supertest";
 import { randomUUID } from "node:crypto";
 
@@ -15,12 +14,7 @@ const { LESSONS } = await import("../src/data/curricula/lessons.js");
 const { LESSONS: DSA_LESSONS } = await import("../src/data/curricula/dsa/lessons.js");
 const { dsaGroups } = await import("../src/data/curricula/dsa/index.js");
 
-beforeAll(async () => {
-  await mongoose.connect(process.env.LOCAL_URL_Mongo!);
-});
-
 afterAll(async () => {
-  await mongoose.disconnect();
   await prisma.$disconnect();
 });
 

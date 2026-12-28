@@ -1,6 +1,5 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import jwt from "jsonwebtoken";
-import mongoose from "mongoose";
 import request from "supertest";
 import { randomUUID } from "node:crypto";
 
@@ -9,7 +8,6 @@ vi.mock("../src/lib/aiClient.js", () => ({ default: { post: aiPost } }));
 
 const { default: app } = await import("../src/app.js");
 const { default: prisma } = await import("../src/lib/prisma.js");
-const { QuestionLogModel } = await import("../src/models/QuestionLog.js");
 const { isPublicAddress, isLinkAlive } = await import(
   "../src/services/linkCheck.service.js"
 );
@@ -29,12 +27,7 @@ const ROADMAP = {
 
 let score = 8;
 
-beforeAll(async () => {
-  await mongoose.connect(process.env.LOCAL_URL_Mongo!);
-});
-
 afterAll(async () => {
-  await mongoose.disconnect();
   await prisma.$disconnect();
 });
 
@@ -217,7 +210,7 @@ describe("backlog", () => {
         totalQuestions: 1,
       },
     });
-    await QuestionLogModel.create({
+    await prisma.interviewQuestion.create({ data: {
       sessionId: session.id,
       questionNumber: 1,
       questionText: "What is an index?",
@@ -225,7 +218,7 @@ describe("backlog", () => {
       difficulty: "medium",
       skillTags: ["SQL"],
       roleCategory: "backend",
-    });
+    } });
 
     score = 2;
     await request(app)

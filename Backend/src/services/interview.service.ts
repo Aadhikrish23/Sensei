@@ -1,12 +1,9 @@
-import questionMongoRepo from "../repositories/question.mongo.repo.js";
+import interviewLogs from "../repositories/interviewLog.repo.js";
 
 import prisma from "../lib/prisma.js";
 import aiClient from "../lib/aiClient.js";
 import { INTERVIEW_CONFIG } from "../config/interview.config.js";
-import { EvaluationLogModel } from "../models/EvaluationLog.js";
 
-import { createAnswer } from "../repositories/answer.mongo.repo.js";
-import { createEvaluation } from "../repositories/evaluation.mongo.repo.js";
 import { AppError } from "../utils/AppError.js";
 import backlogService from "./backlog.service.js";
 import type { MockContext } from "./mock.service.js";
@@ -135,7 +132,7 @@ const response = await aiClient.post(
 
   /* Store question */
 
-  await questionMongoRepo.createQuestion({
+  await interviewLogs.createQuestion({
     sessionId: session.id,
     questionNumber: 1,
     questionText: question.questionText,
@@ -213,7 +210,7 @@ async function scoreAnswer(
   );  }
 
   // Compare with the stored question, which is also what a resumed client shows.
-  const latest = await questionMongoRepo.getLatestQuestion(sessionId);
+  const latest = await interviewLogs.getLatestQuestion(sessionId);
 
   if (latest && questionNumber < latest.questionNumber) {
     throw new AppError(
@@ -223,10 +220,7 @@ async function scoreAnswer(
     );
   }
 
-  const question = await questionMongoRepo.getQuestion({
-    sessionId,
-    questionNumber,
-  });
+  const question = await interviewLogs.getQuestion(sessionId, questionNumber);
 
   if (!question) {
 throw new AppError(
@@ -283,18 +277,18 @@ const response = await aiClient.post(
       evaluation.relevance) /
     4;
 
-  const history = await questionMongoRepo.getSessionQuestions(sessionId);
+  const history = await interviewLogs.getSessionQuestions(sessionId);
 
   // Every path that ends or advances the interview stores this answer first.
   const saveAnswer = async () => {
-    await createAnswer({
+    await interviewLogs.saveAnswer({
       sessionId,
       questionNumber,
       answerText,
       questionType: question.questionType,
     });
 
-    await createEvaluation({
+    await interviewLogs.saveEvaluation({
       sessionId,
       questionNumber,
 
@@ -349,12 +343,11 @@ const response = await aiClient.post(
 
   /* ---------- LOW SCORE STREAK CHECK ---------- */
 
-  const previousEvaluations = await EvaluationLogModel.find({
-    sessionId,
-    questionNumber: { $lt: questionNumber },
-  })
-    .sort({ questionNumber: -1 })
-    .limit(INTERVIEW_CONFIG.LOW_SCORE_STREAK_LIMIT - 1);
+  const previousEvaluations = await prisma.interviewEvaluation.findMany({
+    where: { sessionId, questionNumber: { lt: questionNumber } },
+    orderBy: { questionNumber: "desc" },
+    take: INTERVIEW_CONFIG.LOW_SCORE_STREAK_LIMIT - 1,
+  });
 
   const streak = [evaluation, ...previousEvaluations];
 
@@ -446,7 +439,7 @@ const response = await aiClient.post(
   const nextQuestion = next.question;
   const nextQuestionNumber = questionNumber + 1;
 
-  await questionMongoRepo.createQuestion({
+  await interviewLogs.createQuestion({
     sessionId,
     questionNumber: nextQuestionNumber,
     questionText: nextQuestion.questionText,
@@ -541,9 +534,13 @@ async function getAllSession(userid: string) {
   const unsure = session.filter((s) => s.completed && !s.sessionSummary);
   const scored = new Set(
     unsure.length
-      ? await EvaluationLogModel.distinct("sessionId", {
-          sessionId: { $in: unsure.map((s) => s.id) },
-        })
+      ? (
+          await prisma.interviewEvaluation.findMany({
+            where: { sessionId: { in: unsure.map((s) => s.id) } },
+            distinct: ["sessionId"],
+            select: { sessionId: true },
+          })
+        ).map((e) => e.sessionId)
       : [],
   );
   return session.map((s) => ({
@@ -578,7 +575,7 @@ async function getSessionById(userid: string, sessionId: string) {
       }
     },
   });
-  const latestQuestion = await questionMongoRepo.getLatestQuestion(sessionId);
+  const latestQuestion = await interviewLogs.getLatestQuestion(sessionId);
   if (!session) {
 throw new AppError(
     "Interview session not found",
@@ -586,12 +583,21 @@ throw new AppError(
     "SESSION_NOT_FOUND"
   );  }
   // The scores so far, so the interview screen can show them after a reload.
-  const evaluations = await EvaluationLogModel.find({ sessionId })
-    .sort({ questionNumber: 1 })
-    .select(
-      "-_id questionNumber technical depth communication relevance strengths weaknesses improvements skillTags",
-    )
-    .lean();
+  const evaluations = await prisma.interviewEvaluation.findMany({
+    where: { sessionId },
+    orderBy: { questionNumber: "asc" },
+    select: {
+      questionNumber: true,
+      technical: true,
+      depth: true,
+      communication: true,
+      relevance: true,
+      strengths: true,
+      weaknesses: true,
+      improvements: true,
+      skillTags: true,
+    },
+  });
   return { session, question: latestQuestion, evaluations };
 }
 export default {

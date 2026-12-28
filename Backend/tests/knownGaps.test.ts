@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import jwt from "jsonwebtoken";
-import mongoose from "mongoose";
 import request from "supertest";
 import { randomUUID } from "node:crypto";
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
@@ -15,12 +14,10 @@ const { default: prisma } = await import("../src/lib/prisma.js");
 const uploads = path.join(process.cwd(), "uploads/resumes");
 
 beforeAll(async () => {
-  await mongoose.connect(process.env.LOCAL_URL_Mongo!);
   await mkdir(uploads, { recursive: true });
 });
 
 afterAll(async () => {
-  await mongoose.disconnect();
   await prisma.$disconnect();
 });
 

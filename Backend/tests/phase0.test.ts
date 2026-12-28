@@ -1,6 +1,5 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import jwt from "jsonwebtoken";
-import mongoose from "mongoose";
 import request from "supertest";
 import { randomUUID } from "node:crypto";
 
@@ -9,9 +8,6 @@ vi.mock("../src/lib/aiClient.js", () => ({ default: { post: aiPost } }));
 
 const { default: app } = await import("../src/app.js");
 const { default: prisma } = await import("../src/lib/prisma.js");
-const { AnswerLogModel } = await import("../src/models/AnswerLog.js");
-const { EvaluationLogModel } = await import("../src/models/EvaluationLog.js");
-const { QuestionLogModel } = await import("../src/models/QuestionLog.js");
 const { buildReportHtml } = await import("../src/services/reportPdf.service.js");
 const { default: engine } = await import(
   "../src/services/session-summary/sessionSummary.engine.js"
@@ -28,13 +24,7 @@ const question = (n: number) => ({
   skillTags: ["React"],
 });
 
-beforeAll(async () => {
-  await mongoose.connect(process.env.LOCAL_URL_Mongo!);
-});
-
 afterAll(async () => {
-  await mongoose.connection.dropDatabase();
-  await mongoose.disconnect();
   await prisma.$disconnect();
 });
 
@@ -134,8 +124,8 @@ const finalReport = (s: Started, auth = s.user.auth) =>
 
 async function expectFinished(sessionId: string, questionNumber: number) {
   const filter = { sessionId, questionNumber };
-  expect(await AnswerLogModel.countDocuments(filter)).toBe(1);
-  expect(await EvaluationLogModel.countDocuments(filter)).toBe(1);
+  expect(await prisma.interviewAnswer.count({ where: filter })).toBe(1);
+  expect(await prisma.interviewEvaluation.count({ where: filter })).toBe(1);
 
   const session = await prisma.interviewSession.findUniqueOrThrow({
     where: { id: sessionId },
@@ -145,6 +135,38 @@ async function expectFinished(sessionId: string, questionNumber: number) {
   expect(session.endedAt).not.toBeNull();
   expect(session.sessionSummary).not.toBeNull();
 }
+
+describe("what gets stored", () => {
+  const stored = (s: Started) => ({
+    where: { sessionId: s.sessionId, questionNumber: 1 },
+  });
+
+  it("saves an answer holding a NUL character", async () => {
+    const s = await startInterview();
+
+    await answer(s, 1, "a\u0000b").expect(200);
+
+    const saved = await prisma.interviewAnswer.findFirstOrThrow(stored(s));
+    expect(saved).toMatchObject({ answerText: "ab", answerLength: 2 });
+  });
+
+  it("saves feedback whose lists are missing or a single string", async () => {
+    const s = await startInterview();
+    const usual = aiPost.getMockImplementation()!;
+    aiPost.mockImplementation(async (url: string, ...rest: unknown[]) => {
+      const response = await usual(url, ...rest);
+      if (url === "/evaluate-answer") {
+        response.data.feedback = { strengths: "Clear" };
+      }
+      return response;
+    });
+
+    await answer(s).expect(200);
+
+    const saved = await prisma.interviewEvaluation.findFirstOrThrow(stored(s));
+    expect(saved).toMatchObject({ strengths: ["Clear"], weaknesses: [] });
+  });
+});
 
 describe("interviews that end on their own", () => {
   it("keeps the last answer and creates a summary when the AI ends it", async () => {
@@ -170,12 +192,12 @@ describe("interviews that end on their own", () => {
       where: { id: s.sessionId },
       data: { totalQuestions: 10 },
     });
-    await QuestionLogModel.create({
+    await prisma.interviewQuestion.create({ data: {
       sessionId: s.sessionId,
       questionNumber: 10,
       roleCategory: "general",
       ...question(10),
-    });
+    } });
 
     const res = await answer(s, 10).expect(200);
 

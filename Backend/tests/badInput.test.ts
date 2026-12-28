@@ -1,6 +1,5 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import jwt from "jsonwebtoken";
-import mongoose from "mongoose";
 import request from "supertest";
 import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -19,13 +18,9 @@ const { extractTextFromPDF } = await import("../src/services/pdfText.service.js"
 const uploads = path.join(process.cwd(), "uploads/resumes");
 const created: string[] = [];
 
-beforeAll(async () => {
-  await mongoose.connect(process.env.LOCAL_URL_Mongo!);
-});
 afterEach(() => vi.restoreAllMocks());
 afterAll(async () => {
   for (const id of created) for (const name of await filesOf(id)) await rm(path.join(uploads, name));
-  await mongoose.disconnect();
   await prisma.$disconnect();
 });
 

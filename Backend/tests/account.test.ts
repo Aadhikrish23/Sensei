@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import mongoose from "mongoose";
 import request from "supertest";
 import { randomUUID } from "node:crypto";
 import { access, mkdir, readdir, rm, writeFile } from "node:fs/promises";
@@ -11,16 +10,12 @@ vi.mock("../src/lib/aiClient.js", () => ({ default: { post: vi.fn() } }));
 
 const { default: app } = await import("../src/app.js");
 const { default: prisma } = await import("../src/lib/prisma.js");
-const { QuestionLogModel } = await import("../src/models/QuestionLog.js");
-const { AnswerLogModel } = await import("../src/models/AnswerLog.js");
-const { EvaluationLogModel } = await import("../src/models/EvaluationLog.js");
 
 const PASSWORD = "correct-horse-battery";
 const uploads = path.join(process.cwd(), "uploads/resumes");
 const created: string[] = [];
 
 beforeAll(async () => {
-  await mongoose.connect(process.env.LOCAL_URL_Mongo!);
   await mkdir(uploads, { recursive: true });
 });
 
@@ -30,7 +25,6 @@ afterAll(async () => {
       await rm(path.join(uploads, name), { force: true });
     }
   }
-  await mongoose.disconnect();
   await prisma.$disconnect();
 });
 
@@ -131,21 +125,21 @@ async function makeFullUser() {
     },
   });
   const key = { sessionId: session.id, questionNumber: 1 };
-  await QuestionLogModel.create({
+  await prisma.interviewQuestion.create({ data: {
     ...key,
     questionText: "q",
     questionType: "THEORY",
     difficulty: "easy",
     roleCategory: "r",
-  });
-  await AnswerLogModel.create({
+  } });
+  await prisma.interviewAnswer.create({ data: {
     ...key,
     answerText: "a",
     answerLength: 1,
     questionType: "THEORY",
     submittedAt: new Date(),
-  });
-  await EvaluationLogModel.create({ ...key, technical: 1, depth: 1, communication: 1, relevance: 1 });
+  } });
+  await prisma.interviewEvaluation.create({ data: { ...key, technical: 1, depth: 1, communication: 1, relevance: 1 } });
 
   const token = jwt.sign({ id: userId }, process.env.ACCESS_TOKEN_SECRET!);
   return { userId, sessionId: session.id, file, auth: { Authorization: `Bearer ${token}` } };
@@ -172,9 +166,9 @@ async function remaining({ userId, sessionId, file }: FullUser) {
     prisma.activityLog.count(where),
     prisma.attempt.count(where),
     prisma.problemState.count(where),
-    QuestionLogModel.countDocuments({ sessionId }),
-    AnswerLogModel.countDocuments({ sessionId }),
-    EvaluationLogModel.countDocuments({ sessionId }),
+    prisma.interviewQuestion.count({ where: { sessionId } }),
+    prisma.interviewAnswer.count({ where: { sessionId } }),
+    prisma.interviewEvaluation.count({ where: { sessionId } }),
   ]);
   return { counts, file: await exists(file) };
 }
