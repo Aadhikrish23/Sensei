@@ -5,7 +5,7 @@ import { buildTopicMatrix } from "./topicMatrixBuilder.js";
 import resumeService from "./resume.service.js";
 import { AppError } from "../utils/AppError.js";
 import { shareInFlight } from "../utils/shareInFlight.js";
-import type { JobDescription, Resume } from "@prisma/client";
+import type { JobDescription, Resume } from "../generated/prisma/client.js";
 
 async function parseJobDescription(
   jdId: string,

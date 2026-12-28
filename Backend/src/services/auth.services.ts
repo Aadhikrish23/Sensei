@@ -1,7 +1,7 @@
 import prisma from "../lib/prisma.js";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
-import type { User } from "@prisma/client";
+import type { User } from "../generated/prisma/client.js";
 import {
   sendPasswordResetEmail,
   sendVerificationEmail,

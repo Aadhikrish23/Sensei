@@ -3,6 +3,7 @@
 //   npx tsx scripts/copyMongoInterviews.ts            what would be copied
 //   npx tsx scripts/copyMongoInterviews.ts --apply    copy it
 // Needs LOCAL_URL_Mongo and DATABASE_URL, with the migrations already applied.
+import "dotenv/config";
 import { pathToFileURL } from "node:url";
 import { MongoClient } from "mongodb";
 import prisma from "../src/lib/prisma.js";
@@ -158,7 +159,6 @@ export async function copyInterviews(
 }
 
 const main = async () => {
-  // Prisma, imported above, has loaded .env.
   const url = process.env.LOCAL_URL_Mongo;
   if (!url) throw new Error("Set LOCAL_URL_Mongo to the database to copy from");
   const apply = process.argv.includes("--apply");

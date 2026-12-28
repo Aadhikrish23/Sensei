@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "../generated/prisma/client.js";
 import prisma from "../lib/prisma.js";
 import { AppError } from "../utils/AppError.js";
 import { LESSONS } from "../data/curricula/lessons.js";

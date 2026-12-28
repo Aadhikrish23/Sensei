@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import type { Prisma, ProblemState } from "@prisma/client";
+import type { Prisma, ProblemState } from "../generated/prisma/client.js";
 import aiClient from "../lib/aiClient.js";
 import prisma from "../lib/prisma.js";
 import { PROBLEMS, findProblem, type Problem } from "../data/problems.js";
