@@ -30,7 +30,7 @@ const databaseError = (err: Error): Known | null => {
   return null;
 };
 
-const describe = (err: unknown): Known | null => {
+export const describe = (err: unknown): Known | null => {
   if (err instanceof ZodError) {
     return { statusCode: 400, message: err.issues[0]?.message ?? "Invalid request" };
   }

@@ -1,10 +1,8 @@
 import axios from "axios";
 import { aiLogger } from "./aiLogger.js";
-
-const baseurl = process.env.AI_SERVICES_URL || "http://localhost:8000";
+import { setting } from "./settings.js";
 
 const aiClient = axios.create({
-  baseURL: baseurl,
   timeout: 60000,
 });
 
@@ -13,8 +11,11 @@ aiClient.interceptors.request.use((config) => {
   const requestId = config.headers?.["x-request-id"] as string;
   const type = (config.headers?.["x-ai-type"] as string) || "other";
 
+  // Read on each call: a mounted module is given its settings after start.
+  config.baseURL ??= setting("AI_SERVICES_URL") || "http://localhost:8000";
+
   // Required once the AI service is on another machine.
-  const secret = process.env.AI_SERVICE_SECRET;
+  const secret = setting("AI_SERVICE_SECRET");
   if (secret) config.headers.set("x-service-secret", secret);
 
   // attach metadata

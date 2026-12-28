@@ -46,7 +46,7 @@ async function emailVerification(user: User) {
 
   try {
     await sendVerificationEmail(
-      user.email,
+      user.email!,
       `${process.env.FRONTEND_URL}/verify-email?token=${token}`,
     );
   } catch (error) {
@@ -121,7 +121,7 @@ async function verifyEmail(token: string, password: string) {
     throw badLink();
   }
 
-  if (!(await bcrypt.compare(password, user.password))) {
+  if (!(await bcrypt.compare(password, user.password ?? ""))) {
     throw new AppError(
       "That is not the password this account was made with. Try again, or choose a new one.",
       400,
@@ -150,7 +150,7 @@ async function resendVerification(email: string) {
 
 async function loginuser(email: string, password: string) {
   const user = await prisma.user.findUnique({ where: { email } });
-  if (!user || !(await bcrypt.compare(password, user.password))) {
+  if (!user || !(await bcrypt.compare(password, user.password ?? ""))) {
     throw new AppError("Invalid credentials", 401, "INVALID_CREDENTIALS");
   }
 
@@ -193,7 +193,7 @@ async function forgotPassword(email: string) {
 
   try {
     await sendPasswordResetEmail(
-      user.email,
+      user.email!,
       `${process.env.FRONTEND_URL}/reset-password?token=${token}`,
     );
   } catch (error) {
@@ -245,7 +245,7 @@ async function changePassword(userId: string, current: string, password: string)
   if (!user) throw new AppError("Account not found", 404, "NOT_FOUND");
 
   // Not 401: the client treats that as an expired session.
-  if (!(await bcrypt.compare(current, user.password))) {
+  if (!(await bcrypt.compare(current, user.password ?? ""))) {
     throw new AppError("Your current password is not correct", 400, "BAD_PASSWORD");
   }
 

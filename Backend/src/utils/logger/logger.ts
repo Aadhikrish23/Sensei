@@ -4,7 +4,8 @@ const isProduction = process.env.NODE_ENV === "production";
 
 const isTest = process.env.NODE_ENV === "test";
 
-const transport = isProduction || isTest
+const create = () => {
+  const transport = isProduction || isTest
   ? undefined
   : pino.transport({
       targets: [
@@ -55,11 +56,27 @@ const transport = isProduction || isTest
       ],
     });
 
-const logger = pino(
+return pino(
   {
     level: isTest ? "silent" : isProduction ? "info" : "debug",
   },
   transport
 );
+};
+
+let current: pino.Logger | undefined;
+
+// A mounted module logs through Hina instead, and writes no files of its own.
+export const useLogger = (next: pino.Logger) => {
+  current = next;
+};
+
+const logger = new Proxy({} as pino.Logger, {
+  get(_target, property) {
+    current ??= create();
+    const value = Reflect.get(current, property);
+    return typeof value === "function" ? value.bind(current) : value;
+  },
+});
 
 export default logger;

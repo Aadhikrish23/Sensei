@@ -12,7 +12,7 @@ const deleteAccount = async (userId: string, password: string) => {
   }
 
   // Not 401: the client treats that as an expired session.
-  if (!(await bcrypt.compare(password, user.password))) {
+  if (!(await bcrypt.compare(password, user.password ?? ""))) {
     throw new AppError("That password is not correct", 400, "BAD_PASSWORD");
   }
 

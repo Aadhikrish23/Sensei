@@ -1,0 +1,155 @@
+{
+  "contract": "1",
+  "id": "sensei",
+  "name": "Sensei",
+  "description": "Courses, coding practice and mock interviews that adjust to you.",
+  "version": "1.0.0",
+  "kind": "module",
+  "engines": {
+    "hina": ">=0.1.0 <1.0.0"
+  },
+  "server": {
+    "entry": "src/hina.ts"
+  },
+  "database": {
+    "schema": "sensei",
+    "migrations": "prisma/migrations",
+    "sharedTables": [
+      "AiUsage"
+    ]
+  },
+  "requires": [
+    "files"
+  ],
+  "config": [
+    {
+      "key": "AI_SERVICES_URL",
+      "required": false,
+      "description": "Address of Sensei's AI service"
+    },
+    {
+      "key": "AI_SERVICE_SECRET",
+      "required": false,
+      "secret": true,
+      "description": "Shared secret the AI service expects"
+    },
+    {
+      "key": "AI_DAILY_LIMIT",
+      "required": false,
+      "description": "AI requests a day for one person"
+    },
+    {
+      "key": "AI_DAILY_TOTAL_LIMIT",
+      "required": false,
+      "description": "AI requests a day for everybody"
+    }
+  ],
+  "tools": [
+    {
+      "name": "sensei.list_courses",
+      "description": "List your courses with their progress.",
+      "effect": "read",
+      "risk": "auto",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "examples": [
+        "what am I learning",
+        "show my courses",
+        "how far am I in my courses"
+      ]
+    },
+    {
+      "name": "sensei.recent_activity",
+      "description": "What you studied or practised lately.",
+      "effect": "read",
+      "risk": "auto",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "examples": [
+        "what did I study recently",
+        "my recent practice",
+        "what have I done in Sensei"
+      ]
+    },
+    {
+      "name": "sensei.suggest_next",
+      "description": "The next thing to learn in each course.",
+      "effect": "read",
+      "risk": "auto",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "examples": [
+        "what should I learn next",
+        "suggest a lesson",
+        "what is next in my courses"
+      ]
+    },
+    {
+      "name": "sensei.add_course",
+      "description": "Add a ready-made course to your courses.",
+      "effect": "write",
+      "risk": "confirm",
+      "undoable": true,
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "curriculum"
+        ],
+        "properties": {
+          "curriculum": {
+            "type": "string",
+            "enum": [
+              "dsa",
+              "javascript",
+              "python",
+              "react",
+              "system-design",
+              "sql"
+            ]
+          }
+        }
+      },
+      "examples": [
+        "add the JavaScript course",
+        "I want to learn system design",
+        "start the SQL course"
+      ]
+    },
+    {
+      "name": "sensei.start_lesson",
+      "description": "Start the next unfinished lesson.",
+      "effect": "write",
+      "risk": "confirm",
+      "undoable": true,
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "course": {
+            "type": "string",
+            "maxLength": 120
+          }
+        }
+      },
+      "examples": [
+        "start a lesson",
+        "begin my next lesson",
+        "start the next Python lesson"
+      ]
+    }
+  ],
+  "standalone": {
+    "supported": true,
+    "port": 5000
+  }
+}

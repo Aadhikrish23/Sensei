@@ -14,7 +14,7 @@ const refreshDays = () =>
 
 export const refreshLifetimeMs = () => refreshDays() * 24 * 60 * 60 * 1000;
 
-const sign = (user: { id: string; email: string }, type: "ACCESS" | "REFRESH") => {
+const sign = (user: { id: string; email: string | null }, type: "ACCESS" | "REFRESH") => {
   const secret = process.env[`${type}_TOKEN_SECRET`];
   const expiresIn = process.env[`${type}_TOKEN_EXPIRY`];
   if (!secret || !expiresIn) throw new Error("JWT configuration missing");
@@ -29,7 +29,7 @@ const sign = (user: { id: string; email: string }, type: "ACCESS" | "REFRESH") =
 const expired = () =>
   new AppError("Session expired, login again", 401, "SESSION_EXPIRED");
 
-const start = async (user: { id: string; email: string }) => {
+const start = async (user: { id: string; email: string | null }) => {
   const refreshToken = sign(user, "REFRESH");
   await prisma.session.deleteMany({
     where: { userId: user.id, expiresAt: { lt: new Date() } },

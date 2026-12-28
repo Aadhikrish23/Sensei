@@ -17,8 +17,9 @@ datasource db {
 
 model User{
   id String   @id @default(uuid())
-  email String @unique
-  password String
+  // Absent only for a person who came from Hina, which holds their sign-in.
+  email String? @unique
+  password String?
   isEmailVerified Boolean @default(false)
 
   // No longer read: sessions have their own table. Kept so the version before
