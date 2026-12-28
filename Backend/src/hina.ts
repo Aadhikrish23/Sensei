@@ -34,14 +34,18 @@ export const createModule: CreateModule = (ctx): HinaModule => {
   useSettings({ NODE_ENV: "production", ...ctx.config });
   useLogger(logThrough(ctx.logger));
   useFileStore(ctx.files);
+  if (!ctx.config.AI_SERVICES_URL) {
+    ctx.logger.warn("AI_SERVICES_URL is not set, so AI features will not work");
+  }
   setPrisma(clientFor(ctx.db.createPool(pg.Pool), ctx.db.schema));
 
   // Someone's first visit makes their profile row, which everything hangs from.
   const known = new Set<string>();
   const prepare = async ({ userId, workspaceId }: AuthInfo) => {
     if (known.has(userId)) return;
-    await runInWorkspace(workspaceId, () =>
-      prisma.user.createMany({
+    // Awaited inside, or the query would run after the workspace is left.
+    await runInWorkspace(workspaceId, async () =>
+      await prisma.user.createMany({
         data: [{ id: userId, workspaceId }],
         skipDuplicates: true,
       }),

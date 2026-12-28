@@ -1,5 +1,11 @@
 -- Every row that belongs to somebody says which workspace it is in, which is how
 -- Hina keeps people apart. Existing users get one personal workspace each.
+-- One block, so a failure part way leaves nothing behind (Prisma does not wrap
+-- a migration in a transaction; Hina does, which a COMMIT here would end early).
+
+DO $migration$
+BEGIN
+PERFORM set_config('lock_timeout', '30s', true);
 
 ALTER TABLE "User" ADD COLUMN "workspace_id" UUID NOT NULL DEFAULT gen_random_uuid();
 CREATE INDEX "User_workspace_id_idx" ON "User"("workspace_id");
@@ -93,3 +99,5 @@ ALTER TABLE "StudyTime" ADD COLUMN "workspace_id" UUID;
 UPDATE "StudyTime" AS child SET "workspace_id" = parent."workspace_id" FROM "Course" AS parent WHERE parent."id" = child."courseId";
 ALTER TABLE "StudyTime" ALTER COLUMN "workspace_id" SET NOT NULL, ALTER COLUMN "workspace_id" SET DEFAULT COALESCE(NULLIF(current_setting('app.workspace_id', true), '')::uuid, '00000000-0000-0000-0000-000000000000'::uuid);
 CREATE INDEX "StudyTime_workspace_id_idx" ON "StudyTime"("workspace_id");
+END
+$migration$;

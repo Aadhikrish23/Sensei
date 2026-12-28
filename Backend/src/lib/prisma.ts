@@ -14,11 +14,25 @@ export const setPrisma = (next: PrismaClient) => {
   client = next;
 };
 
+// `?schema=` is Prisma's own, so hand-written SQL needs it as the search path.
+// Without a timeout an unreachable database would hang every request.
+export const poolSettings = (url: string) => {
+  const schema = new URL(url).searchParams.get("schema") ?? undefined;
+  return {
+    schema,
+    pool: {
+      connectionString: url,
+      connectionTimeoutMillis: 10_000,
+      ...(schema && schema !== "public" && { options: `-c search_path=${schema}` }),
+    },
+  };
+};
+
 const standalone = () => {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is not set");
-  const schema = new URL(url).searchParams.get("schema") ?? undefined;
-  return clientFor(new WorkspacePool({ connectionString: url }), schema);
+  const { schema, pool } = poolSettings(url);
+  return clientFor(new WorkspacePool(pool), schema);
 };
 
 const prisma = new Proxy({} as PrismaClient, {

@@ -29,7 +29,8 @@ const sign = (user: { id: string; email: string | null }, type: "ACCESS" | "REFR
 const expired = () =>
   new AppError("Session expired, login again", 401, "SESSION_EXPIRED");
 
-const start = async (user: { id: string; email: string | null }) => {
+// Signing in is not yet inside a workspace, so the row is told which.
+const start = async (user: { id: string; email: string | null; workspaceId: string }) => {
   const refreshToken = sign(user, "REFRESH");
   await prisma.session.deleteMany({
     where: { userId: user.id, expiresAt: { lt: new Date() } },
@@ -37,6 +38,7 @@ const start = async (user: { id: string; email: string | null }) => {
   await prisma.session.create({
     data: {
       userId: user.id,
+      workspaceId: user.workspaceId,
       tokenHash: hashToken(refreshToken),
       expiresAt: new Date(Date.now() + refreshLifetimeMs()),
     },
@@ -54,7 +56,7 @@ const refresh = async (token: string) => {
     throw expired();
   }
 
-  const session = await prisma.session.findUnique({
+  const session = await prisma.session.findFirst({
     where: { tokenHash: hashToken(token) },
     include: { user: true },
   });

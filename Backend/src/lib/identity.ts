@@ -30,7 +30,7 @@ const fromAccessToken: Resolve = async (req) => {
 
   let workspaceId = workspaces.get(userId);
   if (!workspaceId) {
-    const user = await prisma.user.findUnique({
+    const user = await prisma.user.findFirst({
       where: { id: userId },
       select: { workspaceId: true },
     });

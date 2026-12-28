@@ -9,7 +9,7 @@ import { AppError } from "../../utils/AppError.js";
 // null means no answer was ever evaluated, so there is nothing to score.
 const ensureSessionSummary = async (sessionId: string) => {
 
-  const session = await prisma.interviewSession.findUnique({
+  const session = await prisma.interviewSession.findFirst({
     where: { id: sessionId },
     include: {
       sessionSummary: true,
@@ -110,7 +110,7 @@ const jdSkills: string[] = jdParsed?.skills ?? []
 
 // Marks the interview over and scores it. Idempotent.
 const finalizeSession = async (sessionId: string) => {
-  const session = await prisma.interviewSession.findUniqueOrThrow({
+  const session = await prisma.interviewSession.findFirstOrThrow({
     where: { id: sessionId }
   })
 

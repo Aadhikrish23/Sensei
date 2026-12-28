@@ -65,7 +65,7 @@ async function emailVerification(user: User) {
 const userExists = () => new AppError("User already exists", 400, "USER_EXISTS");
 
 async function createUser(email: string, password: string) {
-  const existing = await prisma.user.findUnique({ where: { email } });
+  const existing = await prisma.user.findFirst({ where: { email } });
   if (existing?.isEmailVerified) throw userExists();
 
   const hashed = await bcrypt.hash(password, 10);
@@ -106,7 +106,7 @@ const badLink = () =>
 // The link proves who owns the address, the password who made the account.
 // Both are needed: anyone can sign up with somebody else's address.
 async function verifyEmail(token: string, password: string) {
-  const user = await prisma.user.findUnique({
+  const user = await prisma.user.findFirst({
     where: { verificationToken: token },
   });
   // The link stays known after it is used, so opening it again says so.
@@ -144,12 +144,12 @@ async function verifyEmail(token: string, password: string) {
 
 // Says nothing about whether the address has an account.
 async function resendVerification(email: string) {
-  const user = await prisma.user.findUnique({ where: { email } });
+  const user = await prisma.user.findFirst({ where: { email } });
   if (user && !user.isEmailVerified) await emailVerification(user);
 }
 
 async function loginuser(email: string, password: string) {
-  const user = await prisma.user.findUnique({ where: { email } });
+  const user = await prisma.user.findFirst({ where: { email } });
   if (!user || !(await bcrypt.compare(password, user.password ?? ""))) {
     throw new AppError("Invalid credentials", 401, "INVALID_CREDENTIALS");
   }
@@ -171,7 +171,7 @@ async function loginuser(email: string, password: string) {
 
 // Says nothing about whether the address has an account.
 async function forgotPassword(email: string) {
-  const user = await prisma.user.findUnique({ where: { email } });
+  const user = await prisma.user.findFirst({ where: { email } });
   if (!user) return;
 
   const now = Date.now();
@@ -220,7 +220,7 @@ async function resetPassword(token: string, password: string) {
   const data = await newPasswordData(password);
 
   await prisma.$transaction(async (tx) => {
-    const user = await tx.user.findUnique({
+    const user = await tx.user.findFirst({
       where: { resetTokenHash: hashToken(token) },
     });
     // The link came by email, so using it also confirms the address.
@@ -241,7 +241,7 @@ async function resetPassword(token: string, password: string) {
 
 // Signs out every other device; this one gets a new session.
 async function changePassword(userId: string, current: string, password: string) {
-  const user = await prisma.user.findUnique({ where: { id: userId } });
+  const user = await prisma.user.findFirst({ where: { id: userId } });
   if (!user) throw new AppError("Account not found", 404, "NOT_FOUND");
 
   // Not 401: the client treats that as an expired session.

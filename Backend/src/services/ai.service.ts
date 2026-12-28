@@ -73,7 +73,7 @@ async function analyzeJD(jd: JobDescription, requestId: string) {
     );
   }
 
-  return prisma.jobDescription.findUniqueOrThrow({ where: { id: jd.id } });
+  return prisma.jobDescription.findFirstOrThrow({ where: { id: jd.id } });
 }
 
 async function parseResume(

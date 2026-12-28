@@ -46,7 +46,7 @@ const generateFinalReport = async (
       }
 
       // 1️⃣ Get interview session
-      const session = await tx.interviewSession.findUnique({
+      const session = await tx.interviewSession.findFirst({
         where: { id: sessionId },
         include: {
           resume: true,

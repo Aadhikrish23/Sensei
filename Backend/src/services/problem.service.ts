@@ -29,8 +29,8 @@ const get = (id: string): Problem => {
 };
 
 const stateOf = (userId: string, problemId: string) =>
-  prisma.problemState.findUnique({
-    where: { userId_problemId: { userId, problemId } },
+  prisma.problemState.findFirst({
+    where: { userId, problemId },
   });
 
 const publicState = (state: ProblemState | null) => ({

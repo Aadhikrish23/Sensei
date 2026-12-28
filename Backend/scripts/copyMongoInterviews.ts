@@ -97,10 +97,12 @@ export async function copyInterviews(
   read: (collection: string) => Promise<Doc[]>,
   apply: boolean,
 ): Promise<Report[]> {
-  const sessions = new Set(
-    (await prisma.interviewSession.findMany({ select: { id: true } })).map(
-      (s) => s.id,
-    ),
+  const sessions = new Map(
+    (
+      await prisma.interviewSession.findMany({
+        select: { id: true, workspaceId: true },
+      })
+    ).map((s) => [s.id, s.workspaceId]),
   );
   const reports: Report[] = [];
 
@@ -138,7 +140,7 @@ export async function copyInterviews(
       else if (taken.has(key(row))) report.existing++;
       else {
         taken.add(key(row));
-        rows.push(row);
+        rows.push({ ...row, workspaceId: sessions.get(row.sessionId)! });
       }
     }
 

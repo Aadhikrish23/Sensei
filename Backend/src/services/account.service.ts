@@ -6,7 +6,7 @@ import { deleteUserResumeFiles } from "./storage.services.js";
 // Removes a user and everything stored about them. Files go first, so a
 // failure leaves the account in place and the request can be retried.
 const deleteAccount = async (userId: string, password: string) => {
-  const user = await prisma.user.findUnique({ where: { id: userId } });
+  const user = await prisma.user.findFirst({ where: { id: userId } });
   if (!user) {
     throw new AppError("Account not found", 404, "NOT_FOUND");
   }
