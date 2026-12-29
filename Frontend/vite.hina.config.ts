@@ -39,13 +39,13 @@ export default defineConfig({
       cssFileName: "plugin",
     },
     rollupOptions: {
-      external: ["react", "react-dom", "react/jsx-runtime", "react-router-dom"],
+      // The router is not listed: it goes to the shim, which takes Hina's copy.
+      external: ["react", "react-dom", "react/jsx-runtime"],
       output: {
         globals: {
           react: "HinaShared.React",
           "react-dom": "HinaShared.ReactDOM",
           "react/jsx-runtime": "HinaShared.ReactJSXRuntime",
-          "react-router-dom": "HinaShared.ReactRouterDOM",
         },
       },
     },
