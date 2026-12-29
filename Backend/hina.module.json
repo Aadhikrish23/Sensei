@@ -154,5 +154,36 @@
   "standalone": {
     "supported": true,
     "port": 5000
+  },
+  "web": {
+    "entry": "web/dist/plugin.js",
+    "basePath": "/sensei",
+    "layout": "full",
+    "nav": [
+      {
+        "label": "Dashboard",
+        "path": "/dashboard"
+      },
+      {
+        "label": "Courses",
+        "path": "/courses"
+      },
+      {
+        "label": "Mock interviews",
+        "path": "/mocks"
+      },
+      {
+        "label": "Reviews",
+        "path": "/reviews"
+      },
+      {
+        "label": "Backlog",
+        "path": "/backlog"
+      },
+      {
+        "label": "Profile",
+        "path": "/profile"
+      }
+    ]
   }
 }
