@@ -5,6 +5,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "postinstall": "npm ci --prefix sandbox-libs",
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
