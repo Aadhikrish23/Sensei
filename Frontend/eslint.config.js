@@ -20,4 +20,10 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  // Built into Hina's plugin and never hot reloaded, so Fast Refresh's rule
+  // about mixing components with other exports does not apply.
+  {
+    files: ['src/hina/**/*.{ts,tsx}'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
 ])
