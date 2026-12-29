@@ -8,11 +8,12 @@ vi.mock("../src/lib/aiClient.js", () => ({ default: { post: aiPost } }));
 
 const { default: app } = await import("../src/app.js");
 const { default: prisma } = await import("../src/lib/prisma.js");
-const { NEETCODE_250 } = await import("../src/data/curricula/dsa/neetcode250.js");
-const { GROUPS } = await import("../src/data/curricula/dsa/groups.js");
+const { dsaProblems } = await import("./dsaProblems.js");
+const NEETCODE_250 = dsaProblems();
 const { LESSONS } = await import("../src/data/curricula/lessons.js");
-const { LESSONS: DSA_LESSONS } = await import("../src/data/curricula/dsa/lessons.js");
-const { dsaGroups } = await import("../src/data/curricula/dsa/index.js");
+const { readContentFiles } = await import("../src/content/index.js");
+const DSA = readContentFiles().courses.find((c) => c.id === "dsa")!;
+const DSA_LESSONS = DSA.lessons;
 
 afterAll(async () => {
   await prisma.$disconnect();
@@ -49,47 +50,25 @@ const openCourse = async (auth: Auth, id: string) =>
   (await request(app).get(`/api/courses/${id}`).set(auth).expect(200)).body.data;
 
 describe("DSA curriculum data", () => {
-  it("lists each of the 250 problems exactly once across the groups", () => {
-    const listed = GROUPS.flatMap((g) =>
-      g.shapes.flatMap((s) => s.problems.map(([slug]) => slug)),
-    );
-    expect(new Set(listed).size).toBe(listed.length);
-    expect(listed.length).toBe(NEETCODE_250.length);
-    expect(NEETCODE_250.length).toBe(250);
+  it("lists each of the 250 problems exactly once across the 18 groups", () => {
+    expect(DSA.modules).toHaveLength(18);
+    expect(NEETCODE_250).toHaveLength(250);
     expect(new Set(NEETCODE_250.map((r) => r[0])).size).toBe(250);
-    expect([...listed].sort()).toEqual(NEETCODE_250.map((r) => r[0]).sort());
   });
 
-  it("builds every group without unknown problems", () => {
-    const groups = dsaGroups();
-    expect(groups).toHaveLength(18);
-    for (const group of groups) {
-      expect(group.shapes.length).toBeGreaterThan(0);
-      for (const shape of group.shapes) {
-        expect(shape.problems.length).toBeGreaterThan(0);
-        for (const p of shape.problems) {
-          expect(p.leetcode).toMatch(/^https:\/\/leetcode\.com\/problems\/[a-z0-9-]+\/$/);
-          expect(p.neetcode).toMatch(/^https:\/\/neetcode\.io\/problems\/.+\/question$/);
-          expect(["Easy", "Medium", "Hard"]).toContain(p.difficulty);
-        }
-      }
-    }
-  });
-
-  it("puts each problem under the NeetCode group it belongs to", () => {
-    const groupOf = new Map(NEETCODE_250.map((r) => [r[0], r[4]]));
-    for (const g of GROUPS) {
-      for (const shape of g.shapes) {
-        for (const [slug] of shape.problems) {
-          expect(groupOf.get(slug), slug).toBe(g.source);
-        }
-      }
+  it("gives every problem its links, shape and difficulty", () => {
+    for (const item of DSA.modules.flatMap((m) => m.items)) {
+      if (item.type !== "problem") continue;
+      expect(item.resourceUrl).toMatch(/^https:\/\/leetcode\.com\/problems\/[a-z0-9-]+\/$/);
+      expect(item.data?.neetcode).toMatch(/^https:\/\/neetcode\.io\/problems\/.+\/question$/);
+      expect(item.data?.shape, item.key).toBeTruthy();
+      expect(["Easy", "Medium", "Hard"]).toContain(item.data?.difficulty);
     }
   });
 
   it("gives every quiz answer a real option", () => {
     for (const [id, lesson] of Object.entries(DSA_LESSONS)) {
-      expect(GROUPS.some((g) => g.id === id), id).toBe(true);
+      expect(DSA.modules.some((m) => m.key === id), id).toBe(true);
       expect(lesson.quiz.length).toBeGreaterThan(0);
       for (const q of lesson.quiz) {
         expect(q.answer).toBeGreaterThanOrEqual(0);

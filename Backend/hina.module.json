@@ -15,7 +15,8 @@
     "schema": "sensei",
     "migrations": "prisma/migrations",
     "sharedTables": [
-      "AiUsage"
+      "AiUsage",
+      "Content"
     ]
   },
   "import": {

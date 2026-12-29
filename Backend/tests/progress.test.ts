@@ -10,7 +10,8 @@ vi.mock("../src/lib/aiClient.js", () => ({ default: { post: aiPost } }));
 const { default: app } = await import("../src/app.js");
 const { default: prisma } = await import("../src/lib/prisma.js");
 const { PROBLEMS, findProblem } = await import("../src/data/problems.js");
-const { NEETCODE_250 } = await import("../src/data/curricula/dsa/neetcode250.js");
+const { dsaProblems } = await import("./dsaProblems.js");
+const NEETCODE_250 = dsaProblems();
 const { LESSONS } = await import("../src/data/curricula/lessons.js");
 
 beforeEach(() => {
