@@ -50,6 +50,15 @@ describe("sensei as a Hina module", () => {
     expect(rows).toMatchObject([{ workspaceId: caller.workspaceId, email: null }]);
   });
 
+  it("tells its screens who is signed in", async () => {
+    caller = person();
+    const app = express().use(module.router as never);
+
+    const response = await request(app).get("/me").expect(200);
+
+    expect(response.body).toEqual({ userId: caller.userId });
+  });
+
   it("adds a course once, and only undoes what it added", async () => {
     const auth = person();
     const tool = module.tools["sensei.add_course"] as WriteTool;

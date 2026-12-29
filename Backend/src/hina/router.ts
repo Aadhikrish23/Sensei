@@ -14,6 +14,7 @@ import problemRouter from "../routes/problem.routes.js";
 import resumeRouter from "../routes/resume.routes.js";
 import reviewRouter from "../routes/review.routes.js";
 import sessionSummaryRouter from "../routes/sessionSummary.routes.js";
+import authenticate from "../middlewares/auth.middleware.js";
 import { describe } from "../middlewares/errors.middleware.js";
 import logger from "../utils/logger/logger.js";
 import { ProblemError } from "./contract.js";
@@ -40,6 +41,11 @@ export function moduleRouter() {
     req.requestId ??= crypto.randomUUID();
     req.logger = logger.child({ requestId: req.requestId });
     next();
+  });
+
+  // Hina's screens keep saved drafts per account, so they ask whose they are.
+  router.get("/me", authenticate, (req, res) => {
+    res.json({ userId: req.user!.id });
   });
 
   router.use("/resumes", resumeRouter);

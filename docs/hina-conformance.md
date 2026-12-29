@@ -26,7 +26,8 @@ Result: **21 passed, 0 failed, 11 skipped** (manual, or later Hina sprints).
 
 ## Not done
 
-- **Screens** (C31, C32): no web plugin yet.
+- **Screens** (C31, C32): every page except the code editors, built with `npm run build:hina` in `Frontend/`.
+  The kit does not check them yet. Rerun 2026-12-29 with screens declared: 21 passed, 0 failed, 11 skipped.
 - **Standalone does not boot through `createModule`** (C29): it still starts from `app.ts` with the same
   routes and services.
 - **Packaging**: `server.entry` is TypeScript; there is no built, self-contained package.
