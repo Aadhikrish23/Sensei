@@ -1,0 +1,16 @@
+# Sensei's AI service, for this user only, reachable from this machine only.
+[Unit]
+Description=Sensei AI service
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/.local/share/sensei-ai
+EnvironmentFile=%h/.config/sensei-ai/env
+ExecStart=%h/.local/share/sensei-ai/venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8101
+Restart=on-failure
+RestartSec=5
+MemoryMax=512M
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

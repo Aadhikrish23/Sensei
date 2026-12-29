@@ -1,0 +1,2 @@
+# Run on Linux, so they keep Unix line endings.
+AI-Service/deploy/* text eol=lf
