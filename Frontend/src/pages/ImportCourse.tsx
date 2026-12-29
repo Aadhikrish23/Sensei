@@ -22,6 +22,7 @@ import {
   readCurriculum,
   SheetError,
   tooLarge,
+  sizeLimitLabel,
   type CurriculumFile,
 } from "../lib/curriculumFile";
 
@@ -86,7 +87,7 @@ export default function ImportCourse() {
     try {
       const read = await readCurriculum(chosen);
       if (tooLarge(read)) {
-        throw new SheetError(["This curriculum is over 3 MB once read. Split it into two courses."]);
+        throw new SheetError([`This curriculum is over ${sizeLimitLabel()} once read. Split it into two courses.`]);
       }
       setFile(read);
     } catch (error) {
@@ -202,7 +203,7 @@ export default function ImportCourse() {
             <h2 id="upload" className={sectionTitle}>
               2. Upload it
             </h2>
-            <p className={muted}>A .json, .csv or .xlsx file up to 3 MB. You see it before anything is saved.</p>
+            <p className={muted}>A .json, .csv or .xlsx file up to {sizeLimitLabel()}. You see it before anything is saved.</p>
           </div>
           <input
             ref={input}

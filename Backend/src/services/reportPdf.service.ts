@@ -1,4 +1,5 @@
 import puppeteer from "puppeteer";
+import { setting } from "../lib/settings.js";
 
 type Transcript = {
   question: string;
@@ -186,6 +187,8 @@ export const generateInterviewReportPDF = async (
 
   const browser = await puppeteer.launch({
     headless: true,
+    // A server without the browser puppeteer downloads names its own.
+    executablePath: setting("REPORT_BROWSER_PATH") || undefined,
     args: [
       "--no-sandbox",
       "--disable-setuid-sandbox",

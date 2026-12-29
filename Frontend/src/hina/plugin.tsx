@@ -4,13 +4,18 @@ import "../index.css";
 import "./reset.css";
 import { useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
+import { loader } from "@monaco-editor/react";
 import { sharedRoutes } from "../appRoutes";
 import { hostedBy } from "../api/axios";
 import AppToaster from "../components/AppToaster";
-import PageHeader, { pageBody } from "../components/PageHeader";
+import { pageBody } from "../components/PageHeader";
 import Skeleton from "../components/ui/Skeleton";
 import SectionTabs from "../layouts/SectionTabs";
 import Jobs from "../pages/Jobs";
+import { setSizeLimit } from "../lib/curriculumFile";
+import { setEditorWorkers, setSandbox } from "../lib/sandbox/place";
+import CodingProblem from "../pages/CodingProblem";
+import FrontendTask from "../pages/FrontendTask";
 import NotFound from "../pages/NotFound";
 import Resumes from "../pages/Resumes";
 import { setOwner } from "../utils/saved";
@@ -33,14 +38,6 @@ const PROFILE_TABS = [
   { to: "/profile", label: "Resume", end: true },
   { to: "/profile/jobs", label: "Job descriptions" },
 ];
-
-// The editor and code runner need their own page rules in Hina: a later step.
-const noEditor = (
-  <>
-    <PageHeader title="Code editor" back={{ to: "/mocks/coding", label: "All problems" }} />
-    <p className={pageBody}>Writing code is not in Hina yet. Use Sensei on its own for now.</p>
-  </>
-);
 
 function Sensei({ api, basePath }: { api: Api; basePath: string }) {
   setBase(basePath);
@@ -82,8 +79,8 @@ function Sensei({ api, basePath }: { api: Api; basePath: string }) {
             <Route element={<HinaLayout nav={nav} />}>
               <Route index element={<Navigate to="/dashboard" replace />} />
               {sharedRoutes}
-              <Route path="coding/:problemId" element={noEditor} />
-              <Route path="frontend/:taskId" element={noEditor} />
+              <Route path="coding/:problemId" element={<CodingProblem />} />
+              <Route path="frontend/:taskId" element={<FrontendTask />} />
               <Route path="profile" element={<SectionTabs label="Profile" tabs={PROFILE_TABS} />}>
                 <Route index element={<Resumes />} />
                 <Route path="jobs" element={<Jobs />} />
@@ -106,6 +103,11 @@ const plugin = {
   ],
   createApiClient(baseUrl: string, fetcher: HostFetch): Api {
     hostedBy(baseUrl, hinaAdapter(fetcher));
+    // Hina allows scripts only from itself, so the editor and runner ship with Sensei.
+    loader.config({ paths: { vs: `${baseUrl}/_web/monaco/vs` } });
+    setSandbox(`${baseUrl}/_web/sandbox/`);
+    setEditorWorkers(`${baseUrl}/_web/monaco/workers/`);
+    setSizeLimit(1024 * 1024);
     return { baseUrl, fetch: fetcher };
   },
 };

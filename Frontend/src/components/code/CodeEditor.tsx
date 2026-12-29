@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import Editor, { loader, type BeforeMount } from "@monaco-editor/react";
 import type { Language } from "../../lib/sandbox/runCode";
+import { editorEnvironment } from "../../lib/sandbox/place";
 import { indentLines } from "../../lib/indentLines";
 import { colors, syntax } from "../../theme/colors";
 import { muted, quietButton, text } from "../ui/styles";
@@ -11,7 +12,9 @@ const THEME = "sensei";
 const BRACKETS = [colors.muted, colors.fg, colors.accent.DEFAULT];
 
 // The editor draws itself, so it takes the palette as plain values.
-const defineTheme: BeforeMount = (monaco) =>
+const defineTheme: BeforeMount = (monaco) => {
+  const environment = editorEnvironment();
+  if (environment) Object.assign(window, { MonacoEnvironment: environment });
   monaco.editor.defineTheme(THEME, {
     base: "vs-dark",
     inherit: true,
@@ -50,6 +53,7 @@ const defineTheme: BeforeMount = (monaco) =>
       focusBorder: colors.accent.DEFAULT,
     },
   });
+};
 
 // The editor is downloaded when it is first needed. One that has not arrived by
 // then is on a network that blocks it or is too slow for it.

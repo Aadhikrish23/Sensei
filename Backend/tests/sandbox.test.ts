@@ -80,7 +80,8 @@ const pythonWorker = (importScripts: () => void, run: () => string) => {
     onmessage?: (event: object) => Promise<void>;
   };
   const loadPyodide = vi.fn(async () => ({ runPython() {}, globals: { get: () => run } }));
-  new Function("self", "importScripts", "loadPyodide", source)(self, importScripts, loadPyodide);
+  // The frame puts the folder Python comes from in front of the source.
+  new Function("self", "importScripts", "loadPyodide", "PYODIDE", source)(self, importScripts, loadPyodide, "python/");
   return {
     posted,
     loadPyodide,

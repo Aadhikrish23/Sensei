@@ -8,14 +8,17 @@ $sensei = Split-Path $PSScriptRoot
 npm --prefix "$sensei\Frontend" run build:hina
 if ($LASTEXITCODE -ne 0) { throw 'The screens did not build' }
 
-$modules = Join-Path $env:TEMP 'sensei-hina-modules'
+# One per checkout: the link inside points at this checkout's Backend.
+$modules = Join-Path $env:TEMP "sensei-hina-modules-$(Split-Path $sensei -Leaf)"
 New-Item -ItemType Directory -Force $modules | Out-Null
 if (-not (Test-Path "$modules\sensei")) { New-Item -ItemType Junction -Path "$modules\sensei" -Target "$sensei\Backend" | Out-Null }
 
+# Also one per checkout: a migration file that differs by so much as a line ending is refused.
+$database = 'sensei_hina_' + ((Split-Path $sensei -Leaf) -replace '\W', '_').ToLower()
 & "$Hina\scripts\dev-db.ps1" start
-& 'C:\Program Files\PostgreSQL\17\bin\psql.exe' -h 127.0.0.1 -p 55432 -U hina_admin -d postgres -c 'create database sensei_hina' 2>$null | Out-Null
+& 'C:\Program Files\PostgreSQL\17\bin\psql.exe' -h 127.0.0.1 -p 55432 -U hina_admin -d postgres -c "create database $database" 2>$null | Out-Null
 
-$env:HINA_DATABASE_URL = 'postgresql://hina_admin@127.0.0.1:55432/sensei_hina'
+$env:HINA_DATABASE_URL = "postgresql://hina_admin@127.0.0.1:55432/$database"
 $env:HINA_SECRET = 'dev-only-secret-for-the-throwaway-database'
 $env:HINA_MODULES_DIR = $modules
 $env:HINA_FILES_DIR = Join-Path $env:TEMP 'sensei-hina-files'

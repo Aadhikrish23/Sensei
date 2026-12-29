@@ -46,6 +46,11 @@
       "key": "AI_DAILY_TOTAL_LIMIT",
       "required": false,
       "description": "AI requests a day for everybody"
+    },
+    {
+      "key": "REPORT_BROWSER_PATH",
+      "required": false,
+      "description": "Browser that prints PDF reports, such as /usr/bin/chromium"
     }
   ],
   "tools": [
@@ -158,6 +163,7 @@
   },
   "web": {
     "entry": "web/dist/plugin.js",
+    "sandbox": true,
     "basePath": "/sensei",
     "layout": "full",
     "nav": [

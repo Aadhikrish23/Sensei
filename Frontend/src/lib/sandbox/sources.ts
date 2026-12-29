@@ -82,8 +82,8 @@ const PY_WORKER = `
 const send = self.postMessage.bind(self);
 let runtime;
 const load = async () => {
-  importScripts(${JSON.stringify(PYODIDE)} + "pyodide.js");
-  const python = await loadPyodide({ indexURL: ${JSON.stringify(PYODIDE)} });
+  importScripts(PYODIDE + "pyodide.js");
+  const python = await loadPyodide({ indexURL: PYODIDE });
   python.runPython(${JSON.stringify(PY_HARNESS)});
   return python.globals.get("__sensei_run");
 };
@@ -127,11 +127,12 @@ const POLICY = [
 const inline = (value: unknown) =>
   JSON.stringify(value).replace(/</g, "\\u003c");
 
-export const FRAME_DOCUMENT = `<!doctype html>
-<meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="${POLICY}">
-<script>
+// The frame's own script. `pyodide` is a script expression for the folder
+// Python is loaded from.
+export const frameScript = (pyodide: string) => `
+const PYODIDE = ${pyodide};
 const sources = ${inline({ javascript: JS_WORKER, python: PY_WORKER })};
+sources.python = "const PYODIDE = " + JSON.stringify(PYODIDE) + ";\\n" + sources.python;
 const workers = {};
 addEventListener("message", ({ source, data }) => {
   if (source !== parent) return;
@@ -152,4 +153,9 @@ addEventListener("message", ({ source, data }) => {
   worker.postMessage(data);
 });
 parent.postMessage({ type: "loaded" }, "*");
-</script>`;
+`;
+
+export const FRAME_DOCUMENT = `<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="${POLICY}">
+<script>${frameScript(JSON.stringify(PYODIDE))}</script>`;

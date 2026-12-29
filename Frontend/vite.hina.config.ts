@@ -5,6 +5,7 @@ import autoprefixer from "autoprefixer";
 import tailwindcss from "tailwindcss";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+import { writeSandbox } from "./src/hina/sandboxFiles";
 import { scope } from "./src/hina/scopeCss";
 
 const path = (relative: string) => fileURLToPath(new URL(relative, import.meta.url));
@@ -22,7 +23,10 @@ const insideSensei = {
 };
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    { name: "sensei-sandbox", closeBundle: () => writeSandbox(path("../Backend/web/dist")) },
+  ],
   publicDir: false,
   resolve: { alias: [{ find: /^react-router-dom$/, replacement: path("./src/hina/router.tsx") }] },
   define: { "process.env.NODE_ENV": '"production"' },
