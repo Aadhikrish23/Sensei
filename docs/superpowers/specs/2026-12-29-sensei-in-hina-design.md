@@ -1,6 +1,6 @@
 # Sensei in Hina: design
 
-2026-12-29. Status: waiting for approval.
+2026-12-29. Status: approved.
 
 ## Why
 
