@@ -5,18 +5,21 @@
 // Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
 
 generator client {
-  provider = "prisma-client-js"
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+  importFileExtension = "js"
 }
 
 datasource db {
   provider = "postgresql"
-  url= env("DATABASE_URL")
 }
 
 model User{
   id String   @id @default(uuid())
-  email String @unique
-  password String
+  // Absent only for a person who came from Hina, which holds their sign-in.
+  email String? @unique
+  password String?
   isEmailVerified Boolean @default(false)
 
   // No longer read: sessions have their own table. Kept so the version before
@@ -46,6 +49,10 @@ resumeMatches ResumeJDMatch[]
   problemStates  ProblemState[]
   flashcards     Flashcard[]
   sessions       Session[]
+
+  workspaceId String @default(dbgenerated("gen_random_uuid()")) @map("workspace_id") @db.Uuid
+
+  @@index([workspaceId])
 }
 
 // One signed-in device. The refresh token itself is never stored.
@@ -59,6 +66,10 @@ model Session {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+
+  workspaceId String @default(dbgenerated("COALESCE((NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid, '00000000-0000-0000-0000-000000000000'::uuid)")) @map("workspace_id") @db.Uuid
+
+  @@index([workspaceId])
 }
 
 // Requests that cost AI money, per day (UTC). The key is a user's id, or
@@ -91,6 +102,10 @@ model Resume {
   @@index([userId])
   interviewSessions InterviewSession[]
 resumeMatches ResumeJDMatch[]
+
+  workspaceId String @default(dbgenerated("COALESCE((NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid, '00000000-0000-0000-0000-000000000000'::uuid)")) @map("workspace_id") @db.Uuid
+
+  @@index([workspaceId])
 }
 
 model JobDescription{
@@ -110,6 +125,10 @@ createdAt DateTime @default(now())
   @@index([userId])
   interviewSessions InterviewSession[]
 resumeMatches ResumeJDMatch[]
+
+  workspaceId String @default(dbgenerated("COALESCE((NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid, '00000000-0000-0000-0000-000000000000'::uuid)")) @map("workspace_id") @db.Uuid
+
+  @@index([workspaceId])
 }
 
 enum SessionDifficulty {
@@ -163,6 +182,10 @@ model InterviewSession {
   questions      InterviewQuestion[]
   answers        InterviewAnswer[]
   evaluations    InterviewEvaluation[]
+
+  workspaceId String @default(dbgenerated("COALESCE((NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid, '00000000-0000-0000-0000-000000000000'::uuid)")) @map("workspace_id") @db.Uuid
+
+  @@index([workspaceId])
 }
 
 model InterviewQuestion {
@@ -180,6 +203,10 @@ model InterviewQuestion {
   session InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
   @@unique([sessionId, questionNumber])
+
+  workspaceId String @default(dbgenerated("COALESCE((NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid, '00000000-0000-0000-0000-000000000000'::uuid)")) @map("workspace_id") @db.Uuid
+
+  @@index([workspaceId])
 }
 
 model InterviewAnswer {
@@ -198,6 +225,10 @@ model InterviewAnswer {
   session InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
   @@unique([sessionId, questionNumber])
+
+  workspaceId String @default(dbgenerated("COALESCE((NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid, '00000000-0000-0000-0000-000000000000'::uuid)")) @map("workspace_id") @db.Uuid
+
+  @@index([workspaceId])
 }
 
 // Scores are 0 to 10.
@@ -224,6 +255,10 @@ model InterviewEvaluation {
   session InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
   @@unique([sessionId, questionNumber])
+
+  workspaceId String @default(dbgenerated("COALESCE((NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid, '00000000-0000-0000-0000-000000000000'::uuid)")) @map("workspace_id") @db.Uuid
+
+  @@index([workspaceId])
 }
 
 model SessionSummary {
@@ -259,6 +294,10 @@ model SessionSummary {
   session InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
   @@index([overallScore])
+
+  workspaceId String @default(dbgenerated("COALESCE((NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid, '00000000-0000-0000-0000-000000000000'::uuid)")) @map("workspace_id") @db.Uuid
+
+  @@index([workspaceId])
 }
 
 model ResumeJDMatch {
@@ -292,6 +331,10 @@ model ResumeJDMatch {
   @@index([userId])
   @@index([resumeVersionHash])
 @@index([jdVersionHash])
+
+  workspaceId String @default(dbgenerated("COALESCE((NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid, '00000000-0000-0000-0000-000000000000'::uuid)")) @map("workspace_id") @db.Uuid
+
+  @@index([workspaceId])
 }
 
 enum CourseTrack {
@@ -342,6 +385,10 @@ model Course {
   studyTime      StudyTime[]
 
   @@index([userId])
+
+  workspaceId String @default(dbgenerated("COALESCE((NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid, '00000000-0000-0000-0000-000000000000'::uuid)")) @map("workspace_id") @db.Uuid
+
+  @@index([workspaceId])
 }
 
 model CourseModule {
@@ -360,6 +407,10 @@ model CourseModule {
   items  Item[]
 
   @@index([courseId])
+
+  workspaceId String @default(dbgenerated("COALESCE((NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid, '00000000-0000-0000-0000-000000000000'::uuid)")) @map("workspace_id") @db.Uuid
+
+  @@index([workspaceId])
 }
 
 model Item {
@@ -380,6 +431,10 @@ model Item {
   module CourseModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
 
   @@index([moduleId])
+
+  workspaceId String @default(dbgenerated("COALESCE((NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid, '00000000-0000-0000-0000-000000000000'::uuid)")) @map("workspace_id") @db.Uuid
+
+  @@index([workspaceId])
 }
 
 model BacklogEntry {
@@ -400,6 +455,10 @@ model BacklogEntry {
 
   @@unique([userId, sourceRef])
   @@index([userId, status])
+
+  workspaceId String @default(dbgenerated("COALESCE((NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid, '00000000-0000-0000-0000-000000000000'::uuid)")) @map("workspace_id") @db.Uuid
+
+  @@index([workspaceId])
 }
 
 // Written by the server for every completed action; the source for all reviews.
@@ -417,6 +476,10 @@ model ActivityLog {
 
   @@unique([userId, type, referenceId])
   @@index([userId, createdAt])
+
+  workspaceId String @default(dbgenerated("COALESCE((NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid, '00000000-0000-0000-0000-000000000000'::uuid)")) @map("workspace_id") @db.Uuid
+
+  @@index([workspaceId])
 }
 
 enum AttemptMode {
@@ -447,6 +510,10 @@ model Attempt {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, problemId])
+
+  workspaceId String @default(dbgenerated("COALESCE((NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid, '00000000-0000-0000-0000-000000000000'::uuid)")) @map("workspace_id") @db.Uuid
+
+  @@index([workspaceId])
 }
 
 model ProblemState {
@@ -460,6 +527,10 @@ model ProblemState {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([userId, problemId])
+
+  workspaceId String @default(dbgenerated("COALESCE((NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid, '00000000-0000-0000-0000-000000000000'::uuid)")) @map("workspace_id") @db.Uuid
+
+  @@index([workspaceId])
 }
 
 model Flashcard {
@@ -482,6 +553,10 @@ model Flashcard {
 
   @@unique([courseId, kind, front])
   @@index([userId, dueAt])
+
+  workspaceId String @default(dbgenerated("COALESCE((NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid, '00000000-0000-0000-0000-000000000000'::uuid)")) @map("workspace_id") @db.Uuid
+
+  @@index([workspaceId])
 }
 
 // Time spent using a course page, in 15-minute slots.
@@ -493,4 +568,8 @@ model StudyTime {
   course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
 
   @@id([courseId, slot])
+
+  workspaceId String @default(dbgenerated("COALESCE((NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid, '00000000-0000-0000-0000-000000000000'::uuid)")) @map("workspace_id") @db.Uuid
+
+  @@index([workspaceId])
 }

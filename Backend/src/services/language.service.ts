@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "../generated/prisma/client.js";
 import { z } from "zod";
 import aiClient from "../lib/aiClient.js";
 import prisma from "../lib/prisma.js";

@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import type { Prisma, ProblemState } from "@prisma/client";
+import type { Prisma, ProblemState } from "../generated/prisma/client.js";
 import aiClient from "../lib/aiClient.js";
 import prisma from "../lib/prisma.js";
 import { PROBLEMS, findProblem, type Problem } from "../data/problems.js";
@@ -29,8 +29,8 @@ const get = (id: string): Problem => {
 };
 
 const stateOf = (userId: string, problemId: string) =>
-  prisma.problemState.findUnique({
-    where: { userId_problemId: { userId, problemId } },
+  prisma.problemState.findFirst({
+    where: { userId, problemId },
   });
 
 const publicState = (state: ProblemState | null) => ({

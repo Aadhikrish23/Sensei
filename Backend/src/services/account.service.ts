@@ -6,13 +6,13 @@ import { deleteUserResumeFiles } from "./storage.services.js";
 // Removes a user and everything stored about them. Files go first, so a
 // failure leaves the account in place and the request can be retried.
 const deleteAccount = async (userId: string, password: string) => {
-  const user = await prisma.user.findUnique({ where: { id: userId } });
+  const user = await prisma.user.findFirst({ where: { id: userId } });
   if (!user) {
     throw new AppError("Account not found", 404, "NOT_FOUND");
   }
 
   // Not 401: the client treats that as an expired session.
-  if (!(await bcrypt.compare(password, user.password))) {
+  if (!(await bcrypt.compare(password, user.password ?? ""))) {
     throw new AppError("That password is not correct", 400, "BAD_PASSWORD");
   }
 

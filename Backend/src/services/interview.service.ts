@@ -63,9 +63,9 @@ if (!jdData.parsedData) {
 
   const roleCategory = jdData.roleCategory || "general";
 
-  const match = await prisma.resumeJDMatch.findUnique({
+  const match = await prisma.resumeJDMatch.findFirst({
     where: {
-      resumeId_jdId: { resumeId, jdId },
+      resumeId, jdId,
     },
   });
 
@@ -233,11 +233,11 @@ throw new AppError(
   const mock = session.type === "JD" ? null : (session.context as MockContext);
 
   const resume = session.resumeId
-    ? await prisma.resume.findUnique({ where: { id: session.resumeId } })
+    ? await prisma.resume.findFirst({ where: { id: session.resumeId } })
     : null;
 
   const jd = session.jdId
-    ? await prisma.jobDescription.findUnique({ where: { id: session.jdId } })
+    ? await prisma.jobDescription.findFirst({ where: { id: session.jdId } })
     : null;
 
   if (!mock && (!resume?.parsedData || !jd?.parsedData)) {
@@ -385,9 +385,9 @@ const response = await aiClient.post(
 
   const match =
     session.resumeId && session.jdId
-      ? await prisma.resumeJDMatch.findUnique({
+      ? await prisma.resumeJDMatch.findFirst({
           where: {
-            resumeId_jdId: { resumeId: session.resumeId, jdId: session.jdId },
+            resumeId: session.resumeId, jdId: session.jdId,
           },
         })
       : null;

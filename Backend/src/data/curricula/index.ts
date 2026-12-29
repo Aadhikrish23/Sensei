@@ -1,5 +1,5 @@
 import { dsaGroups, DSA_PROBLEM_COUNT } from "./dsa/index.js";
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "../../generated/prisma/client.js";
 import { topicModules, type TopicCourse } from "./topic.js";
 import { TOPIC_COURSES } from "./courses.js";
 

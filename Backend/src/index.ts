@@ -1,4 +1,5 @@
-// app.js must stay first: it loads Prisma, which loads .env for local runs.
+// .env first: the app reads settings as it is imported.
+import "dotenv/config";
 import app from "./app.js";
 import logger from "./utils/logger/logger.js";
 

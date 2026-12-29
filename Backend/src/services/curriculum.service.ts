@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "../generated/prisma/client.js";
 import prisma from "../lib/prisma.js";
 import { AppError } from "../utils/AppError.js";
 import { CURRICULA, findCurriculum, type ModuleSeed } from "../data/curricula/index.js";
@@ -27,7 +27,7 @@ const asObject = (value: Prisma.JsonValue | null | undefined): Prisma.InputJsonO
 // Brings a started course up to date with its curriculum. It adds what is
 // missing and refreshes titles, links and notes; it never touches progress.
 const sync = async (courseId: string) => {
-  const course = await prisma.course.findUnique({
+  const course = await prisma.course.findFirst({
     where: { id: courseId },
     select: { curriculum: true, curriculumVersion: true },
   });
@@ -41,7 +41,7 @@ const sync = async (courseId: string) => {
     async (tx) => {
       // Lock the course so two syncs cannot both add the same items.
       await tx.$queryRaw`SELECT id FROM "Course" WHERE id = ${courseId} FOR UPDATE`;
-      const fresh = await tx.course.findUnique({
+      const fresh = await tx.course.findFirst({
         where: { id: courseId },
         select: { curriculumVersion: true },
       });
@@ -289,7 +289,7 @@ const gradeQuiz = async (userId: string, itemId: string, answers: number[]) => {
   // count two attempts and finish the quiz only once.
   const finished = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM "Item" WHERE id = ${itemId} FOR UPDATE`;
-    const now = await tx.item.findUniqueOrThrow({
+    const now = await tx.item.findFirstOrThrow({
       where: { id: itemId },
       select: { status: true, data: true },
     });

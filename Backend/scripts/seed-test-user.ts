@@ -1,3 +1,4 @@
+import "dotenv/config";
 // Local-only login for manual and browser testing: npx tsx scripts/seed-test-user.ts
 import bcrypt from "bcryptjs";
 import prisma from "../src/lib/prisma.js";

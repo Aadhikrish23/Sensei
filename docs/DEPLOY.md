@@ -75,3 +75,26 @@ Set `VITE_API_BASE_URL` to `https://api.sensei-ai.site` and redeploy.
   first AI action may fail once. Try it again.
 - Questions are read with the browser's voice. Kokoro needs a larger server:
   install `AI-Service/requirements-voice.txt` there.
+
+## Deploying the workspaces migrations (once)
+
+Before merging:
+
+1. Back up the live database.
+2. Look at the live `DATABASE_URL`. The app now connects with `pg`, not Prisma's own engine:
+   with no `sslmode` it connects without TLS, and `sslmode=require` now verifies the certificate.
+   Use a direct or session-mode connection, not a transaction-mode pooler (for example port 6543
+   or a `-pooler` host).
+
+After the deploy:
+
+1. Sign in on the live site. `/health` does not touch the database, so it proves nothing here.
+2. In `Backend/`, with `DATABASE_URL` set to the live database, fill in rows the old release wrote
+   while the new one was starting:
+
+```powershell
+npx prisma db execute --file prisma/repair-workspaces.sql
+```
+
+If the workspaces migration fails, nothing of it is kept. Run
+`npx prisma migrate resolve --rolled-back 20261228010000_workspaces` before deploying again.

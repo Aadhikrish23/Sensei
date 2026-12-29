@@ -1,0 +1,26 @@
+{
+  "readTool": {
+    "tool": "sensei.list_courses",
+    "input": {},
+    "listKey": "courses"
+  },
+  "writeTool": {
+    "tool": "sensei.add_course",
+    "input": {
+      "curriculum": "javascript"
+    },
+    "undoable": true
+  },
+  "listRoute": {
+    "path": "/courses",
+    "listKey": "data"
+  },
+  "writeRoute": {
+    "method": "POST",
+    "path": "/courses",
+    "body": {
+      "curriculum": "sql"
+    }
+  },
+  "errorRoute": "/courses/does-not-exist"
+}

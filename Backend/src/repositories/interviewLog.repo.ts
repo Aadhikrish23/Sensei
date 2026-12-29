@@ -44,8 +44,8 @@ const createQuestion = (data: QuestionInput) =>
   });
 
 const getQuestion = (sessionId: string, questionNumber: number) =>
-  prisma.interviewQuestion.findUnique({
-    where: { sessionId_questionNumber: { sessionId, questionNumber } },
+  prisma.interviewQuestion.findFirst({
+    where: { sessionId, questionNumber },
   });
 
 const getLatestQuestion = (sessionId: string) =>

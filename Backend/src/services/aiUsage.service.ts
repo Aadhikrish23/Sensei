@@ -1,4 +1,5 @@
 import prisma from "../lib/prisma.js";
+import { setting } from "../lib/settings.js";
 import { AppError } from "../utils/AppError.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -6,7 +7,7 @@ const KEPT_DAYS = 7;
 const TOTAL = "total";
 
 const limitFrom = (name: string, fallback: number) => {
-  const value = Number(process.env[name]);
+  const value = Number(setting(name));
   return Number.isInteger(value) && value > 0 ? value : fallback;
 };
 

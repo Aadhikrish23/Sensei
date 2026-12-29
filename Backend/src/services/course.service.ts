@@ -1,4 +1,4 @@
-import type { ItemStatus, Prisma } from "@prisma/client";
+import type { ItemStatus, Prisma } from "../generated/prisma/client.js";
 import prisma from "../lib/prisma.js";
 import { AppError } from "../utils/AppError.js";
 import activityService from "./activity.service.js";

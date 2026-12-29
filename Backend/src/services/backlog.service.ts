@@ -1,4 +1,4 @@
-import type { BacklogSource, BacklogStatus } from "@prisma/client";
+import type { BacklogSource, BacklogStatus } from "../generated/prisma/client.js";
 import aiClient from "../lib/aiClient.js";
 import prisma from "../lib/prisma.js";
 import { INTERVIEW_CONFIG } from "../config/interview.config.js";
