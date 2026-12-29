@@ -1,4 +1,4 @@
-import axios, { type AxiosError } from "axios";
+import axios, { type AxiosAdapter, type AxiosError } from "axios";
 import tokenServices from "../utils/tokenServices";
 import toast from "react-hot-toast";
 import { currentOwner } from "../utils/saved";
@@ -12,7 +12,7 @@ declare module "axios" {
   }
 }
 
-type ErrorBody = { message?: string; errors?: string[] };
+type ErrorBody = { message?: string; detail?: string; errors?: string[] };
 
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
@@ -25,6 +25,15 @@ const apiClient = axios.create({
   withCredentials: true,
   timeout: 60000,
 });
+
+// Inside Hina its fetch carries the requests and keeps the person signed in,
+// so Sensei's own session is never refreshed there.
+let hosted = false;
+export const hostedBy = (baseUrl: string, adapter: AxiosAdapter) => {
+  hosted = true;
+  apiClient.defaults.baseURL = baseUrl;
+  apiClient.defaults.adapter = adapter;
+};
 
 // -----------------------------
 // 🔥 Error helper
@@ -57,6 +66,7 @@ const showError = async (error: unknown) => {
   const body = data as ErrorBody | undefined;
   const message =
     body?.message ||
+    body?.detail ||
     body?.errors?.[0] ||
     whatHappened(failure);
 
@@ -86,7 +96,7 @@ apiClient.interceptors.response.use(
       url.includes("auth/logout");
 
     // 🚨 Handle only NON-auth 401 errors
-    if (error.response?.status === 401 && !isAuthRoute) {
+    if (error.response?.status === 401 && !isAuthRoute && !hosted) {
       if (originalRequest?._retry) {
         return Promise.reject(error);
       }
@@ -168,7 +178,7 @@ apiClient.interceptors.response.use(
     }
 
     // 🔥 Other errors
-    if (error.response?.status !== 401 && !originalRequest?.silent) {
+    if ((hosted || error.response?.status !== 401) && !originalRequest?.silent) {
       showError(error);
     }
 
