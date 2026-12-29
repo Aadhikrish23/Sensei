@@ -163,6 +163,7 @@
   },
   "web": {
     "entry": "web/dist/plugin.js",
+    "sandbox": true,
     "basePath": "/sensei",
     "layout": "full",
     "nav": [
