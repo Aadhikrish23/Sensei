@@ -1,0 +1,54 @@
+[
+  {
+    "id": "counter",
+    "title": "Counter with limits",
+    "difficulty": "easy",
+    "statement": "Build a counter that stays between 0 and 10.",
+    "requirements": [
+      "Shows the current value, starting at 0",
+      "Buttons increase and decrease it by one",
+      "A button is disabled when it would leave the range",
+      "A reset button returns to 0"
+    ],
+    "starter": "function App() {\n  return <h1>Counter</h1>;\n}"
+  },
+  {
+    "id": "todo-list",
+    "title": "To-do list",
+    "difficulty": "medium",
+    "statement": "Build a small to-do list.",
+    "requirements": [
+      "A labelled input adds a to-do on Enter or with a button",
+      "Empty to-dos are not added",
+      "Each to-do can be marked done and removed",
+      "Shows how many are left"
+    ],
+    "starter": "function App() {\n  const [todos, setTodos] = useState([]);\n\n  return <h1>To-dos</h1>;\n}"
+  },
+  {
+    "id": "search-filter",
+    "title": "Searchable list",
+    "difficulty": "medium",
+    "statement": "Filter a list of languages as the user types.",
+    "requirements": [
+      "A labelled search input filters without regard to case",
+      "Shows a message when nothing matches",
+      "Shows how many results there are",
+      "A button clears the search"
+    ],
+    "starter": "const LANGUAGES = [\"JavaScript\", \"TypeScript\", \"Python\", \"Go\", \"Rust\", \"Java\", \"Kotlin\"];\n\nfunction App() {\n  return <h1>Languages</h1>;\n}"
+  },
+  {
+    "id": "tabs",
+    "title": "Accessible tabs",
+    "difficulty": "hard",
+    "statement": "Build a tabs component with three panels.",
+    "requirements": [
+      "Uses the tablist, tab and tabpanel roles with correct aria attributes",
+      "Clicking a tab shows its panel",
+      "Left and right arrow keys move between tabs",
+      "Only the selected tab is in the tab order"
+    ],
+    "starter": "const TABS = [\n  { name: \"Overview\", body: \"What this is.\" },\n  { name: \"Setup\", body: \"How to start.\" },\n  { name: \"Help\", body: \"Where to ask.\" },\n];\n\nfunction App() {\n  return <h1>Tabs</h1>;\n}"
+  }
+]

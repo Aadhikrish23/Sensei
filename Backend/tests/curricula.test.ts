@@ -9,7 +9,9 @@ const { default: app } = await import("../src/app.js");
 const { default: prisma } = await import("../src/lib/prisma.js");
 const { CURRICULA } = await import("../src/data/curricula/index.js");
 const { LESSONS } = await import("../src/data/curricula/lessons.js");
-const { TOPIC_COURSES } = await import("../src/data/curricula/courses.js");
+const { readContentFiles } = await import("../src/content/index.js");
+// Every course but DSA, whose lessons are checked in dsa.test.ts.
+const topicCourses = readContentFiles().courses.filter((c) => c.id !== "dsa");
 
 afterAll(async () => {
   await prisma.$disconnect();
@@ -58,8 +60,8 @@ describe("every ready-made course", () => {
   });
 
   it("has a lesson for every topic group, with quiz answers that point at real options", () => {
-    for (const course of TOPIC_COURSES) {
-      for (const g of course.groups) expect(Object.hasOwn(course.lessons, g.id), g.id).toBe(true);
+    for (const course of topicCourses) {
+      for (const m of course.modules) expect(Object.hasOwn(course.lessons, m.key), m.key).toBe(true);
     }
     for (const [id, lesson] of Object.entries(LESSONS)) {
       expect(lesson.blocks.length, id).toBeGreaterThan(0);

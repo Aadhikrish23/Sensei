@@ -3,6 +3,7 @@
 import pg from "pg";
 import type { Request } from "express";
 import prisma, { clientFor, setPrisma } from "./lib/prisma.js";
+import { prepareContent } from "./content/db.js";
 import { setIdentity } from "./lib/identity.js";
 import { useSettings } from "./lib/settings.js";
 import { runInWorkspace } from "./lib/workspace.js";
@@ -30,7 +31,7 @@ const logThrough = (logger: Logger) => {
   } as unknown as Parameters<typeof useLogger>[0];
 };
 
-export const createModule: CreateModule = (ctx): HinaModule => {
+export const createModule: CreateModule = async (ctx): Promise<HinaModule> => {
   useSettings({ NODE_ENV: "production", ...ctx.config });
   useLogger(logThrough(ctx.logger));
   useFileStore(ctx.files);
@@ -38,6 +39,8 @@ export const createModule: CreateModule = (ctx): HinaModule => {
     ctx.logger.warn("AI_SERVICES_URL is not set, so AI features will not work");
   }
   setPrisma(clientFor(ctx.db.createPool(pg.Pool), ctx.db.schema));
+
+  await prepareContent();
 
   // Someone's first visit makes their profile row, which everything hangs from.
   const known = new Set<string>();

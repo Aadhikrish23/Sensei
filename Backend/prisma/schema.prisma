@@ -82,6 +82,17 @@ model AiUsage {
   @@id([key, day])
 }
 
+// Ready-made courses, coding problems, React tasks and languages, seeded from
+// content/. The same for everyone, so it belongs to no workspace.
+model Content {
+  kind     String
+  id       String
+  position Int
+  data     Json
+
+  @@id([kind, id])
+}
+
 model Resume {
   id String @id @default(uuid())
 
