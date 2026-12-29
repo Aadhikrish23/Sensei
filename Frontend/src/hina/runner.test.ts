@@ -84,3 +84,28 @@ describe("the editor inside Hina", () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe("a sandbox page that never loads", () => {
+  it("is given up on, so the next run tries again", async () => {
+    vi.resetModules();
+    vi.useFakeTimers();
+    let made = 0;
+    let removed = 0;
+    vi.stubGlobal("window", { addEventListener() {}, removeEventListener() {}, setTimeout, clearTimeout });
+    vi.stubGlobal("document", {
+      createElement: () => (made++, { style: {}, setAttribute() {}, remove: () => removed++ }),
+      body: { appendChild() {} },
+    });
+    const { setSandbox } = await import("../lib/sandbox/place");
+    const { runCode } = await import("../lib/sandbox/runCode");
+    setSandbox("/m/sensei/_web/sandbox/");
+    for (const attempt of [1, 2]) {
+      const run = expect(runCode("javascript", "", "f", [[]])).rejects.toThrow("The code runner could not be loaded");
+      await vi.advanceTimersByTimeAsync(30_000);
+      await run;
+      expect([made, removed]).toEqual([attempt, attempt]);
+    }
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+});

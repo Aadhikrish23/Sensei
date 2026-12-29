@@ -14,6 +14,8 @@ export interface RunOutput {
 const RUN_LIMIT_MS = 6000;
 // Python's first load downloads the runtime.
 const LOAD_LIMIT_MS = 60000;
+// A served frame that answers with an error page never says it has loaded.
+const FRAME_LIMIT_MS = 30000;
 
 // The language could not be started. It says nothing about the code, so it is
 // never an answer to a test.
@@ -27,7 +29,7 @@ export class RuntimeUnavailable extends Error {
 let frame: Promise<HTMLIFrameElement> | null = null;
 
 const sandbox = () =>
-  (frame ??= new Promise<HTMLIFrameElement>((resolve) => {
+  (frame ??= new Promise<HTMLIFrameElement>((resolve, reject) => {
     const element = document.createElement("iframe");
     // Scripts only: without "allow-same-origin" the frame cannot touch the app.
     element.setAttribute("sandbox", "allow-scripts");
@@ -39,9 +41,16 @@ const sandbox = () =>
 
     const loaded = (event: MessageEvent) => {
       if (event.source !== element.contentWindow) return;
+      window.clearTimeout(timer);
       window.removeEventListener("message", loaded);
       resolve(element);
     };
+    const timer = window.setTimeout(() => {
+      window.removeEventListener("message", loaded);
+      element.remove();
+      frame = null;
+      reject(new Error("The sandbox did not load"));
+    }, FRAME_LIMIT_MS);
     window.addEventListener("message", loaded);
     document.body.appendChild(element);
   }));
@@ -56,7 +65,9 @@ export async function runCode(
   entry: string,
   inputs: unknown[][],
 ): Promise<RunOutput[]> {
-  const element = await sandbox();
+  const element = await sandbox().catch(() => {
+    throw new RuntimeUnavailable(language);
+  });
   const runId = ++nextRun;
   const outputs: RunOutput[] = [];
 
