@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import courseApi from "../api/course.api";
-import tokenServices from "../utils/tokenServices";
+import { signedIn } from "../api/axios";
 
 const TICK_SECONDS = 15;
 // No input for this long means nobody is there.
@@ -17,7 +17,7 @@ export default function useStudyTime(courseId: string) {
     };
     const send = () => {
       // Signed out: there is no one to record it for.
-      if (!pending || !tokenServices.getToken()) return;
+      if (!pending || !signedIn()) return;
       courseApi.recordTime(courseId, pending).catch(() => {});
       pending = 0;
     };

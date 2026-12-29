@@ -35,6 +35,9 @@ export const hostedBy = (baseUrl: string, adapter: AxiosAdapter) => {
   apiClient.defaults.adapter = adapter;
 };
 
+// In Hina there is no Sensei token: whoever sees the page is signed in.
+export const signedIn = () => hosted || !!tokenServices.getToken();
+
 // -----------------------------
 // 🔥 Error helper
 // -----------------------------

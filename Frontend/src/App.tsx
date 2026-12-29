@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Route, Routes } from "react-router-dom";
 import "./App.css";
 
 import Login from "./pages/Login";
@@ -15,6 +15,8 @@ import { sharedRoutes } from "./appRoutes";
 import PageHeader, { pageBody } from "./components/PageHeader";
 import Skeleton from "./components/ui/Skeleton";
 import NotFound from "./pages/NotFound";
+import Jobs from "./pages/Jobs";
+import Resumes from "./pages/Resumes";
 import Account from "./pages/Account";
 
 const CodingProblem = lazy(() => import("./pages/CodingProblem"));

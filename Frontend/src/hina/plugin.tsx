@@ -1,6 +1,7 @@
 // Sensei's screens as Hina loads them: the same pages, inside Hina's window.
 import "@fontsource-variable/geist";
 import "../index.css";
+import "./reset.css";
 import { useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { sharedRoutes } from "../appRoutes";

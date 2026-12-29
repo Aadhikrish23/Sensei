@@ -1,0 +1,8 @@
+/* Hina styles bare elements, and those rules reach into Sensei's pages. These
+   put the browser's own values back. :where() keeps them below every class. */
+:where(h1) { letter-spacing: normal; }
+:where(p) { max-width: none; }
+:where(label) { display: inline; margin-bottom: 0; font-weight: inherit; font-size: inherit; }
+:where(input) { display: inline-block; width: auto; background: transparent; border-radius: 0; }
+:where(button) { border-radius: 0; }
+:where(button:disabled) { opacity: 1; cursor: default; }
