@@ -241,9 +241,17 @@ const shapeProblems = (value: unknown): string[] => {
   return problems.slice(0, 50);
 };
 
+// Inside Hina a request may be 1 MB, so files are held to that there.
+let limit = 3 * 1024 * 1024;
+export const setSizeLimit = (bytes: number) => {
+  limit = bytes;
+};
+export const sizeLimit = () => limit;
+export const sizeLimitLabel = () => `${limit / 1024 / 1024} MB`;
+
 // Reads whatever was picked: JSON, CSV or an Excel workbook's first sheet.
 export const readCurriculum = async (file: File): Promise<CurriculumFile> => {
-  if (file.size > 3 * 1024 * 1024) throw new SheetError(["The file is over 3 MB. Split it into two courses."]);
+  if (file.size > limit) throw new SheetError([`The file is over ${sizeLimitLabel()}. Split it into two courses.`]);
   const name = file.name.toLowerCase();
   const course = { name: nameFromFile(file.name) };
 
@@ -309,9 +317,9 @@ export const blocksToText = (blocks: LessonBlock[]) =>
     })
     .join("\n\n");
 
-// The server takes up to 3 MB of JSON; a sheet grows when turned into JSON.
+// The server takes up to this much JSON; a sheet grows when turned into JSON.
 export const tooLarge = (file: CurriculumFile) =>
-  new Blob([JSON.stringify(file)]).size > 3 * 1024 * 1024;
+  new Blob([JSON.stringify(file)]).size > limit;
 
 export const fileToCsv = (file: CurriculumFile) => {
   const rows: (string | number | undefined)[][] = [[...CSV_COLUMNS]];

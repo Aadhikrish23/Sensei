@@ -1,3 +1,4 @@
+import { sandboxFolder } from "./place";
 import { FRAME_DOCUMENT } from "./sources";
 
 export type Language = "javascript" | "python";
@@ -32,7 +33,9 @@ const sandbox = () =>
     element.setAttribute("sandbox", "allow-scripts");
     element.setAttribute("aria-hidden", "true");
     element.style.display = "none";
-    element.srcdoc = FRAME_DOCUMENT;
+    const served = sandboxFolder();
+    if (served) element.src = `${served}run.html`;
+    else element.srcdoc = FRAME_DOCUMENT;
 
     const loaded = (event: MessageEvent) => {
       if (event.source !== element.contentWindow) return;

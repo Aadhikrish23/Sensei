@@ -28,14 +28,14 @@ export const PREVIEW_UNAVAILABLE = "sensei-preview-unavailable";
 const inline = (value: unknown) =>
   JSON.stringify(value).replace(/</g, "\\u003c");
 
-export const previewDocument = (code: string) => `<!doctype html>
+// Everything around the code under test. `code` is where it comes from.
+const page = (scripts: string, start: string) => `<!doctype html>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="${POLICY}">
 <style>body{font-family:system-ui,sans-serif;margin:16px;color:#1c1c1c;background:#fff}
 button,input{font:inherit;margin:2px;padding:4px 8px}#error{color:#b91c1c;white-space:pre-wrap}</style>
 <div id="root"></div>
 <pre id="error" role="alert"></pre>
-${SCRIPTS.map((src) => `<script src="${src}"></script>`).join("\n")}
+${scripts}
 <script>
 const fail = (message) => { document.getElementById("error").textContent = String(message); };
 // Errors raised inside a library reach us masked; keep a clearer one if shown.
@@ -72,8 +72,8 @@ const guard = ({ types: t }) => {
 };
 const arrived = window.React && window.ReactDOM && window.Babel;
 parent.postMessage(arrived ? "${PREVIEW_READY}" : "${PREVIEW_UNAVAILABLE}", "*");
-if (arrived) try {
-  const compiled = Babel.transform(${inline(code)}, { presets: ["react"], plugins: [guard] }).code;
+const show = (code) => { try {
+  const compiled = Babel.transform(code, { presets: ["react"], plugins: [guard] }).code;
   const hooks = ["useState", "useEffect", "useMemo", "useRef", "useCallback", "useReducer", "useId", "useLayoutEffect"];
   const App = new Function("React", ...hooks, compiled + "\\n;return typeof App === 'function' ? App : null;")(
     React, ...hooks.map((name) => React[name]));
@@ -81,5 +81,29 @@ if (arrived) try {
   ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
 } catch (error) {
   fail(error.message || error);
-}
+} };
+${start}
 </script>`;
+
+const tags = (sources: string[]) => sources.map((src) => `<script src="${src}"></script>`).join("\n");
+
+export const previewDocument = (code: string) =>
+  page(tags(SCRIPTS), `if (arrived) show(${inline(code)});`).replace(
+    '<meta charset="utf-8">',
+    `<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="${POLICY}">`,
+  );
+
+// The served page for Hina: the code arrives as a message once it has loaded.
+export const PREVIEW_LOADED = "sensei-preview-loaded";
+export const PREVIEW_CODE = "sensei-preview-code";
+export const servedPreview = () =>
+  page(
+    tags(["react.js", "react-dom.js", "babel.js"]),
+    `let shown = false;
+addEventListener("message", ({ source, data }) => {
+  if (source !== parent || shown || data?.type !== "${PREVIEW_CODE}") return;
+  shown = true;
+  if (arrived) show(data.code);
+});
+parent.postMessage("${PREVIEW_LOADED}", "*");`,
+  );

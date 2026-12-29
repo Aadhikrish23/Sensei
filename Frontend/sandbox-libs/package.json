@@ -1,0 +1,6 @@
+{
+  "name": "sandbox-libs",
+  "private": true,
+  "description": "React for the live preview in Hina. Its own folder: the app is on React 19.",
+  "dependencies": { "react": "18.3.1", "react-dom": "18.3.1" }
+}

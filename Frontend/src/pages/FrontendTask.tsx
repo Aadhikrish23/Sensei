@@ -18,7 +18,10 @@ import {
   PREVIEW_READY,
   PREVIEW_UNAVAILABLE,
   previewDocument,
+  PREVIEW_CODE,
+  PREVIEW_LOADED,
 } from "../lib/sandbox/preview";
+import { sandboxFolder } from "../lib/sandbox/place";
 import PageHeader, { pageBody } from "../components/PageHeader";
 import LoadError from "../components/ui/LoadError";
 import Skeleton from "../components/ui/Skeleton";
@@ -58,6 +61,10 @@ function Preview({ code }: { code: string }) {
     const timer = setTimeout(() => setFailed(true), PREVIEW_LOAD_LIMIT_MS);
     const hear = (event: MessageEvent) => {
       if (event.source !== frame.current?.contentWindow) return;
+      if (event.data === PREVIEW_LOADED) {
+        frame.current?.contentWindow?.postMessage({ type: PREVIEW_CODE, code: shown }, "*");
+        return;
+      }
       if (event.data !== PREVIEW_READY && event.data !== PREVIEW_UNAVAILABLE) return;
       clearTimeout(timer);
       setFailed(event.data === PREVIEW_UNAVAILABLE);
@@ -98,7 +105,9 @@ function Preview({ code }: { code: string }) {
         title="Live preview"
         // No "allow-same-origin": the preview cannot touch the app.
         sandbox="allow-scripts allow-forms"
-        srcDoc={previewDocument(shown)}
+        {...(sandboxFolder()
+          ? { src: `${sandboxFolder()}preview.html` }
+          : { srcDoc: previewDocument(shown) })}
         // The preview is the person's own page: white, like a browser's.
         className="block h-72 w-full rounded-b-[9px] border-t bg-white [color-scheme:light]"
       />
