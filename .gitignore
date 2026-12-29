@@ -5,3 +5,6 @@ research_notes/
 
 # The screens built for Hina
 Backend/web/
+
+# Built Hina packages
+dist-package/
