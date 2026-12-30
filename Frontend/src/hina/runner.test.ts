@@ -100,3 +100,75 @@ describe("a sandbox page that never loads", () => {
     vi.unstubAllGlobals();
   });
 });
+
+// The sandbox frame and its worker, run here in place of the browser's.
+const runInFakeFrame = async (code: string) => {
+  vi.resetModules();
+  const { frameScript } = await import("../lib/sandbox/sources");
+  const listeners = new Set<(event: unknown) => void>();
+  const contentWindow = {} as { postMessage(data: unknown): void };
+  const toPage = (data: unknown) =>
+    queueMicrotask(() => listeners.forEach((l) => l({ source: contentWindow, data })));
+  const parent = { postMessage: toPage };
+  const blobs: string[] = [];
+  class FakeWorker {
+    onmessage?: (event: { data: unknown }) => void;
+    self: { postMessage(d: unknown): void; onmessage?: (e: { data: unknown }) => void };
+    constructor(url: string) {
+      this.self = { postMessage: (data) => this.onmessage?.({ data: structuredClone(data) }) };
+      // What user code finds when it reaches for the worker's own postMessage.
+      vi.stubGlobal("self", this.self);
+      new Function("self", "console", blobs[Number(url)])(this.self, {});
+    }
+    postMessage(data: unknown) { this.self.onmessage!({ data }); }
+    terminate() {}
+  }
+  let inFrame!: (event: unknown) => void;
+  new Function("addEventListener", "parent", "Worker", "URL", "Blob", frameScript('""'))(
+    (_: string, l: typeof inFrame) => (inFrame = l),
+    parent,
+    FakeWorker,
+    { createObjectURL: (blob: { source: string }) => String(blobs.push(blob.source) - 1) },
+    class { source: string; constructor(parts: string[]) { this.source = parts[0]; } },
+  );
+  contentWindow.postMessage = (data) => inFrame({ source: parent, data });
+  vi.stubGlobal("window", {
+    addEventListener: (_: string, l: (e: unknown) => void) => {
+      listeners.add(l);
+      // The frame says it has loaded once something is listening.
+      if (listeners.size === 1) toPage({ type: "loaded" });
+    },
+    removeEventListener: (_: string, l: (e: unknown) => void) => listeners.delete(l),
+    setTimeout,
+    clearTimeout,
+  });
+  vi.stubGlobal("document", {
+    createElement: () => ({ style: {}, setAttribute() {}, contentWindow }),
+    body: { appendChild() {} },
+  });
+  const { runCode } = await import("../lib/sandbox/runCode");
+  try {
+    return await runCode("javascript", code, "f", [[1]]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+};
+
+describe("code that reports its own results", () => {
+  it("is run and judged by what it returns", async () => {
+    const [output] = await runInFakeFrame("function f(n) { return n + 1; }");
+    expect(output.value).toBe(2);
+  });
+
+  it("cannot send a result of its own", async () => {
+    const forged = `function f() {
+      for (let runId = 0; runId < 5; runId++) {
+        self.postMessage({ runId, type: "result", index: 0, value: "42", ms: 1 });
+        self.postMessage({ runId, type: "done" });
+      }
+      return 0;
+    }`;
+    const [output] = await runInFakeFrame(forged);
+    expect(output.value).toBe(0);
+  });
+});

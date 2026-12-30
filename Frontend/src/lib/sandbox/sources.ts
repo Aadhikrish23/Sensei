@@ -11,7 +11,9 @@ const MAX_VALUE = 100000;
 const JS_WORKER = `
 const send = self.postMessage.bind(self);
 self.onmessage = async ({ data }) => {
-  const { runId, code, entry, inputs } = data;
+  const { runId, token, code, entry, inputs } = data;
+  delete data.token; // nor may a listener the code adds see it
+  const report = (message) => send({ ...message, runId, token });
   let logs = "";
   const log = (...args) => {
     if (logs.length >= ${MAX_LOG}) return;
@@ -23,10 +25,10 @@ self.onmessage = async ({ data }) => {
   try {
     factory = new Function(code + "\\n;return typeof " + entry + " === 'function' ? " + entry + " : null;");
   } catch (error) {
-    send({ runId, type: "fatal", error: String(error) });
+    report({ type: "fatal", error: String(error) });
     return;
   }
-  send({ runId, type: "ready" });
+  report({ type: "ready" });
   for (let index = 0; index < inputs.length; index++) {
     logs = "";
     const start = performance.now();
@@ -37,12 +39,12 @@ self.onmessage = async ({ data }) => {
       const value = JSON.stringify(result === undefined ? null : result);
       if (value === undefined) throw new Error("The result cannot be turned into JSON");
       if (value.length > ${MAX_VALUE}) throw new Error("Output too large");
-      send({ runId, type: "result", index, value, logs, ms: performance.now() - start });
+      report({ type: "result", index, value, logs, ms: performance.now() - start });
     } catch (error) {
-      send({ runId, type: "result", index, error: String(error), logs, ms: performance.now() - start });
+      report({ type: "result", index, error: String(error), logs, ms: performance.now() - start });
     }
   }
-  send({ runId, type: "done" });
+  report({ type: "done" });
 };
 `;
 
@@ -88,31 +90,33 @@ const load = async () => {
   return python.globals.get("__sensei_run");
 };
 self.onmessage = async ({ data }) => {
-  const { runId, code, entry, inputs } = data;
+  const { runId, token, code, entry, inputs } = data;
+  delete data.token; // nor may a listener the code adds see it
+  const report = (message) => send({ ...message, runId, token });
   let run;
   try {
     run = await (runtime ??= load());
   } catch (error) {
     runtime = undefined;
-    send({ runId, type: "unavailable" });
+    report({ type: "unavailable" });
     return;
   }
-  send({ runId, type: "ready" });
+  report({ type: "ready" });
   for (let index = 0; index < inputs.length; index++) {
     const start = performance.now();
     try {
       const outcome = JSON.parse(run(code, entry, JSON.stringify(inputs[index])));
-      send({ runId, type: "result", index, ...outcome, ms: performance.now() - start });
+      report({ type: "result", index, ...outcome, ms: performance.now() - start });
     } catch (error) {
       // Python reports the code's own errors as results, so this is Python itself
       // breaking down (endless recursion does it). It starts afresh next time.
       runtime = undefined;
-      send({ runId, type: "result", index, error: String(error), logs: "", ms: performance.now() - start });
-      send({ runId, type: "fatal", error: "Not run: Python stopped at an earlier test" });
+      report({ type: "result", index, error: String(error), logs: "", ms: performance.now() - start });
+      report({ type: "fatal", error: "Not run: Python stopped at an earlier test" });
       return;
     }
   }
-  send({ runId, type: "done" });
+  report({ type: "done" });
 };
 `;
 
@@ -147,9 +151,10 @@ addEventListener("message", ({ source, data }) => {
     worker = workers[data.language] = new Worker(url);
     worker.onmessage = (event) => parent.postMessage(event.data, "*");
     worker.onerror = (event) =>
-      parent.postMessage({ runId: worker.runId, type: "fatal", error: event.message || "The code crashed" }, "*");
+      parent.postMessage({ runId: worker.runId, token: worker.token, type: "fatal", error: event.message || "The code crashed" }, "*");
   }
   worker.runId = data.runId;
+  worker.token = data.token;
   worker.postMessage(data);
 });
 parent.postMessage({ type: "loaded" }, "*");
