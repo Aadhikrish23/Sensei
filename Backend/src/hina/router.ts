@@ -1,5 +1,5 @@
-// The routes Hina mounts at /m/sensei. Signing up, signing in and speech are
-// Sensei's own and stay in app.ts.
+// The routes Hina mounts at /m/sensei. Signing up and signing in are Sensei's
+// own and stay in app.ts.
 import express, { type NextFunction, type Request, type Response } from "express";
 import activityRouter from "../routes/activity.routes.js";
 import aiRouter from "../routes/ai.routes.js";
@@ -14,6 +14,7 @@ import problemRouter from "../routes/problem.routes.js";
 import resumeRouter from "../routes/resume.routes.js";
 import reviewRouter from "../routes/review.routes.js";
 import sessionSummaryRouter from "../routes/sessionSummary.routes.js";
+import speechRouter from "../routes/speech.routes.js";
 import authenticate from "../middlewares/auth.middleware.js";
 import { describe } from "../middlewares/errors.middleware.js";
 import logger from "../utils/logger/logger.js";
@@ -61,6 +62,7 @@ export function moduleRouter() {
   router.use("/reviews", reviewRouter);
   router.use("/frontend", frontendRoundRouter);
   router.use("/language", languageRouter);
+  router.use("/speech", speechRouter);
 
   router.use(asProblem);
   return router;

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fileToCsv, parseCsv, rowsToFile, type CurriculumFile } from "../../Frontend/src/lib/curriculumFile";
 import { FRAME_DOCUMENT } from "../../Frontend/src/lib/sandbox/sources";
 
-type Message = { type: string; runId?: number; language?: string };
+type Message = { type: string; runId?: number; token?: string; language?: string };
 type Reply = Record<string, unknown> & { type: string };
 
 let answer: (message: Message) => Reply[];
@@ -20,7 +20,7 @@ beforeEach(() => {
       sent.push(message);
       if (message.type !== "run") return;
       queueMicrotask(() => {
-        for (const reply of answer(message)) say(contentWindow, { runId: message.runId, ...reply });
+        for (const reply of answer(message)) say(contentWindow, { runId: message.runId, token: message.token, ...reply });
       });
     },
   };

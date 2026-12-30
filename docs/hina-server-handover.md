@@ -84,9 +84,9 @@ alone, and Sensei's own parser takes up to 3 MB.
 
 ## Speech
 
-Speech can be mounted, but is not in this build. It needs `/speech` added to the module's routes and the voice
-add-on in the AI service (`requirements-voice.txt`: about 330 MB more memory, so `MemoryMax=512M` would have
-to go up, and a 92 MB model download on first use). Without it, reading aloud uses the browser's voice.
+Reading questions aloud is mounted. The voice is an add-on to the AI service: run `bash deploy/install.sh --voice`
+once (updates keep it). It needs Python 3.10 or newer, about 330 MB more memory (the script raises `MemoryMax`
+to 1G) and downloads a 92 MB model on first use. Without it the browser's own voice reads.
 
 ## Tested
 
@@ -109,6 +109,5 @@ to go up, and a 92 MB model download on first use). Without it, reading aloud us
 ## Known issues
 
 - Forms are blocked in the code sandbox (Hina's to fix: `allow-forms`).
-- `install.sh` deletes its source if run from the target folder, does not rebuild its virtual environment
-  after a Python upgrade, and says "Running" without checking the service stayed up.
-- Code under test can fake its own test results (the same standalone).
+- Code under test can no longer post its own results. A determined Python solution could still tamper with
+  the runner, which only cheats the person running it.
