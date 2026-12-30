@@ -34,6 +34,7 @@ const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
 const TYPES: Record<PlanStep["kind"], string> = {
   cards: "Cards",
   revisit: "Coding",
+  revise: "Revision",
   backlog: "Backlog",
   course: "Course",
   mock: "Mock",
@@ -44,6 +45,7 @@ const REASONS: Record<PlanStep["reason"], string> = {
   revisit_due: "Due for revisit",
   practice_missed: "Missed or needed help",
   mock_low_score: "Low score in a mock",
+  revise_due: "Due for revision",
   course_next: "Next in course",
   weak_topic: "Weakest topic",
 };
@@ -54,6 +56,29 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
       <h2 className={sectionTitle}>{title}</h2>
       {children}
     </section>
+  );
+}
+
+// How the revision went. Above the row's link, which covers it on a phone.
+function Revised({ itemId, title, done }: { itemId: string; title: string; done: () => void }) {
+  const [sending, setSending] = useState(false);
+  const mark = (result: "got" | "again") => {
+    setSending(true);
+    reviewApi
+      .revised(itemId, result)
+      .then(done)
+      .catch(() => setSending(false));
+  };
+
+  return (
+    <div className="relative z-10 flex gap-2 pb-3 max-sm:pt-2 max-sm:pb-0">
+      {(["got", "again"] as const).map((result) => (
+        <button key={result} type="button" className={button} disabled={sending} onClick={() => mark(result)}>
+          {result === "got" ? "Got it" : "Again"}
+          <span className="sr-only">: {title}</span>
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -309,11 +334,13 @@ function Tasks({
   overview,
   failed,
   retry,
+  refresh,
 }: {
   overview: Overview | null;
   failed: boolean;
   // Absent when another block on the screen already offers it.
   retry?: () => void;
+  refresh: () => void;
 }) {
   const frame =
     "min-w-0 flex-[3_1_460px] overflow-x-auto rounded-xl border";
@@ -403,6 +430,7 @@ function Tasks({
                 >
                   {step.text}
                 </Link>
+                {step.itemId && <Revised key={step.itemId} itemId={step.itemId} title={step.text} done={refresh} />}
               </td>
               <td
                 role="cell"
@@ -638,6 +666,7 @@ export default function Dashboard() {
             failed={failed.overview}
             // One button is enough when both requests failed.
             retry={failed.sessions ? undefined : retry}
+            refresh={() => setAttempt((n) => n + 1)}
           />
           {/* One above the other beside the tasks; side by side under them. */}
           <div className="flex min-w-0 flex-[2_1_300px] flex-wrap items-start gap-6">

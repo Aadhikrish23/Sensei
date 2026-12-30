@@ -105,6 +105,8 @@ export const updateItemSchema = z.object({
   move: move.optional(),
 });
 
+export const reviewSchema = z.object({ result: z.enum(["got", "again"]) });
+
 export const backlogQuerySchema = z.object({
   status: z.enum(["OPEN", "CLEARED"]).optional(),
   courseId: z.string().optional(),
