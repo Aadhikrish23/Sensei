@@ -13,6 +13,8 @@ Result: **21 passed, 0 failed, 11 skipped** (manual, or later Hina sprints).
 |---|---|
 | C1-C5, C7, C11-C14, C16-C21, C24-C28 | C6, C8, C9, C10, C15, C22, C23, C29-C32 |
 
+Rerun 2026-12-30 on Hina `4dc3287`, with a database: 21 passed, 0 failed, 11 skipped.
+
 ## Manual checks
 
 - **C9**: the module router adds no CORS, helmet or body parser, and uses Hina's pool. It keeps its
@@ -35,7 +37,7 @@ Result: **21 passed, 0 failed, 11 skipped** (manual, or later Hina sprints).
 
 ## Questions for Hina
 
-1. The host accepts 1 MB of JSON; curriculum import accepts 3 MB standalone. Can a route ask for more?
+1. The host accepts 1 MB of JSON; curriculum import accepts 3 MB standalone. Can a route ask for more? (Solved in Sensei: the file has its own content type.)
 2. `importData` cannot reach the module's file store. How should uploaded files move?
 3. Sensei keeps its own Python AI service and reaches it by `AI_SERVICES_URL`. When it is off, AI features
    answer with an error. Is that acceptable until the AI moves into the shared service?
