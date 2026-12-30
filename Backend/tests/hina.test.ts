@@ -50,6 +50,19 @@ describe("sensei as a Hina module", () => {
     expect(rows).toMatchObject([{ workspaceId: caller.workspaceId, email: null }]);
   });
 
+  it("imports a course file over Hina's 1 MB JSON limit", async () => {
+    caller = person();
+    // As Hina runs it: its own JSON parser, 1 MB, before the module.
+    const app = express().use(express.json({ limit: "1mb" })).use(module.router as never);
+    const course = { course: { name: "Big" }, groups: [{ title: "One", items: [{ type: "lesson", title: "First", text: "Read this first." }] }] };
+    const body = JSON.stringify(course) + " ".repeat(1_500_000);
+    const res = await request(app)
+      .post("/courses/import")
+      .set("content-type", "application/vnd.sensei.course+json")
+      .send(body);
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+  });
+
   it("tells its screens who is signed in", async () => {
     caller = person();
     const app = express().use(module.router as never);

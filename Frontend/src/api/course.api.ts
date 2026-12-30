@@ -145,7 +145,11 @@ export default {
   // The page shows the file's problems itself, so the request stays quiet.
   importFile: (file: CurriculumFile) =>
     apiClient
-      .post<Body<{ id: string }>>("/courses/import", file, { silent: true })
+      // Its own type: Hina reads JSON bodies itself and stops them at 1 MB.
+      .post<Body<{ id: string }>>("/courses/import", file, {
+        silent: true,
+        headers: { "Content-Type": "application/vnd.sensei.course+json" },
+      })
       .then(unwrap),
   // Editing on the page.
   makeOwn: (id: string) =>

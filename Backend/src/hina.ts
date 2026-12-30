@@ -11,6 +11,7 @@ import { useFileStore } from "./services/storage.services.js";
 import { useLogger } from "./utils/logger/logger.js";
 import type { AuthInfo, CreateModule, HinaModule, Logger } from "./hina/contract.js";
 import { moduleRouter } from "./hina/router.js";
+import { moduleSettings } from "./hina/settings.js";
 import { moduleTools } from "./hina/tools.js";
 
 // Sensei logs pino-style: an object, or a message.
@@ -32,12 +33,9 @@ const logThrough = (logger: Logger) => {
 };
 
 export const createModule: CreateModule = async (ctx): Promise<HinaModule> => {
-  useSettings({ NODE_ENV: "production", ...ctx.config });
+  useSettings({ NODE_ENV: "production", ...moduleSettings(ctx.config) });
   useLogger(logThrough(ctx.logger));
   useFileStore(ctx.files);
-  if (!ctx.config.AI_SERVICES_URL) {
-    ctx.logger.warn("AI_SERVICES_URL is not set, so AI features will not work");
-  }
   setPrisma(clientFor(ctx.db.createPool(pg.Pool), ctx.db.schema));
 
   await prepareContent();

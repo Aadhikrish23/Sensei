@@ -12,7 +12,6 @@ import { pageBody } from "../components/PageHeader";
 import Skeleton from "../components/ui/Skeleton";
 import SectionTabs from "../layouts/SectionTabs";
 import Jobs from "../pages/Jobs";
-import { setSizeLimit } from "../lib/curriculumFile";
 import { setEditorWorkers, setSandbox } from "../lib/sandbox/place";
 import CodingProblem from "../pages/CodingProblem";
 import FrontendTask from "../pages/FrontendTask";
@@ -107,7 +106,6 @@ const plugin = {
     loader.config({ paths: { vs: `${baseUrl}/_web/monaco/vs` } });
     setSandbox(`${baseUrl}/_web/sandbox/`);
     setEditorWorkers(`${baseUrl}/_web/monaco/workers/`);
-    setSizeLimit(1024 * 1024);
     return { baseUrl, fetch: fetcher };
   },
 };
