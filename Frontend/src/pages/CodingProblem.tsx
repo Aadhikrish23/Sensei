@@ -48,12 +48,50 @@ import {
   type Run,
 } from "../utils/saved";
 
+// What the node classes look like, for a problem that uses them.
+const NODES = {
+  list: "A node is ListNode(val, next).",
+  tree: "A node is TreeNode(val, left, right).",
+};
+
+// The methods the sample calls use, each with a name for what it is given.
+const methodsOf = (problem: Problem) => {
+  const found = new Map<string, string>();
+  for (const { args } of problem.samples) {
+    const [calls, given] = args as [string[], unknown[][]];
+    calls.slice(1).forEach((name, i) => {
+      const count = given[i + 1].length;
+      found.set(name, Array.from({ length: count }, (_, j) => (count === 1 ? "value" : `value${j + 1}`)).join(", "));
+    });
+  }
+  return [...found];
+};
+
 const starter = (problem: Problem, language: Language) => {
   const name = problem.entry[language];
   const params = problem.params.join(", ");
-  return language === "python"
+  const python = language === "python";
+  if (problem.shape?.kind === "class") {
+    return python
+      ? `class ${name}:\n    def __init__(self):\n        pass\n${methodsOf(problem).map(([m, params]) => `\n    def ${m}(${["self", params].filter(Boolean).join(", ")}):\n        pass\n`).join("")}`
+      : `class ${name} {\n  constructor() {}\n${methodsOf(problem).map(([m, params]) => `  ${m}(${params}) {}\n`).join("")}}\n`;
+  }
+  const kind = problem.shape?.args?.find((k) => k === "list" || k === "tree") as keyof typeof NODES | undefined;
+  const note = kind ? `${python ? "#" : "//"} ${NODES[kind]}\n` : "";
+  return note + (python
     ? `def ${name}(${params}):\n    pass\n`
-    : `function ${name}(${params}) {\n  \n}\n`;
+    : `function ${name}(${params}) {\n  \n}\n`);
+};
+
+// One value of JSON per line, a line for each argument.
+const parseInput = (text: string, count: number): unknown[] | null => {
+  const lines = text.split("\n").filter((line) => line.trim());
+  if (lines.length !== count) return null;
+  try {
+    return lines.map((line) => JSON.parse(line) as unknown);
+  } catch {
+    return null;
+  }
 };
 
 const show = (value: unknown) => JSON.stringify(value);
@@ -97,6 +135,11 @@ function Workspace({
   const markWritable = useCallback(() => setWritable(true), []);
   const [sampleRun, setSampleRun] = useState<RunOutput[] | null>(null);
   const [submission, setSubmission] = useState<Submission | null>(null);
+  // A test of the person's own: the text typed, and what running it gave.
+  const [custom, setCustom] = useState(() =>
+    problem.samples[0].args.map((a) => show(a)).join("\n"),
+  );
+  const [customRun, setCustomRun] = useState<RunOutput | "invalid" | null>(null);
   // What was pressed when the language itself could not be loaded.
   const [unavailable, setUnavailable] = useState<"run" | "submit" | null>(null);
   // Names the finished interview in the address, so a refresh opens it again.
@@ -168,6 +211,7 @@ function Workspace({
     if (interview) keepRun(startedAt, next);
     setCode(initialCode(mode, next));
     setSampleRun(null);
+    setCustomRun(null);
     setUnavailable(null);
   };
 
@@ -196,11 +240,29 @@ function Workspace({
           code,
           problem.entry[language],
           problem.samples.map((s) => s.args),
+          problem.shape,
         ),
       );
     } catch (error) {
       console.error(error);
       setSampleRun(null);
+      if (error instanceof RuntimeUnavailable) setUnavailable("run");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const runCustom = async () => {
+    const input = parseInput(custom, problem.params.length);
+    if (!input) return setCustomRun("invalid");
+    setBusy("run");
+    setUnavailable(null);
+    try {
+      const [output] = await runCode(language, code, problem.entry[language], [input], problem.shape);
+      setCustomRun(output);
+    } catch (error) {
+      console.error(error);
+      setCustomRun(null);
       if (error instanceof RuntimeUnavailable) setUnavailable("run");
     } finally {
       setBusy(null);
@@ -231,6 +293,7 @@ function Workspace({
         code,
         problem.entry[language],
         inputs,
+        problem.shape,
       );
       setTaken({ seconds: timeTakenSeconds, hints: hints.length });
       const graded = await problemApi.submit(problem.id, {
@@ -483,6 +546,47 @@ function Workspace({
                 </>
               )}
             </section>
+
+            {!waiting && !finished && (
+              <details className="rounded-xl border p-3 text-sm">
+                <summary className={`cursor-pointer ${text}`}>Your own test</summary>
+                <div className="mt-3 space-y-2">
+                  <label className={`block ${muted}`} htmlFor="custom-input">
+                    One line of JSON for each of: {problem.params.join(", ")}
+                  </label>
+                  <textarea
+                    id="custom-input"
+                    value={custom}
+                    onChange={(e) => {
+                      setCustom(e.target.value);
+                      setCustomRun(null);
+                    }}
+                    rows={problem.params.length + 1}
+                    spellCheck={false}
+                    className={`w-full font-mono ${field}`}
+                  />
+                  <button className={button} disabled={busy !== null || !writable} onClick={runCustom}>
+                    Run this test
+                  </button>
+                  <div aria-live="polite">
+                    {customRun === "invalid" ? (
+                      <p className={text}>
+                        Write {problem.params.length === 1 ? "one line" : `${problem.params.length} lines`}, each a JSON value such as [1, 2] or "text".
+                      </p>
+                    ) : (
+                      customRun && (
+                        <div className={text}>
+                          <p className="break-words font-mono">
+                            {customRun.error ?? `returned ${show(customRun.value)}`}
+                          </p>
+                          {customRun.logs && <pre className={`overflow-x-auto ${muted}`}>{customRun.logs}</pre>}
+                        </div>
+                      )
+                    )}
+                  </div>
+                </div>
+              </details>
+            )}
 
             <div aria-live="polite" className="space-y-3 empty:-mt-4">
               {unavailable && (

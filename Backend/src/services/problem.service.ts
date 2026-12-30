@@ -86,7 +86,7 @@ const detail = async (userId: string, id: string) => {
   ]);
 
   // The solution, hints and hidden tests are never part of this response.
-  const { title, difficulty, topic, statement, entry, params, samples } = problem;
+  const { title, difficulty, topic, statement, entry, params, shape, samples } = problem;
   return {
     id,
     title,
@@ -95,6 +95,7 @@ const detail = async (userId: string, id: string) => {
     statement,
     entry,
     params,
+    shape,
     samples,
     minutes: MINUTES[difficulty],
     hintCount: problem.hints.length,

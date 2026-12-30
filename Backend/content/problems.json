@@ -1450,5 +1450,582 @@
         "expected": 14
       }
     ]
+  },
+  {
+    "id": "reverse-linked-list",
+    "leetcode": "reverse-linked-list",
+    "title": "Reverse a linked list",
+    "difficulty": "easy",
+    "topic": "Linked lists",
+    "statement": "You are given the head of a singly linked list. Turn the list around so that each node points to the one before it, and return the new head.",
+    "entry": {
+      "javascript": "reverseList",
+      "python": "reverse_list"
+    },
+    "params": [
+      "head"
+    ],
+    "shape": {
+      "args": [
+        "list"
+      ],
+      "returns": "list"
+    },
+    "hints": [
+      "Each node only needs to know the node that came before it.",
+      "Walk the list once, remembering the previous node.",
+      "Save the next node, point the current one backwards, then move both forward."
+    ],
+    "idea": [
+      "Reversing a list means changing the direction of every link. Walking from the head, the node just left behind is exactly where the current node should now point.",
+      "The one thing that would be lost by changing a link is the rest of the list, so the next node is saved first. When the walk runs off the end, the last node visited is the new head."
+    ],
+    "solution": {
+      "javascript": "function reverseList(head) {\n  let previous = null;\n  while (head) {\n    const next = head.next;\n    head.next = previous;\n    previous = head;\n    head = next;\n  }\n  return previous;\n}",
+      "python": "def reverse_list(head):\n    previous = None\n    while head:\n        next_node = head.next\n        head.next = previous\n        previous = head\n        head = next_node\n    return previous"
+    },
+    "complexity": {
+      "time": "O(n)",
+      "space": "O(1)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            1,
+            2,
+            3,
+            4
+          ]
+        ],
+        "expected": [
+          4,
+          3,
+          2,
+          1
+        ]
+      },
+      {
+        "args": [
+          [
+            7,
+            7,
+            2
+          ]
+        ],
+        "expected": [
+          2,
+          7,
+          7
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          []
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          [
+            5
+          ]
+        ],
+        "expected": [
+          5
+        ]
+      },
+      {
+        "args": [
+          [
+            1,
+            2
+          ]
+        ],
+        "expected": [
+          2,
+          1
+        ]
+      },
+      {
+        "args": [
+          [
+            3,
+            1,
+            4,
+            1,
+            5,
+            9,
+            2,
+            6
+          ]
+        ],
+        "expected": [
+          6,
+          2,
+          9,
+          5,
+          1,
+          4,
+          1,
+          3
+        ]
+      },
+      {
+        "args": [
+          [
+            -1,
+            0,
+            -1
+          ]
+        ],
+        "expected": [
+          -1,
+          0,
+          -1
+        ]
+      }
+    ]
+  },
+  {
+    "id": "invert-binary-tree",
+    "leetcode": "invert-binary-tree",
+    "title": "Mirror a binary tree",
+    "difficulty": "easy",
+    "topic": "Trees",
+    "statement": "You are given the root of a binary tree. Swap the left and right child of every node, so the tree becomes its mirror image, and return the root. In the examples a tree is written level by level, with null where a child is missing.",
+    "entry": {
+      "javascript": "invertTree",
+      "python": "invert_tree"
+    },
+    "params": [
+      "root"
+    ],
+    "shape": {
+      "args": [
+        "tree"
+      ],
+      "returns": "tree"
+    },
+    "hints": [
+      "What does mirroring mean for a single node?",
+      "If both subtrees were already mirrored, one swap would finish the job.",
+      "Recurse on both children and assign them to the opposite sides."
+    ],
+    "idea": [
+      "A mirrored tree is a node whose two subtrees have changed places, each of them mirrored too. That description is already the whole recursion.",
+      "An empty tree is its own mirror, which ends the recursion. Every node is visited once, and the call stack is as deep as the tree is tall."
+    ],
+    "solution": {
+      "javascript": "function invertTree(root) {\n  if (!root) return null;\n  [root.left, root.right] = [invertTree(root.right), invertTree(root.left)];\n  return root;\n}",
+      "python": "def invert_tree(root):\n    if not root:\n        return None\n    root.left, root.right = invert_tree(root.right), invert_tree(root.left)\n    return root"
+    },
+    "complexity": {
+      "time": "O(n)",
+      "space": "O(h)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            4,
+            2,
+            7,
+            1,
+            3,
+            6,
+            9
+          ]
+        ],
+        "expected": [
+          4,
+          7,
+          2,
+          9,
+          6,
+          3,
+          1
+        ]
+      },
+      {
+        "args": [
+          [
+            1,
+            2
+          ]
+        ],
+        "expected": [
+          1,
+          null,
+          2
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          []
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          [
+            1
+          ]
+        ],
+        "expected": [
+          1
+        ]
+      },
+      {
+        "args": [
+          [
+            2,
+            1,
+            3
+          ]
+        ],
+        "expected": [
+          2,
+          3,
+          1
+        ]
+      },
+      {
+        "args": [
+          [
+            1,
+            2,
+            3,
+            null,
+            4
+          ]
+        ],
+        "expected": [
+          1,
+          3,
+          2,
+          null,
+          null,
+          4
+        ]
+      },
+      {
+        "args": [
+          [
+            1,
+            null,
+            2,
+            null,
+            3
+          ]
+        ],
+        "expected": [
+          1,
+          2,
+          null,
+          3
+        ]
+      }
+    ]
+  },
+  {
+    "id": "min-stack",
+    "leetcode": "min-stack",
+    "title": "Stack that knows its minimum",
+    "difficulty": "medium",
+    "topic": "Stacks",
+    "statement": "Write a class MinStack with four methods: push(value) adds a value, pop() removes the top one, top() returns the top one and getMin() returns the smallest value in the stack. Every method must take constant time. pop, top and getMin are only called when the stack is not empty. A test lists the calls in order, with the arguments of each.",
+    "entry": {
+      "javascript": "MinStack",
+      "python": "MinStack"
+    },
+    "params": [
+      "calls",
+      "arguments"
+    ],
+    "shape": {
+      "kind": "class"
+    },
+    "hints": [
+      "The smallest value only changes when something is pushed or popped.",
+      "Each level of the stack can remember the smallest value at or below it.",
+      "Store pairs: the value, and the minimum so far."
+    ],
+    "idea": [
+      "Searching for the minimum on demand takes too long, and keeping a single minimum fails once that value is popped, because the one before it is forgotten.",
+      "Since a stack only changes at the top, the minimum for everything below a level never changes. Saving it next to each value makes popping restore the earlier minimum by itself."
+    ],
+    "solution": {
+      "javascript": "class MinStack {\n  constructor() {\n    this.items = [];\n  }\n  push(value) {\n    const least = this.items.length ? Math.min(value, this.getMin()) : value;\n    this.items.push([value, least]);\n  }\n  pop() {\n    this.items.pop();\n  }\n  top() {\n    return this.items.at(-1)[0];\n  }\n  getMin() {\n    return this.items.at(-1)[1];\n  }\n}",
+      "python": "class MinStack:\n    def __init__(self):\n        self.items = []\n\n    def push(self, value):\n        least = min(value, self.getMin()) if self.items else value\n        self.items.append((value, least))\n\n    def pop(self):\n        self.items.pop()\n\n    def top(self):\n        return self.items[-1][0]\n\n    def getMin(self):\n        return self.items[-1][1]"
+    },
+    "complexity": {
+      "time": "O(1)",
+      "space": "O(n)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            "MinStack",
+            "push",
+            "push",
+            "push",
+            "getMin",
+            "pop",
+            "top",
+            "getMin"
+          ],
+          [
+            [],
+            [
+              5
+            ],
+            [
+              2
+            ],
+            [
+              8
+            ],
+            [],
+            [],
+            [],
+            []
+          ]
+        ],
+        "expected": [
+          null,
+          null,
+          null,
+          null,
+          2,
+          null,
+          2,
+          2
+        ]
+      },
+      {
+        "args": [
+          [
+            "MinStack",
+            "push",
+            "getMin",
+            "top"
+          ],
+          [
+            [],
+            [
+              1
+            ],
+            [],
+            []
+          ]
+        ],
+        "expected": [
+          null,
+          null,
+          1,
+          1
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [
+            "MinStack",
+            "push",
+            "push",
+            "push",
+            "getMin",
+            "pop",
+            "top",
+            "getMin"
+          ],
+          [
+            [],
+            [
+              -2
+            ],
+            [
+              0
+            ],
+            [
+              -3
+            ],
+            [],
+            [],
+            [],
+            []
+          ]
+        ],
+        "expected": [
+          null,
+          null,
+          null,
+          null,
+          -3,
+          null,
+          0,
+          -2
+        ]
+      },
+      {
+        "args": [
+          [
+            "MinStack",
+            "push",
+            "push",
+            "getMin",
+            "pop",
+            "getMin"
+          ],
+          [
+            [],
+            [
+              2
+            ],
+            [
+              2
+            ],
+            [],
+            [],
+            []
+          ]
+        ],
+        "expected": [
+          null,
+          null,
+          null,
+          2,
+          null,
+          2
+        ]
+      },
+      {
+        "args": [
+          [
+            "MinStack",
+            "push",
+            "push",
+            "push",
+            "getMin",
+            "pop",
+            "pop",
+            "getMin",
+            "top"
+          ],
+          [
+            [],
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              3
+            ],
+            [],
+            [],
+            [],
+            [],
+            []
+          ]
+        ],
+        "expected": [
+          null,
+          null,
+          null,
+          null,
+          1,
+          null,
+          null,
+          1,
+          1
+        ]
+      },
+      {
+        "args": [
+          [
+            "MinStack",
+            "push",
+            "pop",
+            "push",
+            "getMin"
+          ],
+          [
+            [],
+            [
+              3
+            ],
+            [],
+            [
+              4
+            ],
+            []
+          ]
+        ],
+        "expected": [
+          null,
+          null,
+          null,
+          null,
+          4
+        ]
+      },
+      {
+        "args": [
+          [
+            "MinStack",
+            "push",
+            "push",
+            "push",
+            "push",
+            "getMin",
+            "pop",
+            "getMin",
+            "pop",
+            "getMin"
+          ],
+          [
+            [],
+            [
+              9
+            ],
+            [
+              4
+            ],
+            [
+              7
+            ],
+            [
+              1
+            ],
+            [],
+            [],
+            [],
+            [],
+            []
+          ]
+        ],
+        "expected": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          1,
+          null,
+          4,
+          null,
+          4
+        ]
+      }
+    ]
   }
 ]

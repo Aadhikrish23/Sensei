@@ -15,6 +15,9 @@ export type Problem = {
   statement: string;
   entry: Record<Language, string>;
   params: string[];
+  // Set where the arguments or the answer are not plain JSON: linked lists,
+  // trees, or a class whose methods are called in turn.
+  shape?: { args?: ("list" | "tree" | null)[]; returns?: "list" | "tree"; kind?: "class" };
   // From a nudge to nearly the whole approach.
   hints: [string, string, string];
   // Why the solution works, a paragraph each. Sent with the solution.

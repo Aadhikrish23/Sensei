@@ -3,6 +3,13 @@ import { FRAME_DOCUMENT } from "./sources";
 
 export type Language = "javascript" | "python";
 
+// What a problem's inputs and answer really are, where plain JSON is not it.
+export interface Shape {
+  args?: (string | null)[]; // "list" or "tree" per argument
+  returns?: string;
+  kind?: "class"; // inputs are [method names, arguments of each]
+}
+
 export interface RunOutput {
   value?: unknown;
   error?: string;
@@ -64,6 +71,7 @@ export async function runCode(
   code: string,
   entry: string,
   inputs: unknown[][],
+  shape?: Shape,
 ): Promise<RunOutput[]> {
   const element = await sandbox().catch(() => {
     throw new RuntimeUnavailable(language);
@@ -138,7 +146,7 @@ export async function runCode(
     window.addEventListener("message", receive);
     limit(LOAD_LIMIT_MS, unavailable);
     element.contentWindow?.postMessage(
-      { type: "run", runId, token, language, code, entry, inputs },
+      { type: "run", runId, token, language, code, entry, inputs, shape },
       "*",
     );
   });
