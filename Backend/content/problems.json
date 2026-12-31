@@ -23918,5 +23918,3465 @@
         "expected": "FXSHRXW"
       }
     ]
+  },
+  {
+    "id": "majority-element-ii",
+    "leetcode": "majority-element-ii",
+    "title": "Values above a third",
+    "difficulty": "medium",
+    "topic": "Hashing",
+    "statement": "Return every value that appears more than n/3 times in a list of n numbers, smallest first.",
+    "entry": {
+      "javascript": "majorityElement",
+      "python": "majority_element"
+    },
+    "params": [
+      "nums"
+    ],
+    "hints": [
+      "At most two values can each take more than a third.",
+      "Keep two candidates with a counter each.",
+      "Check both candidates with a second pass."
+    ],
+    "idea": [
+      "Three different values can be thrown away together without changing which values hold more than a third, so only two candidates need to be remembered.",
+      "The voting pass cancels triples and leaves the possible winners, and a second count confirms which of them really pass the threshold."
+    ],
+    "solution": {
+      "javascript": "function majorityElement(nums) {\n  let a, b;\n  let x = 0;\n  let y = 0;\n  for (const n of nums) {\n    if (x && n === a) x++;\n    else if (y && n === b) y++;\n    else if (!x) { a = n; x = 1; }\n    else if (!y) { b = n; y = 1; }\n    else { x--; y--; }\n  }\n  const out = [];\n  for (const c of new Set([...(x ? [a] : []), ...(y ? [b] : [])])) {\n    if (nums.filter((n) => n === c).length * 3 > nums.length) out.push(c);\n  }\n  return out.sort((p, q) => p - q);\n}",
+      "python": "def majority_element(nums):\n    a = b = None\n    x = y = 0\n    for n in nums:\n        if x and n == a:\n            x += 1\n        elif y and n == b:\n            y += 1\n        elif not x:\n            a, x = n, 1\n        elif not y:\n            b, y = n, 1\n        else:\n            x -= 1\n            y -= 1\n    found = ([a] if x else []) + ([b] if y else [])\n    return sorted(c for c in set(found) if nums.count(c) * 3 > len(nums))"
+    },
+    "complexity": {
+      "time": "O(n)",
+      "space": "O(1)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            3,
+            2,
+            3
+          ]
+        ],
+        "expected": [
+          3
+        ]
+      },
+      {
+        "args": [
+          [
+            1,
+            2
+          ]
+        ],
+        "expected": [
+          1,
+          2
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          []
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          [
+            1
+          ]
+        ],
+        "expected": [
+          1
+        ]
+      },
+      {
+        "args": [
+          [
+            1,
+            1,
+            1,
+            3,
+            3,
+            2,
+            2,
+            2
+          ]
+        ],
+        "expected": [
+          1,
+          2
+        ]
+      },
+      {
+        "args": [
+          [
+            1,
+            2,
+            3,
+            4
+          ]
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          [
+            0,
+            0,
+            5,
+            5,
+            0,
+            5,
+            7
+          ]
+        ],
+        "expected": [
+          0,
+          5
+        ]
+      }
+    ]
+  },
+  {
+    "id": "range-sum-query-2d-immutable",
+    "leetcode": "range-sum-query-2d-immutable",
+    "title": "Rectangle totals",
+    "difficulty": "medium",
+    "topic": "Arrays",
+    "statement": "Design NumMatrix, built from a grid of numbers. sumRegion(r1, c1, r2, c2) returns the total of the cells from row r1, column c1 to row r2, column c2, both corners included. The grid never changes.",
+    "entry": {
+      "javascript": "NumMatrix",
+      "python": "NumMatrix"
+    },
+    "params": [
+      "calls",
+      "arguments"
+    ],
+    "shape": {
+      "kind": "class"
+    },
+    "hints": [
+      "Do the adding once, when the grid is given.",
+      "Store the total of every rectangle that starts at the top left.",
+      "A query is one big rectangle minus two strips, plus the corner removed twice."
+    ],
+    "idea": [
+      "With the total of each top left rectangle stored, any other rectangle is made from four of those totals.",
+      "Building the table costs one pass over the grid, and every query after that takes the same small time however large the rectangle is."
+    ],
+    "solution": {
+      "javascript": "class NumMatrix {\n  constructor(matrix) {\n    this.sum = [new Array(matrix[0].length + 1).fill(0)];\n    matrix.forEach((row, r) => {\n      const next = [0];\n      let run = 0;\n      row.forEach((v, c) => {\n        run += v;\n        next.push(this.sum[r][c + 1] + run);\n      });\n      this.sum.push(next);\n    });\n  }\n  sumRegion(r1, c1, r2, c2) {\n    const s = this.sum;\n    return s[r2 + 1][c2 + 1] - s[r1][c2 + 1] - s[r2 + 1][c1] + s[r1][c1];\n  }\n}",
+      "python": "class NumMatrix:\n    def __init__(self, matrix):\n        self.sum = [[0] * (len(matrix[0]) + 1)]\n        for r, row in enumerate(matrix):\n            line = [0]\n            run = 0\n            for c, v in enumerate(row):\n                run += v\n                line.append(self.sum[r][c + 1] + run)\n            self.sum.append(line)\n\n    def sumRegion(self, r1, c1, r2, c2):\n        s = self.sum\n        return s[r2 + 1][c2 + 1] - s[r1][c2 + 1] - s[r2 + 1][c1] + s[r1][c1]"
+    },
+    "complexity": {
+      "time": "O(1) per query",
+      "space": "O(rows * cols)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            "NumMatrix",
+            "sumRegion",
+            "sumRegion"
+          ],
+          [
+            [
+              [
+                [
+                  1,
+                  2
+                ],
+                [
+                  3,
+                  4
+                ]
+              ]
+            ],
+            [
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              1,
+              0,
+              1,
+              1
+            ]
+          ]
+        ],
+        "expected": [
+          null,
+          10,
+          7
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [
+            "NumMatrix",
+            "sumRegion"
+          ],
+          [
+            [
+              [
+                [
+                  5
+                ]
+              ]
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        ],
+        "expected": [
+          null,
+          5
+        ]
+      },
+      {
+        "args": [
+          [
+            "NumMatrix",
+            "sumRegion",
+            "sumRegion",
+            "sumRegion"
+          ],
+          [
+            [
+              [
+                [
+                  1,
+                  -2,
+                  3
+                ],
+                [
+                  4,
+                  5,
+                  -6
+                ],
+                [
+                  -7,
+                  8,
+                  9
+                ]
+              ]
+            ],
+            [
+              1,
+              1,
+              2,
+              2
+            ],
+            [
+              0,
+              0,
+              2,
+              0
+            ],
+            [
+              0,
+              2,
+              1,
+              2
+            ]
+          ]
+        ],
+        "expected": [
+          null,
+          16,
+          -2,
+          -3
+        ]
+      }
+    ]
+  },
+  {
+    "id": "remove-element",
+    "leetcode": "remove-element",
+    "title": "Drop every copy",
+    "difficulty": "easy",
+    "topic": "Two pointers",
+    "statement": "Remove every copy of val from the list in place, keeping the other values in their original order, and return the list.",
+    "entry": {
+      "javascript": "removeElement",
+      "python": "remove_element"
+    },
+    "params": [
+      "nums",
+      "val"
+    ],
+    "hints": [
+      "Do not build a second list.",
+      "Keep a position where the next kept value goes.",
+      "Cut off whatever is left at the end."
+    ],
+    "idea": [
+      "One index reads every value while another marks where the next value worth keeping belongs.",
+      "The writing index never passes the reading one, so nothing is overwritten before it has been read, and the leftover tail is cut off at the end."
+    ],
+    "solution": {
+      "javascript": "function removeElement(nums, val) {\n  let k = 0;\n  for (const n of nums) if (n !== val) nums[k++] = n;\n  nums.length = k;\n  return nums;\n}",
+      "python": "def remove_element(nums, val):\n    k = 0\n    for n in nums:\n        if n != val:\n            nums[k] = n\n            k += 1\n    del nums[k:]\n    return nums"
+    },
+    "complexity": {
+      "time": "O(n)",
+      "space": "O(1)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            3,
+            2,
+            2,
+            3
+          ],
+          3
+        ],
+        "expected": [
+          2,
+          2
+        ]
+      },
+      {
+        "args": [
+          [
+            0,
+            1,
+            2
+          ],
+          5
+        ],
+        "expected": [
+          0,
+          1,
+          2
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [],
+          1
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          [
+            1
+          ],
+          1
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          [
+            4,
+            4,
+            4
+          ],
+          4
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          [
+            2,
+            1,
+            2,
+            3,
+            2
+          ],
+          2
+        ],
+        "expected": [
+          1,
+          3
+        ]
+      },
+      {
+        "args": [
+          [
+            7,
+            8
+          ],
+          8
+        ],
+        "expected": [
+          7
+        ]
+      }
+    ]
+  },
+  {
+    "id": "design-hashset",
+    "leetcode": "design-hashset",
+    "title": "Build a set",
+    "difficulty": "easy",
+    "topic": "Design",
+    "statement": "Design MyHashSet without using the built in set or map. It has add(key), remove(key) and contains(key). Keys are whole numbers from 0 upwards.",
+    "entry": {
+      "javascript": "MyHashSet",
+      "python": "MyHashSet"
+    },
+    "params": [
+      "calls",
+      "arguments"
+    ],
+    "shape": {
+      "kind": "class"
+    },
+    "hints": [
+      "A key can be turned into a slot number.",
+      "Several keys may land in the same slot.",
+      "Keep a short list in each slot."
+    ],
+    "idea": [
+      "Taking the key modulo the number of slots picks one short list, and only that list has to be searched.",
+      "Adding first checks the list, so a key is never stored twice and one removal is always enough to take it out."
+    ],
+    "solution": {
+      "javascript": "class MyHashSet {\n  constructor() {\n    this.slots = Array.from({ length: 1009 }, () => []);\n  }\n  add(key) {\n    if (!this.contains(key)) this.slots[key % 1009].push(key);\n  }\n  remove(key) {\n    const slot = this.slots[key % 1009];\n    const i = slot.indexOf(key);\n    if (i >= 0) slot.splice(i, 1);\n  }\n  contains(key) {\n    return this.slots[key % 1009].includes(key);\n  }\n}",
+      "python": "class MyHashSet:\n    def __init__(self):\n        self.slots = [[] for _ in range(1009)]\n\n    def add(self, key):\n        if not self.contains(key):\n            self.slots[key % 1009].append(key)\n\n    def remove(self, key):\n        slot = self.slots[key % 1009]\n        if key in slot:\n            slot.remove(key)\n\n    def contains(self, key):\n        return key in self.slots[key % 1009]"
+    },
+    "complexity": {
+      "time": "O(1) on average",
+      "space": "O(n)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            "MyHashSet",
+            "add",
+            "add",
+            "contains",
+            "remove",
+            "contains"
+          ],
+          [
+            [],
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              1
+            ],
+            [
+              1
+            ],
+            [
+              1
+            ]
+          ]
+        ],
+        "expected": [
+          null,
+          null,
+          null,
+          true,
+          null,
+          false
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [
+            "MyHashSet",
+            "remove",
+            "contains"
+          ],
+          [
+            [],
+            [
+              5
+            ],
+            [
+              5
+            ]
+          ]
+        ],
+        "expected": [
+          null,
+          null,
+          false
+        ]
+      },
+      {
+        "args": [
+          [
+            "MyHashSet",
+            "add",
+            "add",
+            "remove",
+            "contains"
+          ],
+          [
+            [],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ]
+          ]
+        ],
+        "expected": [
+          null,
+          null,
+          null,
+          null,
+          false
+        ]
+      },
+      {
+        "args": [
+          [
+            "MyHashSet",
+            "add",
+            "add",
+            "remove",
+            "contains",
+            "contains"
+          ],
+          [
+            [],
+            [
+              0
+            ],
+            [
+              1009
+            ],
+            [
+              0
+            ],
+            [
+              1009
+            ],
+            [
+              0
+            ]
+          ]
+        ],
+        "expected": [
+          null,
+          null,
+          null,
+          null,
+          true,
+          false
+        ]
+      }
+    ]
+  },
+  {
+    "id": "design-hashmap",
+    "leetcode": "design-hashmap",
+    "title": "Build a map",
+    "difficulty": "easy",
+    "topic": "Design",
+    "statement": "Design MyHashMap without using the built in map. put(key, value) stores or replaces, get(key) returns the value or -1, and remove(key) forgets the key. Keys are whole numbers from 0 upwards.",
+    "entry": {
+      "javascript": "MyHashMap",
+      "python": "MyHashMap"
+    },
+    "params": [
+      "calls",
+      "arguments"
+    ],
+    "shape": {
+      "kind": "class"
+    },
+    "hints": [
+      "A key can be turned into a slot number.",
+      "Store the key together with its value.",
+      "Replacing means finding the pair first."
+    ],
+    "idea": [
+      "Each slot holds a short list of pairs, and the key modulo the number of slots says which list to search.",
+      "Keeping the key beside the value is what lets two keys share a slot without being mistaken for each other."
+    ],
+    "solution": {
+      "javascript": "class MyHashMap {\n  constructor() {\n    this.slots = Array.from({ length: 1009 }, () => []);\n  }\n  put(key, value) {\n    const pair = this.slots[key % 1009].find((p) => p[0] === key);\n    if (pair) pair[1] = value;\n    else this.slots[key % 1009].push([key, value]);\n  }\n  get(key) {\n    const pair = this.slots[key % 1009].find((p) => p[0] === key);\n    return pair ? pair[1] : -1;\n  }\n  remove(key) {\n    this.slots[key % 1009] = this.slots[key % 1009].filter((p) => p[0] !== key);\n  }\n}",
+      "python": "class MyHashMap:\n    def __init__(self):\n        self.slots = [[] for _ in range(1009)]\n\n    def put(self, key, value):\n        for pair in self.slots[key % 1009]:\n            if pair[0] == key:\n                pair[1] = value\n                return\n        self.slots[key % 1009].append([key, value])\n\n    def get(self, key):\n        for k, v in self.slots[key % 1009]:\n            if k == key:\n                return v\n        return -1\n\n    def remove(self, key):\n        self.slots[key % 1009] = [p for p in self.slots[key % 1009] if p[0] != key]"
+    },
+    "complexity": {
+      "time": "O(1) on average",
+      "space": "O(n)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            "MyHashMap",
+            "put",
+            "get",
+            "get",
+            "put",
+            "get",
+            "remove",
+            "get"
+          ],
+          [
+            [],
+            [
+              1,
+              5
+            ],
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              1,
+              7
+            ],
+            [
+              1
+            ],
+            [
+              1
+            ],
+            [
+              1
+            ]
+          ]
+        ],
+        "expected": [
+          null,
+          null,
+          5,
+          -1,
+          null,
+          7,
+          null,
+          -1
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [
+            "MyHashMap",
+            "remove",
+            "get"
+          ],
+          [
+            [],
+            [
+              4
+            ],
+            [
+              4
+            ]
+          ]
+        ],
+        "expected": [
+          null,
+          null,
+          -1
+        ]
+      },
+      {
+        "args": [
+          [
+            "MyHashMap",
+            "put",
+            "put",
+            "get",
+            "get",
+            "remove",
+            "get"
+          ],
+          [
+            [],
+            [
+              0,
+              0
+            ],
+            [
+              1009,
+              2
+            ],
+            [
+              0
+            ],
+            [
+              1009
+            ],
+            [
+              0
+            ],
+            [
+              1009
+            ]
+          ]
+        ],
+        "expected": [
+          null,
+          null,
+          null,
+          0,
+          2,
+          null,
+          2
+        ]
+      }
+    ]
+  },
+  {
+    "id": "sort-an-array",
+    "leetcode": "sort-an-array",
+    "title": "Sort without the library",
+    "difficulty": "medium",
+    "topic": "Sorting",
+    "statement": "Sort the numbers in ascending order in O(n log n) time without calling a sorting function.",
+    "entry": {
+      "javascript": "sortArray",
+      "python": "sort_array"
+    },
+    "params": [
+      "nums"
+    ],
+    "hints": [
+      "A list of one value is already sorted.",
+      "Split in half and sort each half.",
+      "Merge two sorted halves by taking the smaller front value."
+    ],
+    "idea": [
+      "Merge sort cuts the list in half until the pieces are trivially sorted, then joins them back in order.",
+      "There are about log n levels of halving and each level touches every value once, which gives the bound on every input, however it is arranged."
+    ],
+    "solution": {
+      "javascript": "function sortArray(nums) {\n  if (nums.length < 2) return nums;\n  const mid = nums.length >> 1;\n  const a = sortArray(nums.slice(0, mid));\n  const b = sortArray(nums.slice(mid));\n  const out = [];\n  let i = 0;\n  let j = 0;\n  while (i < a.length && j < b.length) out.push(a[i] <= b[j] ? a[i++] : b[j++]);\n  return out.concat(a.slice(i), b.slice(j));\n}",
+      "python": "def sort_array(nums):\n    if len(nums) < 2:\n        return nums\n    mid = len(nums) // 2\n    a = sort_array(nums[:mid])\n    b = sort_array(nums[mid:])\n    out = []\n    i = j = 0\n    while i < len(a) and j < len(b):\n        if a[i] <= b[j]:\n            out.append(a[i])\n            i += 1\n        else:\n            out.append(b[j])\n            j += 1\n    return out + a[i:] + b[j:]"
+    },
+    "complexity": {
+      "time": "O(n log n)",
+      "space": "O(n)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            5,
+            2,
+            3,
+            1
+          ]
+        ],
+        "expected": [
+          1,
+          2,
+          3,
+          5
+        ]
+      },
+      {
+        "args": [
+          [
+            5,
+            1,
+            1,
+            0
+          ]
+        ],
+        "expected": [
+          0,
+          1,
+          1,
+          5
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          []
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          [
+            1
+          ]
+        ],
+        "expected": [
+          1
+        ]
+      },
+      {
+        "args": [
+          [
+            -4,
+            9,
+            -4,
+            0
+          ]
+        ],
+        "expected": [
+          -4,
+          -4,
+          0,
+          9
+        ]
+      },
+      {
+        "args": [
+          [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        ],
+        "expected": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "args": [
+          [
+            9,
+            8,
+            7,
+            6,
+            5,
+            4,
+            3
+          ]
+        ],
+        "expected": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ]
+      }
+    ]
+  },
+  {
+    "id": "reverse-string",
+    "leetcode": "reverse-string",
+    "title": "Reverse in place",
+    "difficulty": "easy",
+    "topic": "Two pointers",
+    "statement": "Reverse a list of characters in place, using only a constant amount of extra space, and return it.",
+    "entry": {
+      "javascript": "reverseString",
+      "python": "reverse_string"
+    },
+    "params": [
+      "s"
+    ],
+    "hints": [
+      "The first and last characters trade places.",
+      "Then move both positions inwards.",
+      "Stop when they meet."
+    ],
+    "idea": [
+      "Every character has a mirror position on the other side of the middle, and reversing means swapping each pair once.",
+      "Two indexes start at the ends and walk towards each other. Stopping when they meet keeps any pair from being swapped back again."
+    ],
+    "solution": {
+      "javascript": "function reverseString(s) {\n  for (let i = 0, j = s.length - 1; i < j; i++, j--) [s[i], s[j]] = [s[j], s[i]];\n  return s;\n}",
+      "python": "def reverse_string(s):\n    i, j = 0, len(s) - 1\n    while i < j:\n        s[i], s[j] = s[j], s[i]\n        i += 1\n        j -= 1\n    return s"
+    },
+    "complexity": {
+      "time": "O(n)",
+      "space": "O(1)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            "h",
+            "e",
+            "y"
+          ]
+        ],
+        "expected": [
+          "y",
+          "e",
+          "h"
+        ]
+      },
+      {
+        "args": [
+          [
+            "a",
+            "b"
+          ]
+        ],
+        "expected": [
+          "b",
+          "a"
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          []
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          [
+            "x"
+          ]
+        ],
+        "expected": [
+          "x"
+        ]
+      },
+      {
+        "args": [
+          [
+            "a",
+            "b",
+            "c",
+            "d"
+          ]
+        ],
+        "expected": [
+          "d",
+          "c",
+          "b",
+          "a"
+        ]
+      },
+      {
+        "args": [
+          [
+            "n",
+            "o",
+            "o",
+            "n"
+          ]
+        ],
+        "expected": [
+          "n",
+          "o",
+          "o",
+          "n"
+        ]
+      },
+      {
+        "args": [
+          [
+            "H",
+            "i",
+            " ",
+            "!"
+          ]
+        ],
+        "expected": [
+          "!",
+          " ",
+          "i",
+          "H"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rotate-array",
+    "leetcode": "rotate-array",
+    "title": "Rotate to the right",
+    "difficulty": "medium",
+    "topic": "Two pointers",
+    "statement": "Move every value k places to the right, with values falling off the end returning to the front. Do it in place and return the list.",
+    "entry": {
+      "javascript": "rotate",
+      "python": "rotate"
+    },
+    "params": [
+      "nums",
+      "k"
+    ],
+    "hints": [
+      "k may be larger than the list.",
+      "The last k values end up in front.",
+      "Reverse the whole list, then reverse each of the two parts."
+    ],
+    "idea": [
+      "Rotating by the length changes nothing, so only the remainder of k matters.",
+      "Reversing the whole list brings the last k values to the front in the wrong order, and reversing each part again puts both back in their original order."
+    ],
+    "solution": {
+      "javascript": "function rotate(nums, k) {\n  if (!nums.length) return nums;\n  const flip = (i, j) => {\n    while (i < j) {\n      [nums[i], nums[j]] = [nums[j], nums[i]];\n      i++;\n      j--;\n    }\n  };\n  k %= nums.length;\n  flip(0, nums.length - 1);\n  flip(0, k - 1);\n  flip(k, nums.length - 1);\n  return nums;\n}",
+      "python": "def rotate(nums, k):\n    if not nums:\n        return nums\n    def flip(i, j):\n        while i < j:\n            nums[i], nums[j] = nums[j], nums[i]\n            i += 1\n            j -= 1\n    k %= len(nums)\n    flip(0, len(nums) - 1)\n    flip(0, k - 1)\n    flip(k, len(nums) - 1)\n    return nums"
+    },
+    "complexity": {
+      "time": "O(n)",
+      "space": "O(1)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          2
+        ],
+        "expected": [
+          4,
+          5,
+          1,
+          2,
+          3
+        ]
+      },
+      {
+        "args": [
+          [
+            1,
+            2
+          ],
+          3
+        ],
+        "expected": [
+          2,
+          1
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [],
+          4
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          [
+            1
+          ],
+          0
+        ],
+        "expected": [
+          1
+        ]
+      },
+      {
+        "args": [
+          [
+            1,
+            2,
+            3
+          ],
+          3
+        ],
+        "expected": [
+          1,
+          2,
+          3
+        ]
+      },
+      {
+        "args": [
+          [
+            1,
+            2,
+            3
+          ],
+          0
+        ],
+        "expected": [
+          1,
+          2,
+          3
+        ]
+      },
+      {
+        "args": [
+          [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          10
+        ],
+        "expected": [
+          5,
+          6,
+          7,
+          1,
+          2,
+          3,
+          4
+        ]
+      }
+    ]
+  },
+  {
+    "id": "merge-sorted-array",
+    "leetcode": "merge-sorted-array",
+    "title": "Merge into the first list",
+    "difficulty": "easy",
+    "topic": "Two pointers",
+    "statement": "nums1 holds m sorted values followed by n spare zeros, and nums2 holds n sorted values. Merge nums2 into nums1 so that nums1 is sorted, and return nums1.",
+    "entry": {
+      "javascript": "merge",
+      "python": "merge"
+    },
+    "params": [
+      "nums1",
+      "m",
+      "nums2",
+      "n"
+    ],
+    "hints": [
+      "Writing from the front would overwrite values you still need.",
+      "The spare space is at the back.",
+      "Place the largest remaining value last."
+    ],
+    "idea": [
+      "Filling from the back uses the spare room first, so no value of the first list is overwritten before it has been moved.",
+      "When the second list runs out, whatever remains of the first is already where it belongs, so the loop can stop there."
+    ],
+    "solution": {
+      "javascript": "function merge(nums1, m, nums2, n) {\n  let i = m - 1;\n  let j = n - 1;\n  let k = m + n - 1;\n  while (j >= 0) nums1[k--] = i >= 0 && nums1[i] > nums2[j] ? nums1[i--] : nums2[j--];\n  return nums1;\n}",
+      "python": "def merge(nums1, m, nums2, n):\n    i, j, k = m - 1, n - 1, m + n - 1\n    while j >= 0:\n        if i >= 0 and nums1[i] > nums2[j]:\n            nums1[k] = nums1[i]\n            i -= 1\n        else:\n            nums1[k] = nums2[j]\n            j -= 1\n        k -= 1\n    return nums1"
+    },
+    "complexity": {
+      "time": "O(m + n)",
+      "space": "O(1)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            1,
+            2,
+            3,
+            0,
+            0,
+            0
+          ],
+          3,
+          [
+            2,
+            5,
+            6
+          ],
+          3
+        ],
+        "expected": [
+          1,
+          2,
+          2,
+          3,
+          5,
+          6
+        ]
+      },
+      {
+        "args": [
+          [
+            1
+          ],
+          1,
+          [],
+          0
+        ],
+        "expected": [
+          1
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [
+            0
+          ],
+          0,
+          [
+            1
+          ],
+          1
+        ],
+        "expected": [
+          1
+        ]
+      },
+      {
+        "args": [
+          [
+            4,
+            5,
+            6,
+            0,
+            0,
+            0
+          ],
+          3,
+          [
+            1,
+            2,
+            3
+          ],
+          3
+        ],
+        "expected": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      },
+      {
+        "args": [
+          [
+            -1,
+            0,
+            0
+          ],
+          1,
+          [
+            -2,
+            7
+          ],
+          2
+        ],
+        "expected": [
+          -2,
+          -1,
+          7
+        ]
+      },
+      {
+        "args": [
+          [
+            2,
+            2,
+            0
+          ],
+          2,
+          [
+            2
+          ],
+          1
+        ],
+        "expected": [
+          2,
+          2,
+          2
+        ]
+      }
+    ]
+  },
+  {
+    "id": "remove-duplicates-from-sorted-array",
+    "leetcode": "remove-duplicates-from-sorted-array",
+    "title": "Keep one of each",
+    "difficulty": "easy",
+    "topic": "Two pointers",
+    "statement": "The list is in ascending order. Remove repeated values in place so that each value remains once, and return the list.",
+    "entry": {
+      "javascript": "removeDuplicates",
+      "python": "remove_duplicates"
+    },
+    "params": [
+      "nums"
+    ],
+    "hints": [
+      "Equal values sit next to each other.",
+      "Keep a value only if it differs from the last one kept.",
+      "Cut off the leftover tail."
+    ],
+    "idea": [
+      "Because the list is sorted, a value is a repeat exactly when it equals the last value that was kept.",
+      "One index writes the kept values at the front while the other reads ahead, so the work is done in a single pass without a second list."
+    ],
+    "solution": {
+      "javascript": "function removeDuplicates(nums) {\n  let k = 0;\n  for (const n of nums) if (k === 0 || nums[k - 1] !== n) nums[k++] = n;\n  nums.length = k;\n  return nums;\n}",
+      "python": "def remove_duplicates(nums):\n    k = 0\n    for n in nums:\n        if k == 0 or nums[k - 1] != n:\n            nums[k] = n\n            k += 1\n    del nums[k:]\n    return nums"
+    },
+    "complexity": {
+      "time": "O(n)",
+      "space": "O(1)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            1,
+            1,
+            2
+          ]
+        ],
+        "expected": [
+          1,
+          2
+        ]
+      },
+      {
+        "args": [
+          [
+            0,
+            0,
+            1,
+            1,
+            1,
+            2
+          ]
+        ],
+        "expected": [
+          0,
+          1,
+          2
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          []
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          [
+            5
+          ]
+        ],
+        "expected": [
+          5
+        ]
+      },
+      {
+        "args": [
+          [
+            3,
+            3,
+            3
+          ]
+        ],
+        "expected": [
+          3
+        ]
+      },
+      {
+        "args": [
+          [
+            1,
+            2,
+            3
+          ]
+        ],
+        "expected": [
+          1,
+          2,
+          3
+        ]
+      },
+      {
+        "args": [
+          [
+            -2,
+            -2,
+            0,
+            4,
+            4
+          ]
+        ],
+        "expected": [
+          -2,
+          0,
+          4
+        ]
+      }
+    ]
+  },
+  {
+    "id": "4sum",
+    "leetcode": "4sum",
+    "title": "Four that reach a total",
+    "difficulty": "medium",
+    "topic": "Two pointers",
+    "statement": "Return every distinct group of four values, taken from four different positions, that adds up to target. Write each group ascending and list the groups in lexicographic order.",
+    "entry": {
+      "javascript": "fourSum",
+      "python": "four_sum"
+    },
+    "params": [
+      "nums",
+      "target"
+    ],
+    "hints": [
+      "Sort first.",
+      "Fix two values, then search for the other pair from both ends.",
+      "Skip a value equal to the one just used in the same place."
+    ],
+    "idea": [
+      "After sorting, fixing the two smallest values leaves a pair to find with a known sum, which two indexes closing from the ends can do in one sweep.",
+      "Skipping repeated values at each of the four places stops the same group appearing twice, and the loop order already gives the groups in order."
+    ],
+    "solution": {
+      "javascript": "function fourSum(nums, target) {\n  nums.sort((a, b) => a - b);\n  const out = [];\n  const n = nums.length;\n  for (let a = 0; a < n; a++) {\n    if (a > 0 && nums[a] === nums[a - 1]) continue;\n    for (let b = a + 1; b < n; b++) {\n      if (b > a + 1 && nums[b] === nums[b - 1]) continue;\n      let i = b + 1;\n      let j = n - 1;\n      while (i < j) {\n        const s = nums[a] + nums[b] + nums[i] + nums[j];\n        if (s < target) i++;\n        else if (s > target) j--;\n        else {\n          out.push([nums[a], nums[b], nums[i], nums[j]]);\n          i++;\n          while (i < j && nums[i] === nums[i - 1]) i++;\n          j--;\n        }\n      }\n    }\n  }\n  return out;\n}",
+      "python": "def four_sum(nums, target):\n    nums.sort()\n    out = []\n    n = len(nums)\n    for a in range(n):\n        if a > 0 and nums[a] == nums[a - 1]:\n            continue\n        for b in range(a + 1, n):\n            if b > a + 1 and nums[b] == nums[b - 1]:\n                continue\n            i, j = b + 1, n - 1\n            while i < j:\n                s = nums[a] + nums[b] + nums[i] + nums[j]\n                if s < target:\n                    i += 1\n                elif s > target:\n                    j -= 1\n                else:\n                    out.append([nums[a], nums[b], nums[i], nums[j]])\n                    i += 1\n                    while i < j and nums[i] == nums[i - 1]:\n                        i += 1\n                    j -= 1\n    return out"
+    },
+    "complexity": {
+      "time": "O(n^3)",
+      "space": "O(1)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            1,
+            0,
+            -1,
+            0,
+            -2,
+            2
+          ],
+          0
+        ],
+        "expected": [
+          [
+            -2,
+            -1,
+            1,
+            2
+          ],
+          [
+            -2,
+            0,
+            0,
+            2
+          ],
+          [
+            -1,
+            0,
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          8
+        ],
+        "expected": [
+          [
+            2,
+            2,
+            2,
+            2
+          ]
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [],
+          0
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          [
+            1,
+            2,
+            3
+          ],
+          6
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          [
+            1,
+            2,
+            3,
+            4
+          ],
+          10
+        ],
+        "expected": [
+          [
+            1,
+            2,
+            3,
+            4
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            1,
+            2,
+            3,
+            4
+          ],
+          11
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          [
+            -3,
+            -1,
+            0,
+            2,
+            4,
+            5
+          ],
+          2
+        ],
+        "expected": [
+          [
+            -3,
+            -1,
+            2,
+            4
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          0
+        ],
+        "expected": [
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "find-k-closest-elements",
+    "leetcode": "find-k-closest-elements",
+    "title": "Nearest values to x",
+    "difficulty": "medium",
+    "topic": "Binary search",
+    "statement": "Given an ascending list, return the k values closest to x, in ascending order. When two values are equally close, the smaller one wins.",
+    "entry": {
+      "javascript": "findClosestElements",
+      "python": "find_closest_elements"
+    },
+    "params": [
+      "arr",
+      "k",
+      "x"
+    ],
+    "hints": [
+      "The answer is a block of neighbours.",
+      "So only its starting position is unknown.",
+      "Compare x with the value leaving the block and the value entering it."
+    ],
+    "idea": [
+      "The k closest values of a sorted list are always next to each other, which turns the question into finding where that block starts.",
+      "A binary search over starting positions works: if the value just after the block is closer than the first value inside it, the block must start further right."
+    ],
+    "solution": {
+      "javascript": "function findClosestElements(arr, k, x) {\n  let low = 0;\n  let high = arr.length - k;\n  while (low < high) {\n    const mid = (low + high) >> 1;\n    if (x - arr[mid] > arr[mid + k] - x) low = mid + 1;\n    else high = mid;\n  }\n  return arr.slice(low, low + k);\n}",
+      "python": "def find_closest_elements(arr, k, x):\n    low, high = 0, len(arr) - k\n    while low < high:\n        mid = (low + high) // 2\n        if x - arr[mid] > arr[mid + k] - x:\n            low = mid + 1\n        else:\n            high = mid\n    return arr[low:low + k]"
+    },
+    "complexity": {
+      "time": "O(log n + k)",
+      "space": "O(k)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          4,
+          3
+        ],
+        "expected": [
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "args": [
+          [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          2,
+          9
+        ],
+        "expected": [
+          4,
+          5
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [
+            1
+          ],
+          1,
+          1
+        ],
+        "expected": [
+          1
+        ]
+      },
+      {
+        "args": [
+          [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          2,
+          -7
+        ],
+        "expected": [
+          1,
+          2
+        ]
+      },
+      {
+        "args": [
+          [
+            1,
+            3,
+            5,
+            7
+          ],
+          1,
+          4
+        ],
+        "expected": [
+          3
+        ]
+      },
+      {
+        "args": [
+          [
+            1,
+            1,
+            1,
+            10,
+            10,
+            10
+          ],
+          1,
+          9
+        ],
+        "expected": [
+          10
+        ]
+      },
+      {
+        "args": [
+          [
+            0,
+            2,
+            4,
+            6,
+            8
+          ],
+          3,
+          5
+        ],
+        "expected": [
+          2,
+          4,
+          6
+        ]
+      }
+    ]
+  },
+  {
+    "id": "implement-stack-using-queues",
+    "leetcode": "implement-stack-using-queues",
+    "title": "Stack from a queue",
+    "difficulty": "easy",
+    "topic": "Design",
+    "statement": "Design MyStack using only queue operations: add at the back and take from the front. It has push(x), pop(), top() and empty().",
+    "entry": {
+      "javascript": "MyStack",
+      "python": "MyStack"
+    },
+    "params": [
+      "calls",
+      "arguments"
+    ],
+    "shape": {
+      "kind": "class"
+    },
+    "hints": [
+      "A queue gives back the oldest value first.",
+      "A stack wants the newest.",
+      "After adding, move the older values round behind it."
+    ],
+    "idea": [
+      "Rotating the queue after each push brings the new value to the front, so the front of the queue is always the top of the stack.",
+      "This makes pushing cost one step per stored value, while reading and removing the top stay immediate."
+    ],
+    "solution": {
+      "javascript": "class MyStack {\n  constructor() {\n    this.q = [];\n  }\n  push(x) {\n    this.q.push(x);\n    for (let i = 1; i < this.q.length; i++) this.q.push(this.q.shift());\n  }\n  pop() {\n    return this.q.shift();\n  }\n  top() {\n    return this.q[0];\n  }\n  empty() {\n    return this.q.length === 0;\n  }\n}",
+      "python": "from collections import deque\n\n\nclass MyStack:\n    def __init__(self):\n        self.q = deque()\n\n    def push(self, x):\n        self.q.append(x)\n        for _ in range(len(self.q) - 1):\n            self.q.append(self.q.popleft())\n\n    def pop(self):\n        return self.q.popleft()\n\n    def top(self):\n        return self.q[0]\n\n    def empty(self):\n        return not self.q"
+    },
+    "complexity": {
+      "time": "O(n) push, O(1) pop",
+      "space": "O(n)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            "MyStack",
+            "push",
+            "push",
+            "top",
+            "pop",
+            "empty"
+          ],
+          [
+            [],
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [],
+            [],
+            []
+          ]
+        ],
+        "expected": [
+          null,
+          null,
+          null,
+          2,
+          2,
+          false
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [
+            "MyStack",
+            "empty"
+          ],
+          [
+            [],
+            []
+          ]
+        ],
+        "expected": [
+          null,
+          true
+        ]
+      },
+      {
+        "args": [
+          [
+            "MyStack",
+            "push",
+            "pop",
+            "empty"
+          ],
+          [
+            [],
+            [
+              3
+            ],
+            [],
+            []
+          ]
+        ],
+        "expected": [
+          null,
+          null,
+          3,
+          true
+        ]
+      },
+      {
+        "args": [
+          [
+            "MyStack",
+            "push",
+            "push",
+            "push",
+            "pop",
+            "push",
+            "pop",
+            "pop",
+            "top"
+          ],
+          [
+            [],
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              3
+            ],
+            [],
+            [
+              4
+            ],
+            [],
+            [],
+            []
+          ]
+        ],
+        "expected": [
+          null,
+          null,
+          null,
+          null,
+          3,
+          null,
+          4,
+          2,
+          1
+        ]
+      }
+    ]
+  },
+  {
+    "id": "implement-queue-using-stacks",
+    "leetcode": "implement-queue-using-stacks",
+    "title": "Queue from two stacks",
+    "difficulty": "easy",
+    "topic": "Design",
+    "statement": "Design MyQueue using only stack operations: add to the top and take from the top. It has push(x), pop(), peek() and empty().",
+    "entry": {
+      "javascript": "MyQueue",
+      "python": "MyQueue"
+    },
+    "params": [
+      "calls",
+      "arguments"
+    ],
+    "shape": {
+      "kind": "class"
+    },
+    "hints": [
+      "A stack reverses order.",
+      "Reversing twice restores it.",
+      "Move values to a second stack only when it has run out."
+    ],
+    "idea": [
+      "One stack receives new values and a second hands them out. Pouring the first into the second reverses them, which puts the oldest on top.",
+      "Each value is moved across only once, so although a single pop can be slow, the cost averaged over many operations is constant."
+    ],
+    "solution": {
+      "javascript": "class MyQueue {\n  constructor() {\n    this.in = [];\n    this.out = [];\n  }\n  push(x) {\n    this.in.push(x);\n  }\n  peek() {\n    if (!this.out.length) while (this.in.length) this.out.push(this.in.pop());\n    return this.out[this.out.length - 1];\n  }\n  pop() {\n    this.peek();\n    return this.out.pop();\n  }\n  empty() {\n    return !this.in.length && !this.out.length;\n  }\n}",
+      "python": "class MyQueue:\n    def __init__(self):\n        self.inbox = []\n        self.outbox = []\n\n    def push(self, x):\n        self.inbox.append(x)\n\n    def peek(self):\n        if not self.outbox:\n            while self.inbox:\n                self.outbox.append(self.inbox.pop())\n        return self.outbox[-1]\n\n    def pop(self):\n        self.peek()\n        return self.outbox.pop()\n\n    def empty(self):\n        return not self.inbox and not self.outbox"
+    },
+    "complexity": {
+      "time": "O(1) amortised",
+      "space": "O(n)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            "MyQueue",
+            "push",
+            "push",
+            "peek",
+            "pop",
+            "empty"
+          ],
+          [
+            [],
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [],
+            [],
+            []
+          ]
+        ],
+        "expected": [
+          null,
+          null,
+          null,
+          1,
+          1,
+          false
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [
+            "MyQueue",
+            "empty"
+          ],
+          [
+            [],
+            []
+          ]
+        ],
+        "expected": [
+          null,
+          true
+        ]
+      },
+      {
+        "args": [
+          [
+            "MyQueue",
+            "push",
+            "pop",
+            "empty"
+          ],
+          [
+            [],
+            [
+              3
+            ],
+            [],
+            []
+          ]
+        ],
+        "expected": [
+          null,
+          null,
+          3,
+          true
+        ]
+      },
+      {
+        "args": [
+          [
+            "MyQueue",
+            "push",
+            "push",
+            "pop",
+            "push",
+            "pop",
+            "peek",
+            "pop",
+            "empty"
+          ],
+          [
+            [],
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [],
+            [
+              3
+            ],
+            [],
+            [],
+            [],
+            []
+          ]
+        ],
+        "expected": [
+          null,
+          null,
+          null,
+          1,
+          null,
+          2,
+          3,
+          3,
+          true
+        ]
+      }
+    ]
+  },
+  {
+    "id": "search-in-rotated-sorted-array-ii",
+    "leetcode": "search-in-rotated-sorted-array-ii",
+    "title": "Search a rotated list with repeats",
+    "difficulty": "medium",
+    "topic": "Binary search",
+    "statement": "An ascending list that may repeat values has been rotated by some amount. Return true if target is in it, and false otherwise.",
+    "entry": {
+      "javascript": "search",
+      "python": "search"
+    },
+    "params": [
+      "nums",
+      "target"
+    ],
+    "hints": [
+      "At least one side of the middle is in order.",
+      "Repeats can hide which side that is.",
+      "When both ends equal the middle, step both ends inwards."
+    ],
+    "idea": [
+      "Comparing the middle with an end shows which half is in order, and a simple range check then says whether the target can be in it.",
+      "If the ends and the middle are all equal nothing can be told, so one value is dropped from each end. This makes the worst case linear."
+    ],
+    "solution": {
+      "javascript": "function search(nums, target) {\n  let low = 0;\n  let high = nums.length - 1;\n  while (low <= high) {\n    const mid = (low + high) >> 1;\n    if (nums[mid] === target) return true;\n    if (nums[low] === nums[mid] && nums[mid] === nums[high]) {\n      low++;\n      high--;\n    } else if (nums[low] <= nums[mid]) {\n      if (nums[low] <= target && target < nums[mid]) high = mid - 1;\n      else low = mid + 1;\n    } else if (nums[mid] < target && target <= nums[high]) low = mid + 1;\n    else high = mid - 1;\n  }\n  return false;\n}",
+      "python": "def search(nums, target):\n    low, high = 0, len(nums) - 1\n    while low <= high:\n        mid = (low + high) // 2\n        if nums[mid] == target:\n            return True\n        if nums[low] == nums[mid] == nums[high]:\n            low += 1\n            high -= 1\n        elif nums[low] <= nums[mid]:\n            if nums[low] <= target < nums[mid]:\n                high = mid - 1\n            else:\n                low = mid + 1\n        elif nums[mid] < target <= nums[high]:\n            low = mid + 1\n        else:\n            high = mid - 1\n    return False"
+    },
+    "complexity": {
+      "time": "O(log n) on average, O(n) worst",
+      "space": "O(1)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            2,
+            5,
+            6,
+            0,
+            0,
+            1,
+            2
+          ],
+          0
+        ],
+        "expected": true
+      },
+      {
+        "args": [
+          [
+            2,
+            5,
+            6,
+            0,
+            0,
+            1,
+            2
+          ],
+          3
+        ],
+        "expected": false
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [],
+          1
+        ],
+        "expected": false
+      },
+      {
+        "args": [
+          [
+            1
+          ],
+          1
+        ],
+        "expected": true
+      },
+      {
+        "args": [
+          [
+            1,
+            0,
+            1,
+            1,
+            1
+          ],
+          0
+        ],
+        "expected": true
+      },
+      {
+        "args": [
+          [
+            1,
+            1,
+            1,
+            0,
+            1
+          ],
+          0
+        ],
+        "expected": true
+      },
+      {
+        "args": [
+          [
+            4,
+            5,
+            1,
+            2,
+            3
+          ],
+          5
+        ],
+        "expected": true
+      },
+      {
+        "args": [
+          [
+            3,
+            3,
+            3
+          ],
+          4
+        ],
+        "expected": false
+      }
+    ]
+  },
+  {
+    "id": "design-circular-queue",
+    "leetcode": "design-circular-queue",
+    "title": "Fixed size ring queue",
+    "difficulty": "medium",
+    "topic": "Design",
+    "statement": "Design MyCircularQueue holding at most k values. enQueue(x) and deQueue() return true on success and false if full or empty. Front() and Rear() return -1 when empty. isEmpty() and isFull() report the state.",
+    "entry": {
+      "javascript": "MyCircularQueue",
+      "python": "MyCircularQueue"
+    },
+    "params": [
+      "calls",
+      "arguments"
+    ],
+    "shape": {
+      "kind": "class"
+    },
+    "hints": [
+      "Reuse the space left at the front.",
+      "Keep the position of the oldest value and how many are stored.",
+      "Positions wrap around with the remainder."
+    ],
+    "idea": [
+      "A fixed block with a start position and a count describes the whole queue, and no value ever has to be shifted.",
+      "Taking positions modulo the size lets the back of the queue continue at the beginning of the block once it reaches the end."
+    ],
+    "solution": {
+      "javascript": "class MyCircularQueue {\n  constructor(k) {\n    this.data = new Array(k);\n    this.head = 0;\n    this.size = 0;\n  }\n  enQueue(x) {\n    if (this.isFull()) return false;\n    this.data[(this.head + this.size) % this.data.length] = x;\n    this.size++;\n    return true;\n  }\n  deQueue() {\n    if (this.isEmpty()) return false;\n    this.head = (this.head + 1) % this.data.length;\n    this.size--;\n    return true;\n  }\n  Front() {\n    return this.isEmpty() ? -1 : this.data[this.head];\n  }\n  Rear() {\n    return this.isEmpty() ? -1 : this.data[(this.head + this.size - 1) % this.data.length];\n  }\n  isEmpty() {\n    return this.size === 0;\n  }\n  isFull() {\n    return this.size === this.data.length;\n  }\n}",
+      "python": "class MyCircularQueue:\n    def __init__(self, k):\n        self.data = [None] * k\n        self.head = 0\n        self.size = 0\n\n    def enQueue(self, x):\n        if self.isFull():\n            return False\n        self.data[(self.head + self.size) % len(self.data)] = x\n        self.size += 1\n        return True\n\n    def deQueue(self):\n        if self.isEmpty():\n            return False\n        self.head = (self.head + 1) % len(self.data)\n        self.size -= 1\n        return True\n\n    def Front(self):\n        return -1 if self.isEmpty() else self.data[self.head]\n\n    def Rear(self):\n        return -1 if self.isEmpty() else self.data[(self.head + self.size - 1) % len(self.data)]\n\n    def isEmpty(self):\n        return self.size == 0\n\n    def isFull(self):\n        return self.size == len(self.data)"
+    },
+    "complexity": {
+      "time": "O(1)",
+      "space": "O(k)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            "MyCircularQueue",
+            "enQueue",
+            "enQueue",
+            "enQueue",
+            "Rear",
+            "isFull",
+            "deQueue",
+            "Front"
+          ],
+          [
+            [
+              2
+            ],
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              3
+            ],
+            [],
+            [],
+            [],
+            []
+          ]
+        ],
+        "expected": [
+          null,
+          true,
+          true,
+          false,
+          2,
+          true,
+          true,
+          2
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [
+            "MyCircularQueue",
+            "Front",
+            "Rear",
+            "deQueue",
+            "isEmpty"
+          ],
+          [
+            [
+              1
+            ],
+            [],
+            [],
+            [],
+            []
+          ]
+        ],
+        "expected": [
+          null,
+          -1,
+          -1,
+          false,
+          true
+        ]
+      },
+      {
+        "args": [
+          [
+            "MyCircularQueue",
+            "enQueue",
+            "enQueue",
+            "enQueue",
+            "deQueue",
+            "enQueue",
+            "Front",
+            "Rear",
+            "isFull"
+          ],
+          [
+            [
+              3
+            ],
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              3
+            ],
+            [],
+            [
+              4
+            ],
+            [],
+            [],
+            []
+          ]
+        ],
+        "expected": [
+          null,
+          true,
+          true,
+          true,
+          true,
+          true,
+          2,
+          4,
+          true
+        ]
+      }
+    ]
+  },
+  {
+    "id": "binary-tree-postorder-traversal",
+    "leetcode": "binary-tree-postorder-traversal",
+    "title": "Children before parent",
+    "difficulty": "easy",
+    "topic": "Trees",
+    "statement": "Return the values of a binary tree in postorder: the whole left subtree, then the whole right subtree, then the node itself. In the examples a tree is written level by level, with null where a child is missing.",
+    "entry": {
+      "javascript": "postorderTraversal",
+      "python": "postorder_traversal"
+    },
+    "params": [
+      "root"
+    ],
+    "shape": {
+      "args": [
+        "tree"
+      ]
+    },
+    "hints": [
+      "Each subtree is handled the same way.",
+      "Visit the node after both children.",
+      "Without recursion, collect node, right, left and reverse it."
+    ],
+    "idea": [
+      "The order is defined in terms of itself, so a short recursive function follows it directly: left, then right, then this node.",
+      "A stack can do the same without recursion by producing the mirror order, node first, and reversing the list at the end."
+    ],
+    "solution": {
+      "javascript": "function postorderTraversal(root) {\n  const out = [];\n  const stack = root ? [root] : [];\n  while (stack.length) {\n    const node = stack.pop();\n    out.push(node.val);\n    if (node.left) stack.push(node.left);\n    if (node.right) stack.push(node.right);\n  }\n  return out.reverse();\n}",
+      "python": "def postorder_traversal(root):\n    out = []\n    stack = [root] if root else []\n    while stack:\n        node = stack.pop()\n        out.append(node.val)\n        if node.left:\n            stack.append(node.left)\n        if node.right:\n            stack.append(node.right)\n    return out[::-1]"
+    },
+    "complexity": {
+      "time": "O(n)",
+      "space": "O(n)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            1,
+            null,
+            2,
+            3
+          ]
+        ],
+        "expected": [
+          3,
+          2,
+          1
+        ]
+      },
+      {
+        "args": [
+          [
+            1,
+            2,
+            3
+          ]
+        ],
+        "expected": [
+          2,
+          3,
+          1
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          []
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          [
+            7
+          ]
+        ],
+        "expected": [
+          7
+        ]
+      },
+      {
+        "args": [
+          [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        ],
+        "expected": [
+          4,
+          5,
+          2,
+          6,
+          7,
+          3,
+          1
+        ]
+      },
+      {
+        "args": [
+          [
+            1,
+            2,
+            null,
+            3,
+            null,
+            4
+          ]
+        ],
+        "expected": [
+          4,
+          3,
+          2,
+          1
+        ]
+      },
+      {
+        "args": [
+          [
+            5,
+            null,
+            6,
+            null,
+            7
+          ]
+        ],
+        "expected": [
+          7,
+          6,
+          5
+        ]
+      }
+    ]
+  },
+  {
+    "id": "delete-leaves-with-a-given-value",
+    "leetcode": "delete-leaves-with-a-given-value",
+    "title": "Prune matching leaves",
+    "difficulty": "medium",
+    "topic": "Trees",
+    "statement": "Delete every leaf whose value is target. A parent that becomes a leaf with that value must be deleted too. Return the root of what remains. In the examples a tree is written level by level, with null where a child is missing.",
+    "entry": {
+      "javascript": "removeLeafNodes",
+      "python": "remove_leaf_nodes"
+    },
+    "params": [
+      "root",
+      "target"
+    ],
+    "shape": {
+      "args": [
+        "tree"
+      ],
+      "returns": "tree"
+    },
+    "hints": [
+      "A node can only be judged after its children.",
+      "Prune both subtrees first.",
+      "Then check whether this node is now a matching leaf."
+    ],
+    "idea": [
+      "Working from the bottom up means that by the time a node is examined, everything that was going to disappear beneath it already has.",
+      "The function returns the new subtree, or nothing, and the parent stores that result, so chains of matching nodes are removed in one pass."
+    ],
+    "solution": {
+      "javascript": "function removeLeafNodes(root, target) {\n  if (!root) return null;\n  root.left = removeLeafNodes(root.left, target);\n  root.right = removeLeafNodes(root.right, target);\n  return !root.left && !root.right && root.val === target ? null : root;\n}",
+      "python": "def remove_leaf_nodes(root, target):\n    if not root:\n        return None\n    root.left = remove_leaf_nodes(root.left, target)\n    root.right = remove_leaf_nodes(root.right, target)\n    if not root.left and not root.right and root.val == target:\n        return None\n    return root"
+    },
+    "complexity": {
+      "time": "O(n)",
+      "space": "O(h)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            1,
+            2,
+            3,
+            2,
+            null,
+            2,
+            4
+          ],
+          2
+        ],
+        "expected": [
+          1,
+          null,
+          3,
+          null,
+          4
+        ]
+      },
+      {
+        "args": [
+          [
+            1,
+            3,
+            3,
+            3,
+            2
+          ],
+          3
+        ],
+        "expected": [
+          1,
+          3,
+          null,
+          null,
+          2
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [],
+          1
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          [
+            1
+          ],
+          1
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          [
+            1
+          ],
+          2
+        ],
+        "expected": [
+          1
+        ]
+      },
+      {
+        "args": [
+          [
+            1,
+            1,
+            1
+          ],
+          1
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          [
+            1,
+            2,
+            null,
+            2,
+            null,
+            2
+          ],
+          2
+        ],
+        "expected": [
+          1
+        ]
+      },
+      {
+        "args": [
+          [
+            2,
+            1,
+            3
+          ],
+          2
+        ],
+        "expected": [
+          2,
+          1,
+          3
+        ]
+      }
+    ]
+  },
+  {
+    "id": "car-pooling",
+    "leetcode": "car-pooling",
+    "title": "Will the car cope",
+    "difficulty": "medium",
+    "topic": "Intervals",
+    "statement": "A car with a fixed number of seats drives one way. Each trip is [passengers, from, to]. Return true if all trips can be served without ever exceeding the seats. Passengers leaving at a point free their seats before others board there.",
+    "entry": {
+      "javascript": "carPooling",
+      "python": "car_pooling"
+    },
+    "params": [
+      "trips",
+      "capacity"
+    ],
+    "hints": [
+      "Only the pick up and drop off points matter.",
+      "Record a gain at the start and a loss at the end.",
+      "Walk the points in order, keeping a running total."
+    ],
+    "idea": [
+      "The number on board changes only where someone boards or leaves, so those changes are all that need to be looked at.",
+      "Sorting the changes by position, with departures before arrivals at the same point, and summing them shows the load along the whole road."
+    ],
+    "solution": {
+      "javascript": "function carPooling(trips, capacity) {\n  const changes = [];\n  for (const [p, from, to] of trips) changes.push([from, p], [to, -p]);\n  changes.sort((a, b) => a[0] - b[0] || a[1] - b[1]);\n  let load = 0;\n  for (const [, d] of changes) {\n    load += d;\n    if (load > capacity) return false;\n  }\n  return true;\n}",
+      "python": "def car_pooling(trips, capacity):\n    changes = []\n    for p, start, end in trips:\n        changes.append((start, p))\n        changes.append((end, -p))\n    load = 0\n    for _, d in sorted(changes):\n        load += d\n        if load > capacity:\n            return False\n    return True"
+    },
+    "complexity": {
+      "time": "O(n log n)",
+      "space": "O(n)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            [
+              2,
+              1,
+              5
+            ],
+            [
+              3,
+              3,
+              7
+            ]
+          ],
+          4
+        ],
+        "expected": false
+      },
+      {
+        "args": [
+          [
+            [
+              2,
+              1,
+              5
+            ],
+            [
+              3,
+              3,
+              7
+            ]
+          ],
+          5
+        ],
+        "expected": true
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [],
+          1
+        ],
+        "expected": true
+      },
+      {
+        "args": [
+          [
+            [
+              2,
+              1,
+              5
+            ],
+            [
+              3,
+              5,
+              7
+            ]
+          ],
+          3
+        ],
+        "expected": true
+      },
+      {
+        "args": [
+          [
+            [
+              4,
+              0,
+              9
+            ]
+          ],
+          3
+        ],
+        "expected": false
+      },
+      {
+        "args": [
+          [
+            [
+              3,
+              2,
+              7
+            ],
+            [
+              3,
+              7,
+              9
+            ],
+            [
+              8,
+              3,
+              9
+            ]
+          ],
+          11
+        ],
+        "expected": true
+      },
+      {
+        "args": [
+          [
+            [
+              1,
+              0,
+              2
+            ],
+            [
+              1,
+              1,
+              3
+            ],
+            [
+              1,
+              2,
+              4
+            ]
+          ],
+          2
+        ],
+        "expected": true
+      }
+    ]
+  },
+  {
+    "id": "verifying-an-alien-dictionary",
+    "leetcode": "verifying-an-alien-dictionary",
+    "title": "Sorted in another alphabet",
+    "difficulty": "easy",
+    "topic": "Hashing",
+    "statement": "order lists the 26 lowercase letters in an unfamiliar alphabet. Return true if the words are already sorted by that alphabet, and false otherwise. A word comes before any longer word that begins with it.",
+    "entry": {
+      "javascript": "isAlienSorted",
+      "python": "is_alien_sorted"
+    },
+    "params": [
+      "words",
+      "order"
+    ],
+    "hints": [
+      "Give each letter its position in the new alphabet.",
+      "Only neighbouring words need comparing.",
+      "The first differing letter decides."
+    ],
+    "idea": [
+      "If every word is no greater than the one after it, the whole list is in order, so checking neighbours is enough.",
+      "For a pair, the first position where they differ settles the matter. If there is none, the shorter word has to come first."
+    ],
+    "solution": {
+      "javascript": "function isAlienSorted(words, order) {\n  const rank = {};\n  [...order].forEach((c, i) => (rank[c] = i));\n  const inOrder = (a, b) => {\n    for (let i = 0; i < a.length && i < b.length; i++) if (a[i] !== b[i]) return rank[a[i]] < rank[b[i]];\n    return a.length <= b.length;\n  };\n  return words.every((w, i) => i === 0 || inOrder(words[i - 1], w));\n}",
+      "python": "def is_alien_sorted(words, order):\n    rank = {c: i for i, c in enumerate(order)}\n    keys = [[rank[c] for c in w] for w in words]\n    return all(a <= b for a, b in zip(keys, keys[1:]))"
+    },
+    "complexity": {
+      "time": "O(total letters)",
+      "space": "O(1)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            "hello",
+            "leetcode"
+          ],
+          "hlabcdefgijkmnopqrstuvwxyz"
+        ],
+        "expected": true
+      },
+      {
+        "args": [
+          [
+            "apple",
+            "app"
+          ],
+          "abcdefghijklmnopqrstuvwxyz"
+        ],
+        "expected": false
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [],
+          "abcdefghijklmnopqrstuvwxyz"
+        ],
+        "expected": true
+      },
+      {
+        "args": [
+          [
+            "a"
+          ],
+          "zyxwvutsrqponmlkjihgfedcba"
+        ],
+        "expected": true
+      },
+      {
+        "args": [
+          [
+            "b",
+            "a"
+          ],
+          "zyxwvutsrqponmlkjihgfedcba"
+        ],
+        "expected": true
+      },
+      {
+        "args": [
+          [
+            "app",
+            "apple",
+            "apple"
+          ],
+          "abcdefghijklmnopqrstuvwxyz"
+        ],
+        "expected": true
+      },
+      {
+        "args": [
+          [
+            "word",
+            "world",
+            "row"
+          ],
+          "worldabcefghijkmnpqstuvxyz"
+        ],
+        "expected": false
+      }
+    ]
+  },
+  {
+    "id": "open-the-lock",
+    "leetcode": "open-the-lock",
+    "title": "Fewest turns to open",
+    "difficulty": "medium",
+    "topic": "Graphs",
+    "statement": "A lock has four wheels of digits 0 to 9 and starts at \"0000\". One move turns one wheel by one step, and 9 and 0 are neighbours. Return the fewest moves to reach target without ever showing a combination in deadends, or -1 if it cannot be done.",
+    "entry": {
+      "javascript": "openLock",
+      "python": "open_lock"
+    },
+    "params": [
+      "deadends",
+      "target"
+    ],
+    "hints": [
+      "Each combination is a place with eight neighbours.",
+      "Fewest moves suggests searching in rings.",
+      "Treat dead ends as already visited."
+    ],
+    "idea": [
+      "The combinations form a graph in which every move has the same cost, so a breadth first search reaches the target in the fewest moves.",
+      "Marking dead ends as seen before starting keeps the search from ever stepping onto them, and the start itself may be one of them."
+    ],
+    "solution": {
+      "javascript": "function openLock(deadends, target) {\n  const seen = new Set(deadends);\n  if (seen.has('0000')) return -1;\n  seen.add('0000');\n  let ring = ['0000'];\n  for (let moves = 0; ring.length; moves++) {\n    const next = [];\n    for (const code of ring) {\n      if (code === target) return moves;\n      for (let i = 0; i < 4; i++) {\n        for (const step of [1, 9]) {\n          const turned = code.slice(0, i) + ((Number(code[i]) + step) % 10) + code.slice(i + 1);\n          if (!seen.has(turned)) {\n            seen.add(turned);\n            next.push(turned);\n          }\n        }\n      }\n    }\n    ring = next;\n  }\n  return -1;\n}",
+      "python": "def open_lock(deadends, target):\n    seen = set(deadends)\n    if '0000' in seen:\n        return -1\n    seen.add('0000')\n    ring = ['0000']\n    moves = 0\n    while ring:\n        nxt = []\n        for code in ring:\n            if code == target:\n                return moves\n            for i in range(4):\n                for step in (1, 9):\n                    turned = code[:i] + str((int(code[i]) + step) % 10) + code[i + 1:]\n                    if turned not in seen:\n                        seen.add(turned)\n                        nxt.append(turned)\n        ring = nxt\n        moves += 1\n    return -1"
+    },
+    "complexity": {
+      "time": "O(10^4)",
+      "space": "O(10^4)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            "0201",
+            "0101",
+            "0102",
+            "1212",
+            "2002"
+          ],
+          "0202"
+        ],
+        "expected": 6
+      },
+      {
+        "args": [
+          [
+            "8888"
+          ],
+          "0009"
+        ],
+        "expected": 1
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [],
+          "0000"
+        ],
+        "expected": 0
+      },
+      {
+        "args": [
+          [
+            "0000"
+          ],
+          "1111"
+        ],
+        "expected": -1
+      },
+      {
+        "args": [
+          [],
+          "5555"
+        ],
+        "expected": 20
+      },
+      {
+        "args": [
+          [
+            "0001",
+            "0010",
+            "0100",
+            "1000",
+            "0009",
+            "0090",
+            "0900",
+            "9000"
+          ],
+          "2222"
+        ],
+        "expected": -1
+      },
+      {
+        "args": [
+          [
+            "0010"
+          ],
+          "0020"
+        ],
+        "expected": 4
+      }
+    ]
+  },
+  {
+    "id": "course-schedule-ii",
+    "leetcode": "course-schedule-ii",
+    "title": "An order for the courses",
+    "difficulty": "medium",
+    "topic": "Graphs",
+    "statement": "There are numCourses courses numbered from 0. A pair [a, b] means b must be taken before a. Return an order that takes every course, always picking the smallest numbered course that is ready. Return an empty list if no order exists.",
+    "entry": {
+      "javascript": "findOrder",
+      "python": "find_order"
+    },
+    "params": [
+      "numCourses",
+      "prerequisites"
+    ],
+    "hints": [
+      "A course is ready when nothing it needs is left.",
+      "Count the requirements of each course.",
+      "Taking a course lowers the counts of those that depend on it."
+    ],
+    "idea": [
+      "Courses with no unmet requirement can be taken now, and taking one may make others ready. Repeating this produces a valid order.",
+      "If courses remain but none is ready, they depend on each other in a circle and no order exists. Choosing the smallest ready course fixes one answer."
+    ],
+    "solution": {
+      "javascript": "function findOrder(numCourses, prerequisites) {\n  const need = new Array(numCourses).fill(0);\n  const next = Array.from({ length: numCourses }, () => []);\n  for (const [a, b] of prerequisites) {\n    need[a]++;\n    next[b].push(a);\n  }\n  const order = [];\n  while (order.length < numCourses) {\n    const course = need.indexOf(0);\n    if (course < 0) return [];\n    need[course] = -1;\n    order.push(course);\n    for (const a of next[course]) need[a]--;\n  }\n  return order;\n}",
+      "python": "def find_order(num_courses, prerequisites):\n    need = [0] * num_courses\n    nxt = [[] for _ in range(num_courses)]\n    for a, b in prerequisites:\n        need[a] += 1\n        nxt[b].append(a)\n    order = []\n    while len(order) < num_courses:\n        if 0 not in need:\n            return []\n        course = need.index(0)\n        need[course] = -1\n        order.append(course)\n        for a in nxt[course]:\n            need[a] -= 1\n    return order"
+    },
+    "complexity": {
+      "time": "O(V^2 + E)",
+      "space": "O(V + E)"
+    },
+    "samples": [
+      {
+        "args": [
+          2,
+          [
+            [
+              1,
+              0
+            ]
+          ]
+        ],
+        "expected": [
+          0,
+          1
+        ]
+      },
+      {
+        "args": [
+          2,
+          [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        ],
+        "expected": []
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          1,
+          []
+        ],
+        "expected": [
+          0
+        ]
+      },
+      {
+        "args": [
+          3,
+          []
+        ],
+        "expected": [
+          0,
+          1,
+          2
+        ]
+      },
+      {
+        "args": [
+          4,
+          [
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              3,
+              1
+            ],
+            [
+              3,
+              2
+            ]
+          ]
+        ],
+        "expected": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      {
+        "args": [
+          3,
+          [
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        ],
+        "expected": [
+          2,
+          0,
+          1
+        ]
+      },
+      {
+        "args": [
+          3,
+          [
+            [
+              2,
+              2
+            ]
+          ]
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          5,
+          [
+            [
+              0,
+              4
+            ],
+            [
+              1,
+              3
+            ]
+          ]
+        ],
+        "expected": [
+          2,
+          3,
+          1,
+          4,
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "id": "n-th-tribonacci-number",
+    "leetcode": "n-th-tribonacci-number",
+    "title": "Sum of the last three",
+    "difficulty": "easy",
+    "topic": "Dynamic programming",
+    "statement": "A sequence starts 0, 1, 1, and every later term is the sum of the three before it. Return the term at position n, counting from 0.",
+    "entry": {
+      "javascript": "tribonacci",
+      "python": "tribonacci"
+    },
+    "params": [
+      "n"
+    ],
+    "hints": [
+      "Only the last three terms matter.",
+      "Slide them forward one step at a time.",
+      "Small n is covered by the starting values."
+    ],
+    "idea": [
+      "Each term depends only on the three before it, so keeping those three is enough to produce the next one.",
+      "Sliding the window forward n times leaves the wanted term at its front, without recursion and without storing the whole sequence."
+    ],
+    "solution": {
+      "javascript": "function tribonacci(n) {\n  let [a, b, c] = [0, 1, 1];\n  for (let i = 0; i < n; i++) [a, b, c] = [b, c, a + b + c];\n  return a;\n}",
+      "python": "def tribonacci(n):\n    a, b, c = 0, 1, 1\n    for _ in range(n):\n        a, b, c = b, c, a + b + c\n    return a"
+    },
+    "complexity": {
+      "time": "O(n)",
+      "space": "O(1)"
+    },
+    "samples": [
+      {
+        "args": [
+          4
+        ],
+        "expected": 4
+      },
+      {
+        "args": [
+          0
+        ],
+        "expected": 0
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          1
+        ],
+        "expected": 1
+      },
+      {
+        "args": [
+          2
+        ],
+        "expected": 1
+      },
+      {
+        "args": [
+          3
+        ],
+        "expected": 2
+      },
+      {
+        "args": [
+          10
+        ],
+        "expected": 149
+      },
+      {
+        "args": [
+          25
+        ],
+        "expected": 1389537
+      }
+    ]
+  },
+  {
+    "id": "integer-break",
+    "leetcode": "integer-break",
+    "title": "Split for the largest product",
+    "difficulty": "medium",
+    "topic": "Dynamic programming",
+    "statement": "Split a whole number n of at least 2 into two or more positive whole numbers that add up to it, and return the largest product they can have.",
+    "entry": {
+      "javascript": "integerBreak",
+      "python": "integer_break"
+    },
+    "params": [
+      "n"
+    ],
+    "hints": [
+      "Choose the first part, then deal with the rest.",
+      "The rest may be left whole or split further.",
+      "Remember the best for each smaller number."
+    ],
+    "idea": [
+      "After taking one part off, the remainder is either used as it is or broken up again, whichever gives the larger product.",
+      "Solving every number from small to large means each remainder has already been answered by the time it is needed."
+    ],
+    "solution": {
+      "javascript": "function integerBreak(n) {\n  const best = [0, 0];\n  for (let i = 2; i <= n; i++) {\n    best[i] = 0;\n    for (let j = 1; j < i; j++) best[i] = Math.max(best[i], j * Math.max(i - j, best[i - j]));\n  }\n  return best[n];\n}",
+      "python": "def integer_break(n):\n    best = [0, 0]\n    for i in range(2, n + 1):\n        best.append(max(j * max(i - j, best[i - j]) for j in range(1, i)))\n    return best[n]"
+    },
+    "complexity": {
+      "time": "O(n^2)",
+      "space": "O(n)"
+    },
+    "samples": [
+      {
+        "args": [
+          2
+        ],
+        "expected": 1
+      },
+      {
+        "args": [
+          10
+        ],
+        "expected": 36
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          3
+        ],
+        "expected": 2
+      },
+      {
+        "args": [
+          4
+        ],
+        "expected": 4
+      },
+      {
+        "args": [
+          5
+        ],
+        "expected": 6
+      },
+      {
+        "args": [
+          8
+        ],
+        "expected": 18
+      },
+      {
+        "args": [
+          25
+        ],
+        "expected": 8748
+      }
+    ]
+  },
+  {
+    "id": "lemonade-change",
+    "leetcode": "lemonade-change",
+    "title": "Giving the right change",
+    "difficulty": "easy",
+    "topic": "Greedy",
+    "statement": "Each drink costs 5. Customers pay in turn with a 5, 10 or 20 bill, and you start with no money. Return true if every customer can be given correct change.",
+    "entry": {
+      "javascript": "lemonadeChange",
+      "python": "lemonade_change"
+    },
+    "params": [
+      "bills"
+    ],
+    "hints": [
+      "Track how many 5 and 10 bills you hold.",
+      "A 20 needs 15 back.",
+      "Give a 10 and a 5 rather than three 5s."
+    ],
+    "idea": [
+      "Only the counts of fives and tens matter, because a twenty is never handed back as change.",
+      "A five is useful for every kind of change while a ten is not, so fifteen should use a ten whenever one is available and keep the fives."
+    ],
+    "solution": {
+      "javascript": "function lemonadeChange(bills) {\n  let five = 0;\n  let ten = 0;\n  for (const bill of bills) {\n    if (bill === 5) five++;\n    else if (bill === 10) {\n      five--;\n      ten++;\n    } else if (ten > 0) {\n      ten--;\n      five--;\n    } else five -= 3;\n    if (five < 0) return false;\n  }\n  return true;\n}",
+      "python": "def lemonade_change(bills):\n    five = ten = 0\n    for bill in bills:\n        if bill == 5:\n            five += 1\n        elif bill == 10:\n            five -= 1\n            ten += 1\n        elif ten > 0:\n            ten -= 1\n            five -= 1\n        else:\n            five -= 3\n        if five < 0:\n            return False\n    return True"
+    },
+    "complexity": {
+      "time": "O(n)",
+      "space": "O(1)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            5,
+            5,
+            5,
+            10,
+            20
+          ]
+        ],
+        "expected": true
+      },
+      {
+        "args": [
+          [
+            5,
+            5,
+            10,
+            10,
+            20
+          ]
+        ],
+        "expected": false
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          []
+        ],
+        "expected": true
+      },
+      {
+        "args": [
+          [
+            10
+          ]
+        ],
+        "expected": false
+      },
+      {
+        "args": [
+          [
+            5,
+            5,
+            5,
+            20
+          ]
+        ],
+        "expected": true
+      },
+      {
+        "args": [
+          [
+            5,
+            5,
+            20
+          ]
+        ],
+        "expected": false
+      },
+      {
+        "args": [
+          [
+            5,
+            5,
+            5,
+            5,
+            10,
+            20,
+            10
+          ]
+        ],
+        "expected": true
+      }
+    ]
   }
 ]
