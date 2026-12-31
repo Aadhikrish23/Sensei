@@ -38,6 +38,7 @@ import {
   sectionTitle,
 } from "../components/ui/styles";
 import { clock } from "../utils/clock";
+import { starter } from "../lib/starter";
 import {
   readDraft,
   readLanguage,
@@ -47,41 +48,6 @@ import {
   saveRun,
   type Run,
 } from "../utils/saved";
-
-// What the node classes look like, for a problem that uses them.
-const NODES = {
-  list: "A node is ListNode(val, next).",
-  tree: "A node is TreeNode(val, left, right).",
-};
-
-// The methods the sample calls use, each with a name for what it is given.
-const methodsOf = (problem: Problem) => {
-  const found = new Map<string, string>();
-  for (const { args } of problem.samples) {
-    const [calls, given] = args as [string[], unknown[][]];
-    calls.slice(1).forEach((name, i) => {
-      const count = given[i + 1].length;
-      found.set(name, Array.from({ length: count }, (_, j) => (count === 1 ? "value" : `value${j + 1}`)).join(", "));
-    });
-  }
-  return [...found];
-};
-
-const starter = (problem: Problem, language: Language) => {
-  const name = problem.entry[language];
-  const params = problem.params.join(", ");
-  const python = language === "python";
-  if (problem.shape?.kind === "class") {
-    return python
-      ? `class ${name}:\n    def __init__(self):\n        pass\n${methodsOf(problem).map(([m, params]) => `\n    def ${m}(${["self", params].filter(Boolean).join(", ")}):\n        pass\n`).join("")}`
-      : `class ${name} {\n  constructor() {}\n${methodsOf(problem).map(([m, params]) => `  ${m}(${params}) {}\n`).join("")}}\n`;
-  }
-  const kind = problem.shape?.args?.find((k) => k === "list" || k === "tree") as keyof typeof NODES | undefined;
-  const note = kind ? `${python ? "#" : "//"} ${NODES[kind]}\n` : "";
-  return note + (python
-    ? `def ${name}(${params}):\n    pass\n`
-    : `function ${name}(${params}) {\n  \n}\n`);
-};
 
 // One value of JSON per line, a line for each argument.
 const parseInput = (text: string, count: number): unknown[] | null => {

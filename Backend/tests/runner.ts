@@ -2,7 +2,7 @@
 import { execFileSync } from "node:child_process";
 import { FRAME_DOCUMENT, PY_HARNESS } from "../../Frontend/src/lib/sandbox/sources";
 
-export type Shape = { args?: (string | null)[]; returns?: string; kind?: string };
+export type Shape = { args?: (string | null)[]; returns?: string; kind?: string; methods?: string[] };
 type Output = { value?: unknown; error?: string };
 
 const workers = () => JSON.parse(/const sources = (.+);/.exec(FRAME_DOCUMENT)![1]!) as { javascript: string };

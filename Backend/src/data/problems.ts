@@ -16,8 +16,14 @@ export type Problem = {
   entry: Record<Language, string>;
   params: string[];
   // Set where the arguments or the answer are not plain JSON: linked lists,
-  // trees, or a class whose methods are called in turn.
-  shape?: { args?: ("list" | "tree" | null)[]; returns?: "list" | "tree"; kind?: "class" };
+  // trees and graphs, a class whose methods are called in turn, or something
+  // the code is handed in place of its arguments.
+  shape?: {
+    args?: ("list" | "tree" | "lists" | "random" | "graph" | null)[];
+    returns?: "list" | "tree" | "random" | "graph" | "quad";
+    kind?: "class" | "cycle" | "codec" | "guess" | "mountain";
+    methods?: [string, string];
+  };
   // From a nudge to nearly the whole approach.
   hints: [string, string, string];
   // Why the solution works, a paragraph each. Sent with the solution.

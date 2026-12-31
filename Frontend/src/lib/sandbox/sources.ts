@@ -8,9 +8,28 @@ export const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.28.3/full/";
 const MAX_LOG = 5000;
 const MAX_VALUE = 100000;
 
-// Linked lists and trees travel as arrays; code under test gets real nodes.
+// Lists, trees and graphs travel as arrays; code under test gets real nodes.
 const JS_SHAPES = `
 const LONGEST = 10000;
+const MOST_GUESSES = 50;
+const MOST_READS = 100;
+globalThis.RandomNode = class RandomNode {
+  constructor(val = 0, next = null, random = null) { this.val = val; this.next = next; this.random = random; }
+};
+globalThis.GraphNode = class GraphNode {
+  constructor(val = 0, neighbors = []) { this.val = val; this.neighbors = neighbors; }
+};
+globalThis.QuadNode = class QuadNode {
+  constructor(val = false, isLeaf = false, topLeft = null, topRight = null, bottomLeft = null, bottomRight = null) {
+    Object.assign(this, { val, isLeaf, topLeft, topRight, bottomLeft, bottomRight });
+  }
+};
+// The nodes a solution was handed, which a copy must not give back.
+let given = new WeakSet();
+const copied = (node) => {
+  if (given.has(node)) throw new Error("Return a copy, not the original nodes");
+  return node;
+};
 globalThis.ListNode = class ListNode {
   constructor(val = 0, next = null) { this.val = val; this.next = next; }
 };
@@ -18,6 +37,26 @@ globalThis.TreeNode = class TreeNode {
   constructor(val = 0, left = null, right = null) { this.val = val; this.left = left; this.right = right; }
 };
 const toNodes = {
+  lists: (all) => all.map((values) => toNodes.list(values)),
+  // [value, index of the node that random points at, or null] for each node.
+  random: (rows) => {
+    const nodes = rows.map(([val]) => new RandomNode(val));
+    nodes.forEach((node, i) => {
+      node.next = nodes[i + 1] ?? null;
+      node.random = nodes[rows[i][1]] ?? null;
+      given.add(node);
+    });
+    return nodes[0] ?? null;
+  },
+  // The neighbours of node 1, of node 2 and so on; the answer is node 1.
+  graph: (rows) => {
+    const nodes = rows.map((_, i) => new GraphNode(i + 1));
+    nodes.forEach((node, i) => {
+      node.neighbors = rows[i].map((val) => nodes[val - 1]);
+      given.add(node);
+    });
+    return nodes[0] ?? null;
+  },
   list: (values) => values.reduceRight((next, value) => new ListNode(value, next), null),
   // Level by level, with null for a missing child.
   tree: (values) => {
@@ -35,6 +74,41 @@ const toNodes = {
   },
 };
 const fromNodes = {
+  random: (head) => {
+    const nodes = [];
+    for (let node = head; node; node = node.next) {
+      if (nodes.length === LONGEST) throw new Error("The list is too long or loops back on itself");
+      nodes.push(copied(node));
+    }
+    const at = new Map(nodes.map((node, i) => [node, i]));
+    return nodes.map((node) => {
+      if (node.random && !at.has(node.random)) throw new Error("random must point into the copy");
+      return [node.val, node.random ? at.get(node.random) : null];
+    });
+  },
+  graph: (start) => {
+    if (!start) return [];
+    const seen = new Map([[start.val, copied(start)]]);
+    const out = [];
+    for (const node of seen.values()) {
+      for (const other of node.neighbors) {
+        if (!seen.has(other.val)) seen.set(other.val, copied(other));
+        else if (seen.get(other.val) !== other) throw new Error("Make one node for each value");
+      }
+      out[node.val - 1] = node.neighbors.map((n) => n.val).sort((a, b) => a - b);
+    }
+    return out;
+  },
+  // Level by level, as [is a leaf, value]; the value of a parent does not matter.
+  quad: (root) => {
+    const queue = root ? [root] : [];
+    for (let i = 0; i < queue.length; i++) {
+      if (queue.length > LONGEST) throw new Error("The tree is too long or loops back on itself");
+      const node = queue[i];
+      if (!node.isLeaf) queue.push(node.topLeft, node.topRight, node.bottomLeft, node.bottomRight);
+    }
+    return queue.map((node) => (node.isLeaf ? [1, node.val ? 1 : 0] : [0, 1]));
+  },
   list: (head) => {
     const values = [];
     for (let node = head; node; node = node.next) {
@@ -66,8 +140,50 @@ const useClass = (Class, [methods, args]) => {
     return result === undefined ? null : result;
   });
 };
+// Problems that hand the code something other than its arguments.
+const KINDS = {
+  class: useClass,
+  // The tail is linked back to the node at this position; -1 for no cycle.
+  cycle: (solve, [values, pos]) => {
+    const head = toNodes.list(values);
+    let tail = head;
+    let entry = null;
+    for (let node = head, i = 0; node; tail = node, node = node.next, i++) {
+      if (i === pos) entry = node;
+    }
+    if (tail) tail.next = entry;
+    return solve(head);
+  },
+  // Text in between, and a second object to read it back.
+  codec: async (Codec, [value], shape) => {
+    const [write, read] = shape.methods;
+    const make = toNodes[shape.args?.[0]];
+    const sent = await new Codec()[write](make ? make(value) : value);
+    if (typeof sent !== "string") throw new Error(write + " must return a string");
+    const back = await new Codec()[read](sent);
+    return fromNodes[shape.returns] ? fromNodes[shape.returns](back) : back;
+  },
+  guess: (solve, [n, pick]) => {
+    let left = MOST_GUESSES;
+    return solve(n, (num) => {
+      if (!left--) throw new Error("Too many guesses");
+      return num > pick ? -1 : num < pick ? 1 : 0;
+    });
+  },
+  mountain: (solve, [target, values]) => {
+    let left = MOST_READS;
+    return solve(target, {
+      length: () => values.length,
+      get: (i) => {
+        if (!left--) throw new Error("Too many calls to get");
+        return values[i];
+      },
+    });
+  },
+};
 const call = async (solve, input, shape) => {
-  if (shape.kind === "class") return useClass(solve, input);
+  given = new WeakSet();
+  if (Object.hasOwn(KINDS, shape.kind)) return KINDS[shape.kind](solve, input, shape);
   const args = input.map((value, i) => {
     const make = toNodes[shape.args?.[i]];
     return make ? make(value) : value;
@@ -123,6 +239,36 @@ import json, sys
 from typing import Dict, List, Optional
 
 LONGEST = 10000
+MOST_GUESSES = 50
+MOST_READS = 100
+
+class RandomNode:
+    def __init__(self, val=0, next=None, random=None):
+        self.val = val
+        self.next = next
+        self.random = random
+
+class GraphNode:
+    def __init__(self, val=0, neighbors=None):
+        self.val = val
+        self.neighbors = [] if neighbors is None else neighbors
+
+class QuadNode:
+    def __init__(self, val=False, isLeaf=False, topLeft=None, topRight=None, bottomLeft=None, bottomRight=None):
+        self.val = val
+        self.isLeaf = isLeaf
+        self.topLeft = topLeft
+        self.topRight = topRight
+        self.bottomLeft = bottomLeft
+        self.bottomRight = bottomRight
+
+# The nodes a solution was handed, which a copy must not give back.
+_given = set()
+
+def _copied(node):
+    if node in _given:
+        raise ValueError("Return a copy, not the original nodes")
+    return node
 
 class ListNode:
     def __init__(self, val=0, next=None):
@@ -178,14 +324,131 @@ def _from_tree(root):
         values.pop()
     return values
 
-TO_NODES = {"list": _to_list, "tree": _to_tree}
-FROM_NODES = {"list": _from_list, "tree": _from_tree}
+def _to_lists(all_values):
+    return [_to_list(values) for values in all_values]
+
+def _to_random(rows):
+    nodes = [RandomNode(row[0]) for row in rows]
+    for i, node in enumerate(nodes):
+        node.next = nodes[i + 1] if i + 1 < len(nodes) else None
+        node.random = None if rows[i][1] is None else nodes[rows[i][1]]
+    _given.update(nodes)
+    return nodes[0] if nodes else None
+
+def _to_graph(rows):
+    nodes = [GraphNode(i + 1) for i in range(len(rows))]
+    for node, row in zip(nodes, rows):
+        node.neighbors = [nodes[val - 1] for val in row]
+    _given.update(nodes)
+    return nodes[0] if nodes else None
+
+def _from_random(head):
+    nodes = []
+    while head is not None:
+        if len(nodes) == LONGEST:
+            raise ValueError("The list is too long or loops back on itself")
+        nodes.append(_copied(head))
+        head = head.next
+    at = {node: i for i, node in enumerate(nodes)}
+    if any(node.random is not None and node.random not in at for node in nodes):
+        raise ValueError("random must point into the copy")
+    return [[node.val, None if node.random is None else at[node.random]] for node in nodes]
+
+def _from_graph(start):
+    if start is None:
+        return []
+    seen = {start.val: _copied(start)}
+    queue, out = [start], {}
+    for node in queue:
+        for other in node.neighbors:
+            if other.val not in seen:
+                seen[other.val] = _copied(other)
+                queue.append(other)
+            elif seen[other.val] is not other:
+                raise ValueError("Make one node for each value")
+        out[node.val - 1] = sorted(n.val for n in node.neighbors)
+    return [out[i] for i in range(len(out))]
+
+def _from_quad(root):
+    queue = [] if root is None else [root]
+    for node in queue:
+        if len(queue) > LONGEST:
+            raise ValueError("The tree is too long or loops back on itself")
+        if not node.isLeaf:
+            queue += [node.topLeft, node.topRight, node.bottomLeft, node.bottomRight]
+    return [[1, 1 if node.val else 0] if node.isLeaf else [0, 1] for node in queue]
+
+TO_NODES = {"list": _to_list, "tree": _to_tree, "lists": _to_lists, "random": _to_random, "graph": _to_graph}
+FROM_NODES = {"list": _from_list, "tree": _from_tree, "random": _from_random, "graph": _from_graph, "quad": _from_quad}
+
+# Problems that hand the code something other than its arguments.
+def _use_class(solve, args, shape):
+    methods, each = args
+    made = solve(*each[0])
+    return [None] + [getattr(made, name)(*given) for name, given in zip(methods[1:], each[1:])]
+
+# The tail is linked back to the node at this position; -1 for no cycle.
+def _use_cycle(solve, args, shape):
+    values, pos = args
+    head = node = _to_list(values)
+    tail = entry = None
+    i = 0
+    while node is not None:
+        if i == pos:
+            entry = node
+        tail, node, i = node, node.next, i + 1
+    if tail is not None:
+        tail.next = entry
+    return solve(head)
+
+# Text in between, and a second object to read it back.
+def _use_codec(codec, args, shape):
+    write, read = shape["methods"]
+    kinds = shape.get("args") or [None]
+    value = TO_NODES[kinds[0]](args[0]) if kinds[0] in TO_NODES else args[0]
+    sent = getattr(codec(), write)(value)
+    if not isinstance(sent, str):
+        raise TypeError(write + " must return a string")
+    result = getattr(codec(), read)(sent)
+    back = FROM_NODES.get(shape.get("returns"))
+    return back(result) if back else result
+
+def _use_guess(solve, args, shape):
+    n, pick = args
+    left = [MOST_GUESSES]
+
+    def guess(num):
+        if not left[0]:
+            raise ValueError("Too many guesses")
+        left[0] -= 1
+        return -1 if num > pick else 1 if num < pick else 0
+
+    return solve(n, guess)
+
+class _Mountain:
+    def __init__(self, values):
+        self._values = values
+        self._left = MOST_READS
+
+    def length(self):
+        return len(self._values)
+
+    def get(self, i):
+        if not self._left:
+            raise ValueError("Too many calls to get")
+        self._left -= 1
+        return self._values[i]
+
+def _use_mountain(solve, args, shape):
+    target, values = args
+    return solve(target, _Mountain(values))
+
+KINDS = {"class": _use_class, "cycle": _use_cycle, "codec": _use_codec, "guess": _use_guess, "mountain": _use_mountain}
 
 def _call(solve, args, shape):
-    if shape.get("kind") == "class":
-        methods, each = args
-        made = solve(*each[0])
-        return [None] + [getattr(made, name)(*given) for name, given in zip(methods[1:], each[1:])]
+    _given.clear()
+    if shape.get("kind") in KINDS:
+        return KINDS[shape["kind"]](solve, args, shape)
     kinds = shape.get("args") or []
     args = [TO_NODES[kinds[i]](a) if i < len(kinds) and kinds[i] in TO_NODES else a for i, a in enumerate(args)]
     result = solve(*args)
@@ -208,6 +471,7 @@ def __sensei_run(code, entry, args_json, shape_json="{}"):
     sys.stdout = sys.stderr = out
     try:
         scope = {"__name__": "solution", "ListNode": ListNode, "TreeNode": TreeNode,
+                 "RandomNode": RandomNode, "GraphNode": GraphNode, "QuadNode": QuadNode,
                  "List": List, "Dict": Dict, "Optional": Optional}
         exec(compile(code, "solution.py", "exec"), scope)
         if entry not in scope:

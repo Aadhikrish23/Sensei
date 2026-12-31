@@ -5,9 +5,12 @@ export type Language = "javascript" | "python";
 
 // What a problem's inputs and answer really are, where plain JSON is not it.
 export interface Shape {
-  args?: (string | null)[]; // "list" or "tree" per argument
+  args?: (string | null)[]; // "list", "tree", "lists", "random" or "graph" per argument
   returns?: string;
-  kind?: "class"; // inputs are [method names, arguments of each]
+  // Inputs that are not simply the arguments: a class's calls, a list to close
+  // into a cycle, text written and read back, a hidden number or a hidden list.
+  kind?: "class" | "cycle" | "codec" | "guess" | "mountain";
+  methods?: [string, string]; // of a codec: write, then read
 }
 
 export interface RunOutput {
