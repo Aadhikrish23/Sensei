@@ -386,26 +386,25 @@ describe("DSA checkpoint", () => {
       .set(auth)
       .send({ round: "TOPIC", courseId, moduleId, difficulty: "medium", durationMinutes: 6 });
 
-  it("needs something studied in that group first", async () => {
+  it("opens only after half the group's problems, at most eight, are done", async () => {
     const { auth } = await makeUser();
     const courseId = (await startDsa(auth).expect(201)).body.data.id;
     const course = await openCourse(auth, courseId);
     const [first, second] = course.modules;
+    const problems = first.items.filter((i: { type: string }) => i.type === "problem");
+    const needed = Math.min(8, Math.ceil(problems.length / 2));
+    const finish = (id: string) =>
+      request(app).patch(`/api/courses/items/${id}`).set(auth).send({ status: "DONE" }).expect(200);
 
-    const none = await startCheckpoint(auth, courseId, first.id);
-    expect(none.status).toBe(400);
-    expect(none.body.message).toMatch(/at least one item/);
+    for (const problem of problems.slice(0, needed - 1)) await finish(problem.id);
+    const locked = await startCheckpoint(auth, courseId, first.id);
+    expect(locked.status).toBe(409);
+    expect(locked.body.message).toMatch(/1 more/);
 
-    const problem = first.items.find((i: { type: string }) => i.type === "problem");
-    await request(app)
-      .patch(`/api/courses/items/${problem.id}`)
-      .set(auth)
-      .send({ status: "DONE" })
-      .expect(200);
-
+    await finish(problems[needed - 1].id);
     await startCheckpoint(auth, courseId, first.id).expect(201);
     // Work in one group does not unlock another.
-    await startCheckpoint(auth, courseId, second.id).expect(400);
+    await startCheckpoint(auth, courseId, second.id).expect(409);
   });
 
   it("does not use another person's module", async () => {
@@ -414,5 +413,22 @@ describe("DSA checkpoint", () => {
     const courseId = (await startDsa(owner.auth).expect(201)).body.data.id;
     const course = await openCourse(owner.auth, courseId);
     await startCheckpoint(other.auth, courseId, course.modules[0].id).expect(404);
+  });
+});
+
+describe("the course list", () => {
+  it("counts what a newer curriculum added without the course being opened", async () => {
+    const { auth } = await makeUser();
+    const courseId = (await startDsa(auth).expect(201)).body.data.id;
+    const course = await openCourse(auth, courseId);
+    const total = course.progress.total;
+    const problem = course.modules[0].items.find((i: { type: string }) => i.type === "problem");
+    // As if the course was started before this problem was added.
+    await prisma.item.delete({ where: { id: problem.id } });
+    await prisma.course.update({ where: { id: courseId }, data: { curriculumVersion: 0 } });
+
+    const list = await request(app).get("/api/courses").set(auth).expect(200);
+
+    expect(list.body.data[0].progress.total).toBe(total);
   });
 });

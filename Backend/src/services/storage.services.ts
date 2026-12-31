@@ -120,7 +120,7 @@ export async function generateSignedUrl(key: string) {
 
   // ✅ LOCAL FILE DOWNLOAD
   if (isDev()) {
-    return `http://localhost:5000/${key}`;
+    return `http://localhost:${setting("PORT") || 5000}/${key}`;
   }
 
   const command = new GetObjectCommand({
