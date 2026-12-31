@@ -30676,5 +30676,3712 @@
         ]
       }
     ]
+  },
+  {
+    "id": "reorder-list",
+    "leetcode": "reorder-list",
+    "title": "Fold the list together",
+    "difficulty": "medium",
+    "topic": "Linked lists",
+    "statement": "Rearrange a linked list in place so that it reads first, last, second, second to last, and so on. Return the head.",
+    "entry": {
+      "javascript": "reorderList",
+      "python": "reorder_list"
+    },
+    "params": [
+      "head"
+    ],
+    "shape": {
+      "args": [
+        "list"
+      ],
+      "returns": "list"
+    },
+    "hints": [
+      "Find the middle of the list.",
+      "Reverse the second half.",
+      "Weave the two halves together one node at a time."
+    ],
+    "idea": [
+      "The nodes taken from the back are needed in reverse order, which reversing the second half provides without any extra storage.",
+      "A slow and a fast pointer find the middle, and after the reversal the two halves are linked alternately until the second one is used up."
+    ],
+    "solution": {
+      "javascript": "function reorderList(head) {\n  if (!head) return head;\n  let slow = head;\n  let fast = head;\n  while (fast.next && fast.next.next) {\n    slow = slow.next;\n    fast = fast.next.next;\n  }\n  let back = null;\n  let node = slow.next;\n  slow.next = null;\n  while (node) {\n    const next = node.next;\n    node.next = back;\n    back = node;\n    node = next;\n  }\n  let front = head;\n  while (back) {\n    const a = front.next;\n    const b = back.next;\n    front.next = back;\n    back.next = a;\n    front = a;\n    back = b;\n  }\n  return head;\n}",
+      "python": "def reorder_list(head):\n    if not head:\n        return head\n    slow = fast = head\n    while fast.next and fast.next.next:\n        slow = slow.next\n        fast = fast.next.next\n    back = None\n    node = slow.next\n    slow.next = None\n    while node:\n        nxt = node.next\n        node.next = back\n        back, node = node, nxt\n    front = head\n    while back:\n        a, b = front.next, back.next\n        front.next = back\n        back.next = a\n        front, back = a, b\n    return head"
+    },
+    "complexity": {
+      "time": "O(n)",
+      "space": "O(1)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            1,
+            2,
+            3,
+            4
+          ]
+        ],
+        "expected": [
+          1,
+          4,
+          2,
+          3
+        ]
+      },
+      {
+        "args": [
+          [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        ],
+        "expected": [
+          1,
+          5,
+          2,
+          4,
+          3
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          []
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          [
+            1
+          ]
+        ],
+        "expected": [
+          1
+        ]
+      },
+      {
+        "args": [
+          [
+            1,
+            2
+          ]
+        ],
+        "expected": [
+          1,
+          2
+        ]
+      },
+      {
+        "args": [
+          [
+            1,
+            2,
+            3
+          ]
+        ],
+        "expected": [
+          1,
+          3,
+          2
+        ]
+      },
+      {
+        "args": [
+          [
+            7,
+            6,
+            5,
+            4,
+            3,
+            2,
+            1
+          ]
+        ],
+        "expected": [
+          7,
+          1,
+          6,
+          2,
+          5,
+          3,
+          4
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lfu-cache",
+    "leetcode": "lfu-cache",
+    "title": "Evict the least used",
+    "difficulty": "hard",
+    "topic": "Design",
+    "statement": "Design LFUCache with a fixed capacity. get(key) returns the value or -1. put(key, value) stores it, first evicting the least often used key if a new key does not fit; ties go to the key used longest ago. Both get and put count as a use.",
+    "entry": {
+      "javascript": "LFUCache",
+      "python": "LFUCache"
+    },
+    "params": [
+      "calls",
+      "arguments"
+    ],
+    "shape": {
+      "kind": "class"
+    },
+    "hints": [
+      "Track how often each key has been used.",
+      "Group keys by that count, in order of use.",
+      "Remember the smallest count that still has keys."
+    ],
+    "idea": [
+      "Keys with the same use count form a queue ordered by how recently they were touched, so the one to evict is at the front of the lowest queue.",
+      "Each use moves a key up to the next queue. The lowest count only rises when its queue empties, and falls back to one when a new key arrives."
+    ],
+    "solution": {
+      "javascript": "class LFUCache {\n  constructor(capacity) {\n    this.capacity = capacity;\n    this.items = new Map();\n    this.groups = new Map();\n    this.low = 0;\n  }\n  group(n) {\n    if (!this.groups.has(n)) this.groups.set(n, new Set());\n    return this.groups.get(n);\n  }\n  touch(key) {\n    const item = this.items.get(key);\n    this.group(item.n).delete(key);\n    if (this.low === item.n && !this.group(item.n).size) this.low++;\n    item.n++;\n    this.group(item.n).add(key);\n  }\n  get(key) {\n    if (!this.items.has(key)) return -1;\n    this.touch(key);\n    return this.items.get(key).value;\n  }\n  put(key, value) {\n    if (!this.capacity) return;\n    if (this.items.has(key)) {\n      this.items.get(key).value = value;\n      this.touch(key);\n      return;\n    }\n    if (this.items.size === this.capacity) {\n      const old = this.group(this.low).values().next().value;\n      this.group(this.low).delete(old);\n      this.items.delete(old);\n    }\n    this.items.set(key, { value, n: 1 });\n    this.group(1).add(key);\n    this.low = 1;\n  }\n}",
+      "python": "class LFUCache:\n    def __init__(self, capacity):\n        self.capacity = capacity\n        self.items = {}\n        self.groups = {}\n        self.low = 0\n\n    def touch(self, key):\n        item = self.items[key]\n        n = item[1]\n        del self.groups[n][key]\n        if self.low == n and not self.groups[n]:\n            self.low += 1\n        item[1] = n + 1\n        self.groups.setdefault(n + 1, {})[key] = True\n\n    def get(self, key):\n        if key not in self.items:\n            return -1\n        self.touch(key)\n        return self.items[key][0]\n\n    def put(self, key, value):\n        if not self.capacity:\n            return\n        if key in self.items:\n            self.items[key][0] = value\n            self.touch(key)\n            return\n        if len(self.items) == self.capacity:\n            old = next(iter(self.groups[self.low]))\n            del self.groups[self.low][old]\n            del self.items[old]\n        self.items[key] = [value, 1]\n        self.groups.setdefault(1, {})[key] = True\n        self.low = 1"
+    },
+    "complexity": {
+      "time": "O(1)",
+      "space": "O(capacity)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            "LFUCache",
+            "put",
+            "put",
+            "get",
+            "put",
+            "get",
+            "get"
+          ],
+          [
+            [
+              2
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              1
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              2
+            ],
+            [
+              3
+            ]
+          ]
+        ],
+        "expected": [
+          null,
+          null,
+          null,
+          1,
+          null,
+          -1,
+          3
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [
+            "LFUCache",
+            "put",
+            "get"
+          ],
+          [
+            [
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1
+            ]
+          ]
+        ],
+        "expected": [
+          null,
+          null,
+          -1
+        ]
+      },
+      {
+        "args": [
+          [
+            "LFUCache",
+            "put",
+            "put",
+            "get",
+            "get"
+          ],
+          [
+            [
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              1
+            ],
+            [
+              2
+            ]
+          ]
+        ],
+        "expected": [
+          null,
+          null,
+          null,
+          -1,
+          2
+        ]
+      },
+      {
+        "args": [
+          [
+            "LFUCache",
+            "put",
+            "put",
+            "put",
+            "put",
+            "get",
+            "get",
+            "get"
+          ],
+          [
+            [
+              2
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              1,
+              10
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              3
+            ]
+          ]
+        ],
+        "expected": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          10,
+          -1,
+          3
+        ]
+      },
+      {
+        "args": [
+          [
+            "LFUCache",
+            "put",
+            "put",
+            "get",
+            "get",
+            "put",
+            "get",
+            "get"
+          ],
+          [
+            [
+              2
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              1
+            ],
+            [
+              2
+            ]
+          ]
+        ],
+        "expected": [
+          null,
+          null,
+          null,
+          1,
+          2,
+          null,
+          -1,
+          2
+        ]
+      }
+    ]
+  },
+  {
+    "id": "word-search-ii",
+    "leetcode": "word-search-ii",
+    "title": "Find many words in a grid",
+    "difficulty": "hard",
+    "topic": "Tries",
+    "statement": "Return, in alphabetical order, every word that can be spelled by a path of neighbouring cells (up, down, left, right) in the board, using each cell at most once per word. The words are distinct.",
+    "entry": {
+      "javascript": "findWords",
+      "python": "find_words"
+    },
+    "params": [
+      "board",
+      "words"
+    ],
+    "hints": [
+      "Searching once per word repeats work.",
+      "Put all the words in a prefix tree.",
+      "Walk the board and the tree together."
+    ],
+    "idea": [
+      "A prefix tree lets one walk from a cell serve every word that starts the same way, and stops as soon as no word could continue.",
+      "Cells are marked while on the current path and restored afterwards. A word is recorded once, then removed from the tree so it is not reported twice."
+    ],
+    "solution": {
+      "javascript": "function findWords(board, words) {\n  const root = {};\n  for (const word of words) {\n    let node = root;\n    for (const c of word) node = node[c] ??= {};\n    node.word = word;\n  }\n  const found = [];\n  const walk = (r, c, node) => {\n    const letter = board[r]?.[c];\n    const next = letter && letter !== '#' && Object.hasOwn(node, letter) ? node[letter] : null;\n    if (!next) return;\n    if (next.word) {\n      found.push(next.word);\n      delete next.word;\n    }\n    board[r][c] = '#';\n    walk(r + 1, c, next);\n    walk(r - 1, c, next);\n    walk(r, c + 1, next);\n    walk(r, c - 1, next);\n    board[r][c] = letter;\n  };\n  board.forEach((row, r) => row.forEach((_, c) => walk(r, c, root)));\n  return found.sort();\n}",
+      "python": "def find_words(board, words):\n    root = {}\n    for word in words:\n        node = root\n        for c in word:\n            node = node.setdefault(c, {})\n        node['word'] = word\n    found = []\n\n    def walk(r, c, node):\n        if not (0 <= r < len(board) and 0 <= c < len(board[r])):\n            return\n        letter = board[r][c]\n        if letter == '#' or letter not in node:\n            return\n        nxt = node[letter]\n        if 'word' in nxt:\n            found.append(nxt.pop('word'))\n        board[r][c] = '#'\n        walk(r + 1, c, nxt)\n        walk(r - 1, c, nxt)\n        walk(r, c + 1, nxt)\n        walk(r, c - 1, nxt)\n        board[r][c] = letter\n\n    for r in range(len(board)):\n        for c in range(len(board[r])):\n            walk(r, c, root)\n    return sorted(found)"
+    },
+    "complexity": {
+      "time": "O(cells * 4^L)",
+      "space": "O(total letters)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            [
+              "o",
+              "a",
+              "a",
+              "n"
+            ],
+            [
+              "e",
+              "t",
+              "a",
+              "e"
+            ],
+            [
+              "i",
+              "h",
+              "k",
+              "r"
+            ],
+            [
+              "i",
+              "f",
+              "l",
+              "v"
+            ]
+          ],
+          [
+            "oath",
+            "pea",
+            "eat",
+            "rain"
+          ]
+        ],
+        "expected": [
+          "eat",
+          "oath"
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "a",
+              "b"
+            ],
+            [
+              "c",
+              "d"
+            ]
+          ],
+          [
+            "abcb"
+          ]
+        ],
+        "expected": []
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [
+            [
+              "a"
+            ]
+          ],
+          [
+            "a"
+          ]
+        ],
+        "expected": [
+          "a"
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "a"
+            ]
+          ],
+          []
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          [
+            [
+              "a",
+              "a"
+            ]
+          ],
+          [
+            "aaa"
+          ]
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          [
+            [
+              "a",
+              "b"
+            ],
+            [
+              "c",
+              "d"
+            ]
+          ],
+          [
+            "ab",
+            "abd",
+            "abdc",
+            "ad"
+          ]
+        ],
+        "expected": [
+          "ab",
+          "abd",
+          "abdc"
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "c",
+              "a",
+              "t"
+            ]
+          ],
+          [
+            "cat",
+            "ca",
+            "at",
+            "tac"
+          ]
+        ],
+        "expected": [
+          "at",
+          "ca",
+          "cat",
+          "tac"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "single-threaded-cpu",
+    "leetcode": "single-threaded-cpu",
+    "title": "One processor, many tasks",
+    "difficulty": "medium",
+    "topic": "Heaps",
+    "statement": "Task i is [enqueueTime, processingTime]. An idle processor starts the shortest waiting task, lowest index first on ties, and runs it to the end. If nothing is waiting it waits for the next arrival. Return the task indexes in the order run.",
+    "entry": {
+      "javascript": "getOrder",
+      "python": "get_order"
+    },
+    "params": [
+      "tasks"
+    ],
+    "hints": [
+      "Sort the tasks by arrival.",
+      "Keep the waiting ones ordered by length.",
+      "Jump the clock forward when nothing waits."
+    ],
+    "idea": [
+      "Simulating the processor only needs to look at moments where it becomes free, adding every task that has arrived by then to the waiting set.",
+      "A priority queue ordered by length and then index picks the next task, and the arrival order lets each task be added exactly once."
+    ],
+    "solution": {
+      "javascript": "function getOrder(tasks) {\n  const arrivals = tasks.map(([at, take], i) => [at, take, i]).sort((a, b) => a[0] - b[0] || a[2] - b[2]);\n  const waiting = [];\n  const order = [];\n  let time = 0;\n  let next = 0;\n  while (order.length < tasks.length) {\n    if (!waiting.length && time < arrivals[next][0]) time = arrivals[next][0];\n    while (next < arrivals.length && arrivals[next][0] <= time) waiting.push(arrivals[next++]);\n    let best = 0;\n    for (let i = 1; i < waiting.length; i++) {\n      const [, take, index] = waiting[i];\n      if (take < waiting[best][1] || (take === waiting[best][1] && index < waiting[best][2])) best = i;\n    }\n    const [, take, index] = waiting.splice(best, 1)[0];\n    time += take;\n    order.push(index);\n  }\n  return order;\n}",
+      "python": "import heapq\n\n\ndef get_order(tasks):\n    arrivals = sorted((at, take, i) for i, (at, take) in enumerate(tasks))\n    waiting = []\n    order = []\n    time = nxt = 0\n    while len(order) < len(tasks):\n        if not waiting and time < arrivals[nxt][0]:\n            time = arrivals[nxt][0]\n        while nxt < len(arrivals) and arrivals[nxt][0] <= time:\n            _, take, i = arrivals[nxt]\n            heapq.heappush(waiting, (take, i))\n            nxt += 1\n        take, i = heapq.heappop(waiting)\n        time += take\n        order.append(i)\n    return order"
+    },
+    "complexity": {
+      "time": "O(n log n)",
+      "space": "O(n)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              4,
+              1
+            ]
+          ]
+        ],
+        "expected": [
+          0,
+          2,
+          3,
+          1
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              7,
+              10
+            ],
+            [
+              7,
+              12
+            ],
+            [
+              7,
+              5
+            ],
+            [
+              7,
+              4
+            ],
+            [
+              7,
+              2
+            ]
+          ]
+        ],
+        "expected": [
+          4,
+          3,
+          2,
+          0,
+          1
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          []
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          [
+            [
+              5,
+              1
+            ]
+          ]
+        ],
+        "expected": [
+          0
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              10,
+              1
+            ],
+            [
+              1,
+              1
+            ]
+          ]
+        ],
+        "expected": [
+          1,
+          0
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              1,
+              3
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              1,
+              3
+            ]
+          ]
+        ],
+        "expected": [
+          0,
+          1,
+          2
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              1,
+              100
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              3,
+              1
+            ],
+            [
+              200,
+              2
+            ]
+          ]
+        ],
+        "expected": [
+          0,
+          2,
+          1,
+          3
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ipo",
+    "leetcode": "ipo",
+    "title": "Grow your capital",
+    "difficulty": "hard",
+    "topic": "Heaps",
+    "statement": "You may finish at most k projects, one at a time. Project i needs capital[i] to start and adds profits[i] to your money, which begins at w. Return the most money you can end with.",
+    "entry": {
+      "javascript": "findMaximizedCapital",
+      "python": "find_maximized_capital"
+    },
+    "params": [
+      "k",
+      "w",
+      "profits",
+      "capital"
+    ],
+    "hints": [
+      "Money never goes down.",
+      "So take the most profitable project you can afford.",
+      "More projects become affordable as you go."
+    ],
+    "idea": [
+      "Since starting a project costs nothing and money only rises, taking the best affordable profit first can never close off a later choice.",
+      "Sorting projects by the capital they need and keeping the affordable profits in a priority queue makes each round quick."
+    ],
+    "solution": {
+      "javascript": "function findMaximizedCapital(k, w, profits, capital) {\n  const projects = capital.map((c, i) => [c, profits[i]]).sort((a, b) => a[0] - b[0]);\n  const open = [];\n  let next = 0;\n  for (let done = 0; done < k; done++) {\n    while (next < projects.length && projects[next][0] <= w) open.push(projects[next++][1]);\n    if (!open.length) break;\n    let best = 0;\n    for (let i = 1; i < open.length; i++) if (open[i] > open[best]) best = i;\n    w += open.splice(best, 1)[0];\n  }\n  return w;\n}",
+      "python": "import heapq\n\n\ndef find_maximized_capital(k, w, profits, capital):\n    projects = sorted(zip(capital, profits))\n    open_profits = []\n    nxt = 0\n    for _ in range(k):\n        while nxt < len(projects) and projects[nxt][0] <= w:\n            heapq.heappush(open_profits, -projects[nxt][1])\n            nxt += 1\n        if not open_profits:\n            break\n        w -= heapq.heappop(open_profits)\n    return w"
+    },
+    "complexity": {
+      "time": "O(n log n)",
+      "space": "O(n)"
+    },
+    "samples": [
+      {
+        "args": [
+          2,
+          0,
+          [
+            1,
+            2,
+            3
+          ],
+          [
+            0,
+            1,
+            1
+          ]
+        ],
+        "expected": 4
+      },
+      {
+        "args": [
+          1,
+          0,
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "expected": 0
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          0,
+          5,
+          [
+            10
+          ],
+          [
+            0
+          ]
+        ],
+        "expected": 5
+      },
+      {
+        "args": [
+          3,
+          0,
+          [
+            1,
+            2,
+            3
+          ],
+          [
+            0,
+            1,
+            2
+          ]
+        ],
+        "expected": 6
+      },
+      {
+        "args": [
+          10,
+          2,
+          [
+            4,
+            1
+          ],
+          [
+            1,
+            3
+          ]
+        ],
+        "expected": 7
+      },
+      {
+        "args": [
+          2,
+          1,
+          [
+            5,
+            1,
+            9
+          ],
+          [
+            2,
+            1,
+            3
+          ]
+        ],
+        "expected": 7
+      },
+      {
+        "args": [
+          1,
+          7,
+          [],
+          []
+        ],
+        "expected": 7
+      }
+    ]
+  },
+  {
+    "id": "design-twitter",
+    "leetcode": "design-twitter",
+    "title": "A tiny news feed",
+    "difficulty": "medium",
+    "topic": "Design",
+    "statement": "Design Twitter. postTweet(user, tweet) posts, follow and unfollow manage who a user follows, and getNewsFeed(user) returns the ten newest tweet ids from that user and those they follow, newest first.",
+    "entry": {
+      "javascript": "Twitter",
+      "python": "Twitter"
+    },
+    "params": [
+      "calls",
+      "arguments"
+    ],
+    "shape": {
+      "kind": "class"
+    },
+    "hints": [
+      "Give every tweet a running number.",
+      "Keep a set of followed users for each person.",
+      "Gather the candidates and take the newest ten."
+    ],
+    "idea": [
+      "Each user keeps their own tweets with the order they were posted in, so a feed only has to look at the people involved.",
+      "Only the last ten tweets of each of them can appear, which keeps the set to be ordered small however long the histories are."
+    ],
+    "solution": {
+      "javascript": "class Twitter {\n  constructor() {\n    this.time = 0;\n    this.tweets = new Map();\n    this.follows = new Map();\n  }\n  postTweet(user, tweet) {\n    if (!this.tweets.has(user)) this.tweets.set(user, []);\n    this.tweets.get(user).push([this.time++, tweet]);\n  }\n  getNewsFeed(user) {\n    const people = new Set([user, ...(this.follows.get(user) ?? [])]);\n    const recent = [...people].flatMap((p) => (this.tweets.get(p) ?? []).slice(-10));\n    return recent.sort((a, b) => b[0] - a[0]).slice(0, 10).map((t) => t[1]);\n  }\n  follow(user, other) {\n    if (!this.follows.has(user)) this.follows.set(user, new Set());\n    this.follows.get(user).add(other);\n  }\n  unfollow(user, other) {\n    this.follows.get(user)?.delete(other);\n  }\n}",
+      "python": "class Twitter:\n    def __init__(self):\n        self.time = 0\n        self.tweets = {}\n        self.follows = {}\n\n    def postTweet(self, user, tweet):\n        self.tweets.setdefault(user, []).append((self.time, tweet))\n        self.time += 1\n\n    def getNewsFeed(self, user):\n        people = {user} | self.follows.get(user, set())\n        recent = [t for p in people for t in self.tweets.get(p, [])[-10:]]\n        return [tweet for _, tweet in sorted(recent, reverse=True)[:10]]\n\n    def follow(self, user, other):\n        self.follows.setdefault(user, set()).add(other)\n\n    def unfollow(self, user, other):\n        self.follows.get(user, set()).discard(other)"
+    },
+    "complexity": {
+      "time": "O(f log f) per feed",
+      "space": "O(n)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            "Twitter",
+            "postTweet",
+            "getNewsFeed",
+            "follow",
+            "postTweet",
+            "getNewsFeed",
+            "unfollow",
+            "getNewsFeed"
+          ],
+          [
+            [],
+            [
+              1,
+              5
+            ],
+            [
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              6
+            ],
+            [
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              1
+            ]
+          ]
+        ],
+        "expected": [
+          null,
+          null,
+          [
+            5
+          ],
+          null,
+          null,
+          [
+            6,
+            5
+          ],
+          null,
+          [
+            5
+          ]
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [
+            "Twitter",
+            "getNewsFeed",
+            "unfollow"
+          ],
+          [
+            [],
+            [
+              1
+            ],
+            [
+              1,
+              2
+            ]
+          ]
+        ],
+        "expected": [
+          null,
+          [],
+          null
+        ]
+      },
+      {
+        "args": [
+          [
+            "Twitter",
+            "postTweet",
+            "postTweet",
+            "postTweet",
+            "postTweet",
+            "postTweet",
+            "postTweet",
+            "postTweet",
+            "postTweet",
+            "postTweet",
+            "postTweet",
+            "postTweet",
+            "postTweet",
+            "getNewsFeed"
+          ],
+          [
+            [],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              1,
+              4
+            ],
+            [
+              1,
+              5
+            ],
+            [
+              1,
+              6
+            ],
+            [
+              1,
+              7
+            ],
+            [
+              1,
+              8
+            ],
+            [
+              1,
+              9
+            ],
+            [
+              1,
+              10
+            ],
+            [
+              1,
+              11
+            ],
+            [
+              1
+            ]
+          ]
+        ],
+        "expected": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          [
+            11,
+            10,
+            9,
+            8,
+            7,
+            6,
+            5,
+            4,
+            3,
+            2
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            "Twitter",
+            "follow",
+            "postTweet",
+            "getNewsFeed",
+            "getNewsFeed"
+          ],
+          [
+            [],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              1
+            ],
+            [
+              2
+            ]
+          ]
+        ],
+        "expected": [
+          null,
+          null,
+          null,
+          [
+            3
+          ],
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": "reorganize-string",
+    "leetcode": "reorganize-string",
+    "title": "No two alike in a row",
+    "difficulty": "medium",
+    "topic": "Greedy",
+    "statement": "Rearrange the letters of s so that no two neighbours are the same. Return the alphabetically smallest such arrangement, or an empty string if there is none.",
+    "entry": {
+      "javascript": "reorganizeString",
+      "python": "reorganize_string"
+    },
+    "params": [
+      "s"
+    ],
+    "hints": [
+      "Build the answer one letter at a time.",
+      "A choice is safe if the rest can still be arranged.",
+      "No letter may need more than every other remaining place."
+    ],
+    "idea": [
+      "The letters that remain can be arranged exactly when none appears more than half the places rounded up, with one less allowed for the letter just used.",
+      "Trying letters in alphabetical order and taking the first that leaves a solvable remainder gives the smallest arrangement without any backtracking."
+    ],
+    "solution": {
+      "javascript": "function reorganizeString(s) {\n  const count = {};\n  for (const c of s) count[c] = (count[c] ?? 0) + 1;\n  const letters = Object.keys(count).sort();\n  let out = '';\n  let last = '';\n  for (let left = s.length; left > 0; left--) {\n    const pick = letters.find((c) => {\n      if (!count[c] || c === last) return false;\n      const rest = left - 1;\n      return letters.every((o) => {\n        const n = count[o] - (o === c ? 1 : 0);\n        return n <= (o === c ? Math.floor(rest / 2) : Math.ceil(rest / 2));\n      });\n    });\n    if (!pick) return '';\n    out += pick;\n    count[pick]--;\n    last = pick;\n  }\n  return out;\n}",
+      "python": "def reorganize_string(s):\n    count = {}\n    for c in s:\n        count[c] = count.get(c, 0) + 1\n    letters = sorted(count)\n    out = []\n    last = ''\n    for left in range(len(s), 0, -1):\n        rest = left - 1\n        for c in letters:\n            if count[c] and c != last and all(count[o] - (o == c) <= (rest // 2 if o == c else (rest + 1) // 2) for o in letters):\n                break\n        else:\n            return ''\n        out.append(c)\n        count[c] -= 1\n        last = c\n    return ''.join(out)"
+    },
+    "complexity": {
+      "time": "O(n)",
+      "space": "O(1)"
+    },
+    "samples": [
+      {
+        "args": [
+          "aab"
+        ],
+        "expected": "aba"
+      },
+      {
+        "args": [
+          "aaab"
+        ],
+        "expected": ""
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          ""
+        ],
+        "expected": ""
+      },
+      {
+        "args": [
+          "z"
+        ],
+        "expected": "z"
+      },
+      {
+        "args": [
+          "vvvlo"
+        ],
+        "expected": "vlvov"
+      },
+      {
+        "args": [
+          "aabbcc"
+        ],
+        "expected": "abacbc"
+      },
+      {
+        "args": [
+          "bbbbaaacc"
+        ],
+        "expected": "abababcbc"
+      }
+    ]
+  },
+  {
+    "id": "longest-happy-string",
+    "leetcode": "longest-happy-string",
+    "title": "No three in a row",
+    "difficulty": "medium",
+    "topic": "Greedy",
+    "statement": "Using at most a letters a, b letters b and c letters c, build a string that never has the same letter three times in a row. Return the greatest length possible.",
+    "entry": {
+      "javascript": "longestDiverseString",
+      "python": "longest_diverse_string"
+    },
+    "params": [
+      "a",
+      "b",
+      "c"
+    ],
+    "hints": [
+      "Only the largest supply can be a problem.",
+      "Every other letter can separate two more of it.",
+      "Otherwise everything can be used."
+    ],
+    "idea": [
+      "The most plentiful letter can be placed in pairs, and each letter of the other two kinds opens room for one more pair.",
+      "So the most plentiful kind contributes at most twice the others plus two, and whatever that limit allows is the answer."
+    ],
+    "solution": {
+      "javascript": "function longestDiverseString(a, b, c) {\n  const total = a + b + c;\n  const rest = total - Math.max(a, b, c);\n  return Math.min(total, 3 * rest + 2);\n}",
+      "python": "def longest_diverse_string(a, b, c):\n    total = a + b + c\n    rest = total - max(a, b, c)\n    return min(total, 3 * rest + 2)"
+    },
+    "complexity": {
+      "time": "O(1)",
+      "space": "O(1)"
+    },
+    "samples": [
+      {
+        "args": [
+          1,
+          1,
+          7
+        ],
+        "expected": 8
+      },
+      {
+        "args": [
+          7,
+          1,
+          0
+        ],
+        "expected": 5
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          0,
+          0,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "args": [
+          0,
+          0,
+          5
+        ],
+        "expected": 2
+      },
+      {
+        "args": [
+          2,
+          2,
+          2
+        ],
+        "expected": 6
+      },
+      {
+        "args": [
+          4,
+          4,
+          0
+        ],
+        "expected": 8
+      },
+      {
+        "args": [
+          100,
+          1,
+          1
+        ],
+        "expected": 8
+      }
+    ]
+  },
+  {
+    "id": "word-break-ii",
+    "leetcode": "word-break-ii",
+    "title": "Every way to split",
+    "difficulty": "hard",
+    "topic": "Backtracking",
+    "statement": "Add spaces to s so that every piece is a word from wordDict, which may be reused. Return all such sentences in alphabetical order.",
+    "entry": {
+      "javascript": "wordBreak",
+      "python": "word_break"
+    },
+    "params": [
+      "s",
+      "wordDict"
+    ],
+    "hints": [
+      "Try every word as the first piece.",
+      "Then solve the remainder the same way.",
+      "Remember the sentences for each starting position."
+    ],
+    "idea": [
+      "A sentence is a first word followed by a sentence for what is left, which gives a direct recursive definition.",
+      "Storing the results for each starting position stops the same suffix being split again for every different beginning."
+    ],
+    "solution": {
+      "javascript": "function wordBreak(s, wordDict) {\n  const memo = new Map();\n  const from = (i) => {\n    if (i === s.length) return [''];\n    if (memo.has(i)) return memo.get(i);\n    const out = [];\n    for (const word of wordDict) {\n      if (!s.startsWith(word, i)) continue;\n      for (const tail of from(i + word.length)) out.push(tail ? word + ' ' + tail : word);\n    }\n    memo.set(i, out);\n    return out;\n  };\n  return s ? [...from(0)].sort() : [];\n}",
+      "python": "def word_break(s, word_dict):\n    memo = {}\n\n    def walk(i):\n        if i == len(s):\n            return ['']\n        if i not in memo:\n            memo[i] = [word + ' ' + tail if tail else word\n                       for word in word_dict if s.startswith(word, i)\n                       for tail in walk(i + len(word))]\n        return memo[i]\n\n    return sorted(walk(0)) if s else []"
+    },
+    "complexity": {
+      "time": "O(2^n)",
+      "space": "O(2^n)"
+    },
+    "samples": [
+      {
+        "args": [
+          "catsanddog",
+          [
+            "cat",
+            "cats",
+            "and",
+            "sand",
+            "dog"
+          ]
+        ],
+        "expected": [
+          "cat sand dog",
+          "cats and dog"
+        ]
+      },
+      {
+        "args": [
+          "catsandog",
+          [
+            "cats",
+            "dog",
+            "sand",
+            "and",
+            "cat"
+          ]
+        ],
+        "expected": []
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          "",
+          [
+            "a"
+          ]
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          "a",
+          [
+            "a"
+          ]
+        ],
+        "expected": [
+          "a"
+        ]
+      },
+      {
+        "args": [
+          "aaa",
+          [
+            "a",
+            "aa"
+          ]
+        ],
+        "expected": [
+          "a a a",
+          "a aa",
+          "aa a"
+        ]
+      },
+      {
+        "args": [
+          "pineapplepenapple",
+          [
+            "apple",
+            "pen",
+            "applepen",
+            "pine",
+            "pineapple"
+          ]
+        ],
+        "expected": [
+          "pine apple pen apple",
+          "pine applepen apple",
+          "pineapple pen apple"
+        ]
+      },
+      {
+        "args": [
+          "ab",
+          []
+        ],
+        "expected": []
+      }
+    ]
+  },
+  {
+    "id": "evaluate-division",
+    "leetcode": "evaluate-division",
+    "title": "Ratios from ratios",
+    "difficulty": "medium",
+    "topic": "Graphs",
+    "statement": "equations[i] = [a, b] means a / b equals values[i]. Answer each query [c, d] with c / d, or -1 if it cannot be worked out or either name is unknown.",
+    "entry": {
+      "javascript": "calcEquation",
+      "python": "calc_equation"
+    },
+    "params": [
+      "equations",
+      "values",
+      "queries"
+    ],
+    "hints": [
+      "Treat each name as a place.",
+      "An equation is a road with a multiplier, and its reverse has the inverse.",
+      "Multiply along any path between the two names."
+    ],
+    "idea": [
+      "The ratio of two names is the product of the known ratios along a chain that joins them, so the question is one of finding a path in a graph.",
+      "A search from the first name carries the running product, and reaching the second name gives the answer. Names in separate pieces cannot be compared."
+    ],
+    "solution": {
+      "javascript": "function calcEquation(equations, values, queries) {\n  const graph = new Map();\n  const link = (a, b, v) => {\n    if (!graph.has(a)) graph.set(a, []);\n    graph.get(a).push([b, v]);\n  };\n  equations.forEach(([a, b], i) => {\n    link(a, b, values[i]);\n    link(b, a, 1 / values[i]);\n  });\n  return queries.map(([c, d]) => {\n    if (!graph.has(c) || !graph.has(d)) return -1;\n    const seen = new Set([c]);\n    const stack = [[c, 1]];\n    while (stack.length) {\n      const [name, product] = stack.pop();\n      if (name === d) return product;\n      for (const [other, v] of graph.get(name)) {\n        if (seen.has(other)) continue;\n        seen.add(other);\n        stack.push([other, product * v]);\n      }\n    }\n    return -1;\n  });\n}",
+      "python": "def calc_equation(equations, values, queries):\n    graph = {}\n    for (a, b), v in zip(equations, values):\n        graph.setdefault(a, []).append((b, v))\n        graph.setdefault(b, []).append((a, 1 / v))\n\n    def ratio(c, d):\n        if c not in graph or d not in graph:\n            return -1\n        seen = {c}\n        stack = [(c, 1)]\n        while stack:\n            name, product = stack.pop()\n            if name == d:\n                return product\n            for other, v in graph[name]:\n                if other not in seen:\n                    seen.add(other)\n                    stack.append((other, product * v))\n        return -1\n\n    return [ratio(c, d) for c, d in queries]"
+    },
+    "complexity": {
+      "time": "O(q * (V + E))",
+      "space": "O(V + E)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            [
+              "a",
+              "b"
+            ],
+            [
+              "b",
+              "c"
+            ]
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            [
+              "a",
+              "c"
+            ],
+            [
+              "b",
+              "a"
+            ],
+            [
+              "a",
+              "e"
+            ],
+            [
+              "a",
+              "a"
+            ],
+            [
+              "x",
+              "x"
+            ]
+          ]
+        ],
+        "expected": [
+          8,
+          0.5,
+          -1,
+          1,
+          -1
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [],
+          [],
+          [
+            [
+              "a",
+              "a"
+            ]
+          ]
+        ],
+        "expected": [
+          -1
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "a",
+              "b"
+            ],
+            [
+              "c",
+              "d"
+            ]
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            [
+              "a",
+              "d"
+            ],
+            [
+              "d",
+              "c"
+            ]
+          ]
+        ],
+        "expected": [
+          -1,
+          0.5
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "x",
+              "y"
+            ],
+            [
+              "y",
+              "z"
+            ],
+            [
+              "z",
+              "w"
+            ]
+          ],
+          [
+            2,
+            2,
+            2
+          ],
+          [
+            [
+              "x",
+              "w"
+            ],
+            [
+              "w",
+              "x"
+            ],
+            [
+              "y",
+              "w"
+            ]
+          ]
+        ],
+        "expected": [
+          8,
+          0.125,
+          4
+        ]
+      }
+    ]
+  },
+  {
+    "id": "reconstruct-itinerary",
+    "leetcode": "reconstruct-itinerary",
+    "title": "Use every ticket once",
+    "difficulty": "hard",
+    "topic": "Graphs",
+    "statement": "Each ticket is [from, to]. Starting at JFK, use every ticket exactly once. Return the airports in order, choosing the alphabetically smallest route if several work. At least one route exists.",
+    "entry": {
+      "javascript": "findItinerary",
+      "python": "find_itinerary"
+    },
+    "params": [
+      "tickets"
+    ],
+    "hints": [
+      "Tickets are edges, and each is used once.",
+      "Always take the smallest destination first.",
+      "Add an airport only when it has no tickets left."
+    ],
+    "idea": [
+      "Following the smallest ticket until stuck can only end at the final airport of the route, so that airport is recorded first.",
+      "Backing up and recording each airport once its tickets are used builds the route from the end, and any side loops slot into the right place."
+    ],
+    "solution": {
+      "javascript": "function findItinerary(tickets) {\n  const next = new Map();\n  for (const [a, b] of tickets) {\n    if (!next.has(a)) next.set(a, []);\n    next.get(a).push(b);\n  }\n  for (const list of next.values()) list.sort().reverse();\n  const stack = ['JFK'];\n  const route = [];\n  while (stack.length) {\n    const here = stack[stack.length - 1];\n    if (next.get(here)?.length) stack.push(next.get(here).pop());\n    else route.push(stack.pop());\n  }\n  return route.reverse();\n}",
+      "python": "def find_itinerary(tickets):\n    nxt = {}\n    for a, b in sorted(tickets, reverse=True):\n        nxt.setdefault(a, []).append(b)\n    stack = ['JFK']\n    route = []\n    while stack:\n        if nxt.get(stack[-1]):\n            stack.append(nxt[stack[-1]].pop())\n        else:\n            route.append(stack.pop())\n    return route[::-1]"
+    },
+    "complexity": {
+      "time": "O(E log E)",
+      "space": "O(E)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            [
+              "MUC",
+              "LHR"
+            ],
+            [
+              "JFK",
+              "MUC"
+            ],
+            [
+              "SFO",
+              "SJC"
+            ],
+            [
+              "LHR",
+              "SFO"
+            ]
+          ]
+        ],
+        "expected": [
+          "JFK",
+          "MUC",
+          "LHR",
+          "SFO",
+          "SJC"
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "JFK",
+              "KUL"
+            ],
+            [
+              "JFK",
+              "NRT"
+            ],
+            [
+              "NRT",
+              "JFK"
+            ]
+          ]
+        ],
+        "expected": [
+          "JFK",
+          "NRT",
+          "JFK",
+          "KUL"
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          []
+        ],
+        "expected": [
+          "JFK"
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "JFK",
+              "ATL"
+            ]
+          ]
+        ],
+        "expected": [
+          "JFK",
+          "ATL"
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "JFK",
+              "SFO"
+            ],
+            [
+              "JFK",
+              "ATL"
+            ],
+            [
+              "SFO",
+              "ATL"
+            ],
+            [
+              "ATL",
+              "JFK"
+            ],
+            [
+              "ATL",
+              "SFO"
+            ]
+          ]
+        ],
+        "expected": [
+          "JFK",
+          "ATL",
+          "JFK",
+          "SFO",
+          "ATL",
+          "SFO"
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "JFK",
+              "AAA"
+            ],
+            [
+              "AAA",
+              "JFK"
+            ],
+            [
+              "JFK",
+              "AAA"
+            ],
+            [
+              "AAA",
+              "BBB"
+            ]
+          ]
+        ],
+        "expected": [
+          "JFK",
+          "AAA",
+          "JFK",
+          "AAA",
+          "BBB"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "alien-dictionary",
+    "leetcode": "alien-dictionary",
+    "title": "Recover the alphabet",
+    "difficulty": "hard",
+    "topic": "Graphs",
+    "statement": "The words are sorted by an unknown alphabet. Return the letters that appear in them in an order consistent with that sorting, always placing the alphabetically smallest ready letter first. Return an empty string if the words cannot be sorted that way.",
+    "entry": {
+      "javascript": "alienOrder",
+      "python": "alien_order"
+    },
+    "params": [
+      "words"
+    ],
+    "hints": [
+      "Compare neighbouring words.",
+      "Their first differing letters give one rule.",
+      "Order the letters so every rule holds."
+    ],
+    "idea": [
+      "Each pair of neighbouring words says at most one thing: the first letters that differ are in that order. A longer word before its own beginning is impossible.",
+      "Those rules form a graph, and repeatedly taking a letter that nothing must precede gives an order. If letters are left over, the rules form a circle."
+    ],
+    "solution": {
+      "javascript": "function alienOrder(words) {\n  const after = new Map();\n  for (const word of words) for (const c of word) if (!after.has(c)) after.set(c, new Set());\n  const need = new Map([...after.keys()].map((c) => [c, 0]));\n  for (let i = 1; i < words.length; i++) {\n    const a = words[i - 1];\n    const b = words[i];\n    let j = 0;\n    while (j < a.length && j < b.length && a[j] === b[j]) j++;\n    if (j === b.length && a.length > b.length) return '';\n    if (j < a.length && j < b.length && !after.get(a[j]).has(b[j])) {\n      after.get(a[j]).add(b[j]);\n      need.set(b[j], need.get(b[j]) + 1);\n    }\n  }\n  let order = '';\n  while (order.length < after.size) {\n    const ready = [...need.keys()].filter((c) => need.get(c) === 0).sort()[0];\n    if (ready === undefined) return '';\n    order += ready;\n    need.delete(ready);\n    for (const c of after.get(ready)) need.set(c, need.get(c) - 1);\n  }\n  return order;\n}",
+      "python": "def alien_order(words):\n    after = {c: set() for word in words for c in word}\n    need = {c: 0 for c in after}\n    for a, b in zip(words, words[1:]):\n        for x, y in zip(a, b):\n            if x != y:\n                if y not in after[x]:\n                    after[x].add(y)\n                    need[y] += 1\n                break\n        else:\n            if len(a) > len(b):\n                return ''\n    order = []\n    while len(order) < len(after):\n        ready = sorted(c for c in need if need[c] == 0)\n        if not ready:\n            return ''\n        c = ready[0]\n        order.append(c)\n        del need[c]\n        for other in after[c]:\n            need[other] -= 1\n    return ''.join(order)"
+    },
+    "complexity": {
+      "time": "O(total letters)",
+      "space": "O(1)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            "wrt",
+            "wrf",
+            "er",
+            "ett",
+            "rftt"
+          ]
+        ],
+        "expected": "wertf"
+      },
+      {
+        "args": [
+          [
+            "z",
+            "x",
+            "z"
+          ]
+        ],
+        "expected": ""
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          []
+        ],
+        "expected": ""
+      },
+      {
+        "args": [
+          [
+            "abc",
+            "ab"
+          ]
+        ],
+        "expected": ""
+      },
+      {
+        "args": [
+          [
+            "ba",
+            "bc"
+          ]
+        ],
+        "expected": "abc"
+      },
+      {
+        "args": [
+          [
+            "z",
+            "z"
+          ]
+        ],
+        "expected": "z"
+      },
+      {
+        "args": [
+          [
+            "baa",
+            "abcd",
+            "abca",
+            "cab",
+            "cad"
+          ]
+        ],
+        "expected": "bdac"
+      }
+    ]
+  },
+  {
+    "id": "build-a-matrix-with-conditions",
+    "leetcode": "build-a-matrix-with-conditions",
+    "title": "Place numbers by rules",
+    "difficulty": "hard",
+    "topic": "Graphs",
+    "statement": "Build a k by k grid holding each number 1 to k once and zeros elsewhere. A row rule [a, b] puts a in a row above b; a column rule [a, b] puts a in a column left of b. Fill rows and columns in order, always taking the smallest ready number. Return an empty list if impossible.",
+    "entry": {
+      "javascript": "buildMatrix",
+      "python": "build_matrix"
+    },
+    "params": [
+      "k",
+      "rowConditions",
+      "colConditions"
+    ],
+    "hints": [
+      "Rows and columns are separate questions.",
+      "Each is an ordering that must respect its rules.",
+      "A number goes where its two positions cross."
+    ],
+    "idea": [
+      "The row of a number depends only on the row rules and its column only on the column rules, so each can be ordered on its own.",
+      "Each ordering takes numbers with nothing left to precede them. Placing every number at its two positions then builds the grid, unless a circle of rules exists."
+    ],
+    "solution": {
+      "javascript": "function buildMatrix(k, rowConditions, colConditions) {\n  const sort = (rules) => {\n    const need = new Array(k + 1).fill(0);\n    for (const [, b] of rules) need[b]++;\n    const order = [];\n    while (order.length < k) {\n      const next = need.findIndex((n, i) => i > 0 && n === 0);\n      if (next < 0) return null;\n      need[next] = -1;\n      order.push(next);\n      for (const [a, b] of rules) if (a === next) need[b]--;\n    }\n    return order;\n  };\n  const rows = sort(rowConditions);\n  const cols = sort(colConditions);\n  if (!rows || !cols) return [];\n  return rows.map((v) => cols.map((w) => (v === w ? v : 0)));\n}",
+      "python": "def build_matrix(k, row_conditions, col_conditions):\n    def order_of(rules):\n        need = [0] * (k + 1)\n        for _, b in rules:\n            need[b] += 1\n        order = []\n        while len(order) < k:\n            ready = next((i for i in range(1, k + 1) if need[i] == 0), None)\n            if ready is None:\n                return None\n            need[ready] = -1\n            order.append(ready)\n            for a, b in rules:\n                if a == ready:\n                    need[b] -= 1\n        return order\n\n    rows = order_of(row_conditions)\n    cols = order_of(col_conditions)\n    if rows is None or cols is None:\n        return []\n    return [[v if v == w else 0 for w in cols] for v in rows]"
+    },
+    "complexity": {
+      "time": "O(k^2 + E)",
+      "space": "O(k^2)"
+    },
+    "samples": [
+      {
+        "args": [
+          3,
+          [
+            [
+              1,
+              2
+            ],
+            [
+              3,
+              2
+            ]
+          ],
+          [
+            [
+              2,
+              1
+            ],
+            [
+              3,
+              2
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            3,
+            0,
+            0
+          ],
+          [
+            0,
+            2,
+            0
+          ]
+        ]
+      },
+      {
+        "args": [
+          2,
+          [
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              1
+            ]
+          ],
+          []
+        ],
+        "expected": []
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          1,
+          [],
+          []
+        ],
+        "expected": [
+          [
+            1
+          ]
+        ]
+      },
+      {
+        "args": [
+          2,
+          [
+            [
+              2,
+              1
+            ]
+          ],
+          [
+            [
+              1,
+              2
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            0,
+            2
+          ],
+          [
+            1,
+            0
+          ]
+        ]
+      },
+      {
+        "args": [
+          3,
+          [],
+          []
+        ],
+        "expected": [
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            2,
+            0
+          ],
+          [
+            0,
+            0,
+            3
+          ]
+        ]
+      },
+      {
+        "args": [
+          3,
+          [
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              3,
+              1
+            ]
+          ],
+          [
+            [
+              2,
+              1
+            ]
+          ]
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          4,
+          [
+            [
+              4,
+              1
+            ],
+            [
+              4,
+              1
+            ]
+          ],
+          [
+            [
+              3,
+              2
+            ],
+            [
+              2,
+              1
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            0,
+            2,
+            0,
+            0
+          ],
+          [
+            3,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            4
+          ],
+          [
+            0,
+            0,
+            1,
+            0
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "greatest-common-divisor-traversal",
+    "leetcode": "greatest-common-divisor-traversal",
+    "title": "Linked by shared factors",
+    "difficulty": "hard",
+    "topic": "Math",
+    "statement": "You may move between two positions when their values share a factor greater than 1. Return true if every pair of positions can reach each other.",
+    "entry": {
+      "javascript": "canTraverseAllPairs",
+      "python": "can_traverse_all_pairs"
+    },
+    "params": [
+      "nums"
+    ],
+    "hints": [
+      "Comparing every pair is too slow.",
+      "Join each value to its prime factors.",
+      "Check that everything ends up in one group."
+    ],
+    "idea": [
+      "Two values that share a factor share a prime, so joining every value to each of its primes connects exactly the values that can reach each other.",
+      "A union find structure keeps the groups. A single value is connected on its own, while a 1 among others can never be reached."
+    ],
+    "solution": {
+      "javascript": "function canTraverseAllPairs(nums) {\n  if (nums.length < 2) return true;\n  const parent = new Map();\n  const find = (x) => {\n    if (!parent.has(x)) parent.set(x, x);\n    while (parent.get(x) !== x) {\n      parent.set(x, parent.get(parent.get(x)));\n      x = parent.get(x);\n    }\n    return x;\n  };\n  for (let v of nums) {\n    if (v === 1) return false;\n    const whole = v;\n    for (let p = 2; p * p <= v; p++) {\n      if (v % p) continue;\n      parent.set(find(whole), find(-p));\n      while (v % p === 0) v /= p;\n    }\n    if (v > 1) parent.set(find(whole), find(-v));\n  }\n  return new Set(nums.map(find)).size === 1;\n}",
+      "python": "def can_traverse_all_pairs(nums):\n    if len(nums) < 2:\n        return True\n    parent = {}\n\n    def find(x):\n        parent.setdefault(x, x)\n        while parent[x] != x:\n            parent[x] = parent[parent[x]]\n            x = parent[x]\n        return x\n\n    for v in nums:\n        if v == 1:\n            return False\n        whole = v\n        p = 2\n        while p * p <= v:\n            if v % p == 0:\n                parent[find(whole)] = find(-p)\n                while v % p == 0:\n                    v //= p\n            p += 1\n        if v > 1:\n            parent[find(whole)] = find(-v)\n    return len({find(v) for v in nums}) == 1"
+    },
+    "complexity": {
+      "time": "O(n * sqrt(v))",
+      "space": "O(n)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            2,
+            3,
+            6
+          ]
+        ],
+        "expected": true
+      },
+      {
+        "args": [
+          [
+            3,
+            9,
+            5
+          ]
+        ],
+        "expected": false
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [
+            1
+          ]
+        ],
+        "expected": true
+      },
+      {
+        "args": [
+          [
+            1,
+            1
+          ]
+        ],
+        "expected": false
+      },
+      {
+        "args": [
+          [
+            7,
+            7
+          ]
+        ],
+        "expected": true
+      },
+      {
+        "args": [
+          [
+            4,
+            3,
+            12,
+            8
+          ]
+        ],
+        "expected": true
+      },
+      {
+        "args": [
+          [
+            30,
+            77,
+            143,
+            13
+          ]
+        ],
+        "expected": false
+      }
+    ]
+  },
+  {
+    "id": "last-stone-weight-ii",
+    "leetcode": "last-stone-weight-ii",
+    "title": "Smallest last stone",
+    "difficulty": "medium",
+    "topic": "Dynamic programming",
+    "statement": "Smash any two stones: equal ones vanish, otherwise their difference remains. Return the smallest weight that can be left at the end, or 0 if none.",
+    "entry": {
+      "javascript": "lastStoneWeightII",
+      "python": "last_stone_weight_ii"
+    },
+    "params": [
+      "stones"
+    ],
+    "hints": [
+      "Each stone ends up added or subtracted.",
+      "So split the stones into two piles.",
+      "Find the pile total closest to half."
+    ],
+    "idea": [
+      "Any sequence of smashes amounts to giving each stone a plus or minus sign, so the result is the difference between two piles.",
+      "Collecting every total a pile can have, up to half of the whole, and taking the largest one gives the smallest difference."
+    ],
+    "solution": {
+      "javascript": "function lastStoneWeightII(stones) {\n  const total = stones.reduce((a, b) => a + b, 0);\n  let sums = new Set([0]);\n  for (const s of stones) {\n    const next = new Set(sums);\n    for (const v of sums) if (v + s <= total / 2) next.add(v + s);\n    sums = next;\n  }\n  return total - 2 * Math.max(...sums);\n}",
+      "python": "def last_stone_weight_ii(stones):\n    total = sum(stones)\n    sums = {0}\n    for s in stones:\n        sums |= {v + s for v in sums if v + s <= total // 2}\n    return total - 2 * max(sums)"
+    },
+    "complexity": {
+      "time": "O(n * total)",
+      "space": "O(total)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            2,
+            7,
+            4,
+            1,
+            8,
+            1
+          ]
+        ],
+        "expected": 1
+      },
+      {
+        "args": [
+          [
+            31,
+            26,
+            33,
+            21,
+            40
+          ]
+        ],
+        "expected": 5
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          []
+        ],
+        "expected": 0
+      },
+      {
+        "args": [
+          [
+            9
+          ]
+        ],
+        "expected": 9
+      },
+      {
+        "args": [
+          [
+            5,
+            5
+          ]
+        ],
+        "expected": 0
+      },
+      {
+        "args": [
+          [
+            1,
+            2
+          ]
+        ],
+        "expected": 1
+      },
+      {
+        "args": [
+          [
+            10,
+            20,
+            30,
+            40,
+            50,
+            60
+          ]
+        ],
+        "expected": 10
+      }
+    ]
+  },
+  {
+    "id": "stone-game",
+    "leetcode": "stone-game",
+    "title": "Take from either end",
+    "difficulty": "medium",
+    "topic": "Dynamic programming",
+    "statement": "Two players take turns removing a whole pile from either end of the row, both playing their best. There is an even number of piles and the total is odd. Return true if the first player ends with more stones.",
+    "entry": {
+      "javascript": "stoneGame",
+      "python": "stone_game"
+    },
+    "params": [
+      "piles"
+    ],
+    "hints": [
+      "The piles can be coloured alternately.",
+      "The first player can always claim one colour.",
+      "One colour must hold more stones."
+    ],
+    "idea": [
+      "With an even number of piles the ends always have different colours, so the first player can force taking every pile of whichever colour they like.",
+      "The total is odd, so one colour holds strictly more, and choosing it wins. The answer is therefore true for every valid input."
+    ],
+    "solution": {
+      "javascript": "function stoneGame(piles) {\n  return true;\n}",
+      "python": "def stone_game(piles):\n    return True"
+    },
+    "complexity": {
+      "time": "O(1)",
+      "space": "O(1)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            5,
+            3,
+            4,
+            5
+          ]
+        ],
+        "expected": true
+      },
+      {
+        "args": [
+          [
+            3,
+            7,
+            2,
+            3
+          ]
+        ],
+        "expected": true
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [
+            1,
+            2
+          ]
+        ],
+        "expected": true
+      },
+      {
+        "args": [
+          [
+            2,
+            1
+          ]
+        ],
+        "expected": true
+      },
+      {
+        "args": [
+          [
+            1,
+            100,
+            2,
+            4
+          ]
+        ],
+        "expected": true
+      },
+      {
+        "args": [
+          [
+            6,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        ],
+        "expected": true
+      },
+      {
+        "args": [
+          [
+            7,
+            8,
+            8,
+            10
+          ]
+        ],
+        "expected": true
+      }
+    ]
+  },
+  {
+    "id": "stone-game-ii",
+    "leetcode": "stone-game-ii",
+    "title": "Take more as you go",
+    "difficulty": "medium",
+    "topic": "Dynamic programming",
+    "statement": "Players alternate taking the first X piles left, where 1 <= X <= 2M; then M becomes the larger of M and X. M starts at 1. With both playing their best, return how many stones the first player gets.",
+    "entry": {
+      "javascript": "stoneGameII",
+      "python": "stone_game_ii"
+    },
+    "params": [
+      "piles"
+    ],
+    "hints": [
+      "The state is where you are and the current M.",
+      "You get everything left minus what the opponent gets.",
+      "Remember each state once."
+    ],
+    "idea": [
+      "Whatever the opponent collects from the remaining piles is lost to you, so your best is the total left minus their best from the state you hand over.",
+      "Trying every allowed X and storing the answer for each position and M keeps the number of states small."
+    ],
+    "solution": {
+      "javascript": "function stoneGameII(piles) {\n  const n = piles.length;\n  const rest = new Array(n + 1).fill(0);\n  for (let i = n - 1; i >= 0; i--) rest[i] = rest[i + 1] + piles[i];\n  const memo = new Map();\n  const best = (i, m) => {\n    if (i + 2 * m >= n) return rest[i];\n    const key = i * 1000 + m;\n    if (memo.has(key)) return memo.get(key);\n    let out = 0;\n    for (let x = 1; x <= 2 * m; x++) out = Math.max(out, rest[i] - best(i + x, Math.max(m, x)));\n    memo.set(key, out);\n    return out;\n  };\n  return best(0, 1);\n}",
+      "python": "from functools import lru_cache\n\n\ndef stone_game_ii(piles):\n    n = len(piles)\n    rest = [0] * (n + 1)\n    for i in range(n - 1, -1, -1):\n        rest[i] = rest[i + 1] + piles[i]\n\n    @lru_cache(maxsize=None)\n    def best(i, m):\n        if i + 2 * m >= n:\n            return rest[i]\n        return max(rest[i] - best(i + x, max(m, x)) for x in range(1, 2 * m + 1))\n\n    return best(0, 1)"
+    },
+    "complexity": {
+      "time": "O(n^3)",
+      "space": "O(n^2)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            2,
+            7,
+            9,
+            4,
+            4
+          ]
+        ],
+        "expected": 10
+      },
+      {
+        "args": [
+          [
+            1,
+            2,
+            3,
+            4,
+            5,
+            100
+          ]
+        ],
+        "expected": 104
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          []
+        ],
+        "expected": 0
+      },
+      {
+        "args": [
+          [
+            5
+          ]
+        ],
+        "expected": 5
+      },
+      {
+        "args": [
+          [
+            3,
+            4
+          ]
+        ],
+        "expected": 7
+      },
+      {
+        "args": [
+          [
+            8,
+            1,
+            1
+          ]
+        ],
+        "expected": 9
+      },
+      {
+        "args": [
+          [
+            9,
+            2,
+            7,
+            1,
+            8,
+            3,
+            6,
+            4
+          ]
+        ],
+        "expected": 27
+      }
+    ]
+  },
+  {
+    "id": "stone-game-iii",
+    "leetcode": "stone-game-iii",
+    "title": "One, two or three stones",
+    "difficulty": "hard",
+    "topic": "Dynamic programming",
+    "statement": "Players alternate taking 1, 2 or 3 stones from the front of the row, and values may be negative. With best play return \"Alice\" (first player), \"Bob\" or \"Tie\".",
+    "entry": {
+      "javascript": "stoneGameIII",
+      "python": "stone_game_iii"
+    },
+    "params": [
+      "stoneValue"
+    ],
+    "hints": [
+      "Track the lead rather than both scores.",
+      "From each position try taking one, two or three.",
+      "Work backwards from the end."
+    ],
+    "idea": [
+      "The best lead from a position is what you take now minus the best lead your opponent can then get from where you leave them.",
+      "Each position depends only on the next three, so working from the back needs just a few stored values."
+    ],
+    "solution": {
+      "javascript": "function stoneGameIII(stoneValue) {\n  const n = stoneValue.length;\n  const lead = new Array(n + 1).fill(0);\n  for (let i = n - 1; i >= 0; i--) {\n    let taken = 0;\n    lead[i] = -Infinity;\n    for (let j = i; j < i + 3 && j < n; j++) {\n      taken += stoneValue[j];\n      lead[i] = Math.max(lead[i], taken - lead[j + 1]);\n    }\n  }\n  return lead[0] > 0 ? 'Alice' : lead[0] < 0 ? 'Bob' : 'Tie';\n}",
+      "python": "def stone_game_iii(stone_value):\n    n = len(stone_value)\n    lead = [0] * (n + 1)\n    for i in range(n - 1, -1, -1):\n        taken = 0\n        best = None\n        for j in range(i, min(i + 3, n)):\n            taken += stone_value[j]\n            if best is None or taken - lead[j + 1] > best:\n                best = taken - lead[j + 1]\n        lead[i] = best\n    return 'Alice' if lead[0] > 0 else 'Bob' if lead[0] < 0 else 'Tie'"
+    },
+    "complexity": {
+      "time": "O(n)",
+      "space": "O(n)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            1,
+            2,
+            3,
+            7
+          ]
+        ],
+        "expected": "Bob"
+      },
+      {
+        "args": [
+          [
+            1,
+            2,
+            3,
+            -9
+          ]
+        ],
+        "expected": "Alice"
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          []
+        ],
+        "expected": "Tie"
+      },
+      {
+        "args": [
+          [
+            -1,
+            -2,
+            -3
+          ]
+        ],
+        "expected": "Tie"
+      },
+      {
+        "args": [
+          [
+            1,
+            2,
+            3,
+            6
+          ]
+        ],
+        "expected": "Tie"
+      },
+      {
+        "args": [
+          [
+            5
+          ]
+        ],
+        "expected": "Alice"
+      },
+      {
+        "args": [
+          [
+            -2,
+            0,
+            4,
+            -1,
+            3
+          ]
+        ],
+        "expected": "Tie"
+      }
+    ]
+  },
+  {
+    "id": "meeting-rooms-iii",
+    "leetcode": "meeting-rooms-iii",
+    "title": "The busiest room",
+    "difficulty": "hard",
+    "topic": "Intervals",
+    "statement": "There are n rooms numbered from 0 and meetings [start, end] with distinct starts. Each takes the lowest free room, or else waits for the first room to empty (lowest number on ties), keeping its length. Return the room that held the most meetings, lowest number on ties.",
+    "entry": {
+      "javascript": "mostBooked",
+      "python": "most_booked"
+    },
+    "params": [
+      "n",
+      "meetings"
+    ],
+    "hints": [
+      "Handle meetings in order of start.",
+      "Record when each room becomes free.",
+      "A delayed meeting keeps its length."
+    ],
+    "idea": [
+      "Meetings are served in the order they were due to start, so each one only needs to know when every room next becomes free.",
+      "It takes the lowest room already free, or otherwise the one that frees soonest and starts late. Counting per room gives the answer."
+    ],
+    "solution": {
+      "javascript": "function mostBooked(n, meetings) {\n  const free = new Array(n).fill(0);\n  const count = new Array(n).fill(0);\n  for (const [start, end] of [...meetings].sort((a, b) => a[0] - b[0])) {\n    let room = free.findIndex((t) => t <= start);\n    if (room >= 0) free[room] = end;\n    else {\n      room = free.indexOf(Math.min(...free));\n      free[room] += end - start;\n    }\n    count[room]++;\n  }\n  return count.indexOf(Math.max(...count));\n}",
+      "python": "def most_booked(n, meetings):\n    free = [0] * n\n    count = [0] * n\n    for start, end in sorted(meetings):\n        room = next((i for i, t in enumerate(free) if t <= start), None)\n        if room is None:\n            room = free.index(min(free))\n            free[room] += end - start\n        else:\n            free[room] = end\n        count[room] += 1\n    return count.index(max(count))"
+    },
+    "complexity": {
+      "time": "O(m * n)",
+      "space": "O(n)"
+    },
+    "samples": [
+      {
+        "args": [
+          2,
+          [
+            [
+              0,
+              10
+            ],
+            [
+              1,
+              5
+            ],
+            [
+              2,
+              7
+            ],
+            [
+              3,
+              4
+            ]
+          ]
+        ],
+        "expected": 0
+      },
+      {
+        "args": [
+          3,
+          [
+            [
+              1,
+              20
+            ],
+            [
+              2,
+              10
+            ],
+            [
+              3,
+              5
+            ],
+            [
+              4,
+              9
+            ],
+            [
+              6,
+              8
+            ]
+          ]
+        ],
+        "expected": 1
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          1,
+          []
+        ],
+        "expected": 0
+      },
+      {
+        "args": [
+          1,
+          [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              2
+            ]
+          ]
+        ],
+        "expected": 0
+      },
+      {
+        "args": [
+          4,
+          [
+            [
+              18,
+              19
+            ],
+            [
+              3,
+              12
+            ],
+            [
+              17,
+              19
+            ],
+            [
+              2,
+              13
+            ],
+            [
+              7,
+              10
+            ]
+          ]
+        ],
+        "expected": 0
+      },
+      {
+        "args": [
+          2,
+          [
+            [
+              0,
+              5
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              3,
+              4
+            ]
+          ]
+        ],
+        "expected": 1
+      },
+      {
+        "args": [
+          3,
+          [
+            [
+              5,
+              6
+            ]
+          ]
+        ],
+        "expected": 0
+      }
+    ]
+  },
+  {
+    "id": "minimum-interval-to-include-each-query",
+    "leetcode": "minimum-interval-to-include-each-query",
+    "title": "Tightest interval per point",
+    "difficulty": "hard",
+    "topic": "Intervals",
+    "statement": "For each query, return the size (right - left + 1) of the smallest interval [left, right] containing it, or -1 if none does.",
+    "entry": {
+      "javascript": "minInterval",
+      "python": "min_interval"
+    },
+    "params": [
+      "intervals",
+      "queries"
+    ],
+    "hints": [
+      "Answer the queries in ascending order.",
+      "Add intervals as their left ends are passed.",
+      "Discard the smallest ones once they have ended."
+    ],
+    "idea": [
+      "Handling queries from left to right means an interval is added once and, having ended, can be thrown away for good.",
+      "A priority queue ordered by size keeps the candidates. Ended intervals are removed when they reach the front, and the front is then the answer."
+    ],
+    "solution": {
+      "javascript": "function minInterval(intervals, queries) {\n  const sorted = [...intervals].sort((a, b) => a[0] - b[0]);\n  const answer = new Map();\n  let open = [];\n  let next = 0;\n  for (const q of [...queries].sort((a, b) => a - b)) {\n    while (next < sorted.length && sorted[next][0] <= q) open.push(sorted[next++]);\n    open = open.filter(([, right]) => right >= q);\n    answer.set(q, open.length ? Math.min(...open.map(([l, r]) => r - l + 1)) : -1);\n  }\n  return queries.map((q) => answer.get(q));\n}",
+      "python": "import heapq\n\n\ndef min_interval(intervals, queries):\n    ordered = sorted(intervals)\n    answer = {}\n    open_set = []\n    nxt = 0\n    for q in sorted(queries):\n        while nxt < len(ordered) and ordered[nxt][0] <= q:\n            left, right = ordered[nxt]\n            heapq.heappush(open_set, (right - left + 1, right))\n            nxt += 1\n        while open_set and open_set[0][1] < q:\n            heapq.heappop(open_set)\n        answer[q] = open_set[0][0] if open_set else -1\n    return [answer[q] for q in queries]"
+    },
+    "complexity": {
+      "time": "O((n + q) log n)",
+      "space": "O(n + q)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            [
+              1,
+              4
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              3,
+              6
+            ],
+            [
+              4,
+              4
+            ]
+          ],
+          [
+            2,
+            3,
+            4,
+            5
+          ]
+        ],
+        "expected": [
+          3,
+          3,
+          1,
+          4
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              5
+            ]
+          ],
+          [
+            1,
+            6
+          ]
+        ],
+        "expected": [
+          -1,
+          -1
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [],
+          [
+            1
+          ]
+        ],
+        "expected": [
+          -1
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              1,
+              10
+            ]
+          ],
+          []
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          [
+            [
+              1,
+              10
+            ],
+            [
+              4,
+              6
+            ]
+          ],
+          [
+            5,
+            5,
+            8,
+            0
+          ]
+        ],
+        "expected": [
+          3,
+          3,
+          10,
+          -1
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              2,
+              3
+            ],
+            [
+              5,
+              9
+            ],
+            [
+              1,
+              8
+            ]
+          ],
+          [
+            9,
+            2,
+            4,
+            7
+          ]
+        ],
+        "expected": [
+          5,
+          2,
+          8,
+          5
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              7,
+              7
+            ]
+          ],
+          [
+            7,
+            8
+          ]
+        ],
+        "expected": [
+          1,
+          -1
+        ]
+      }
+    ]
+  },
+  {
+    "id": "detect-squares",
+    "leetcode": "detect-squares",
+    "title": "Count squares from points",
+    "difficulty": "medium",
+    "topic": "Design",
+    "statement": "Design DetectSquares. add([x, y]) records a point, and repeats count separately. count([x, y]) returns how many squares with sides parallel to the axes and positive area can be made using that point and three recorded ones.",
+    "entry": {
+      "javascript": "DetectSquares",
+      "python": "DetectSquares"
+    },
+    "params": [
+      "calls",
+      "arguments"
+    ],
+    "shape": {
+      "kind": "class"
+    },
+    "hints": [
+      "Pick the diagonally opposite corner.",
+      "It must be equally far in x and in y.",
+      "Multiply the counts of the three other corners."
+    ],
+    "idea": [
+      "Choosing a recorded point as the opposite corner fixes the other two corners completely, so only their counts need looking up.",
+      "Keeping a tally for each point means repeats multiply naturally, and a query costs one pass over the distinct points."
+    ],
+    "solution": {
+      "javascript": "class DetectSquares {\n  constructor() {\n    this.seen = new Map();\n  }\n  add([x, y]) {\n    const key = x + ',' + y;\n    this.seen.set(key, (this.seen.get(key) ?? 0) + 1);\n  }\n  count([x, y]) {\n    let total = 0;\n    for (const [key, n] of this.seen) {\n      const [a, b] = key.split(',').map(Number);\n      if (a === x || Math.abs(a - x) !== Math.abs(b - y)) continue;\n      total += n * (this.seen.get(a + ',' + y) ?? 0) * (this.seen.get(x + ',' + b) ?? 0);\n    }\n    return total;\n  }\n}",
+      "python": "class DetectSquares:\n    def __init__(self):\n        self.seen = {}\n\n    def add(self, point):\n        key = tuple(point)\n        self.seen[key] = self.seen.get(key, 0) + 1\n\n    def count(self, point):\n        x, y = point\n        total = 0\n        for (a, b), n in self.seen.items():\n            if a != x and abs(a - x) == abs(b - y):\n                total += n * self.seen.get((a, y), 0) * self.seen.get((x, b), 0)\n        return total"
+    },
+    "complexity": {
+      "time": "O(n) per count",
+      "space": "O(n)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            "DetectSquares",
+            "add",
+            "add",
+            "add",
+            "count",
+            "count",
+            "add",
+            "count"
+          ],
+          [
+            [],
+            [
+              [
+                3,
+                10
+              ]
+            ],
+            [
+              [
+                11,
+                2
+              ]
+            ],
+            [
+              [
+                3,
+                2
+              ]
+            ],
+            [
+              [
+                11,
+                10
+              ]
+            ],
+            [
+              [
+                14,
+                8
+              ]
+            ],
+            [
+              [
+                11,
+                2
+              ]
+            ],
+            [
+              [
+                11,
+                10
+              ]
+            ]
+          ]
+        ],
+        "expected": [
+          null,
+          null,
+          null,
+          null,
+          1,
+          0,
+          null,
+          2
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [
+            "DetectSquares",
+            "count"
+          ],
+          [
+            [],
+            [
+              [
+                0,
+                0
+              ]
+            ]
+          ]
+        ],
+        "expected": [
+          null,
+          0
+        ]
+      },
+      {
+        "args": [
+          [
+            "DetectSquares",
+            "add",
+            "count"
+          ],
+          [
+            [],
+            [
+              [
+                0,
+                0
+              ]
+            ],
+            [
+              [
+                0,
+                0
+              ]
+            ]
+          ]
+        ],
+        "expected": [
+          null,
+          null,
+          0
+        ]
+      },
+      {
+        "args": [
+          [
+            "DetectSquares",
+            "add",
+            "add",
+            "add",
+            "add",
+            "add",
+            "count"
+          ],
+          [
+            [],
+            [
+              [
+                0,
+                1
+              ]
+            ],
+            [
+              [
+                1,
+                0
+              ]
+            ],
+            [
+              [
+                1,
+                1
+              ]
+            ],
+            [
+              [
+                0,
+                -1
+              ]
+            ],
+            [
+              [
+                1,
+                -1
+              ]
+            ],
+            [
+              [
+                0,
+                0
+              ]
+            ]
+          ]
+        ],
+        "expected": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          2
+        ]
+      }
+    ]
+  },
+  {
+    "id": "sum-of-two-integers",
+    "leetcode": "sum-of-two-integers",
+    "title": "Add without plus",
+    "difficulty": "medium",
+    "topic": "Bit manipulation",
+    "statement": "Return the sum of two integers that fit in 32 bits, as does the result, without using the + or - operators.",
+    "entry": {
+      "javascript": "getSum",
+      "python": "get_sum"
+    },
+    "params": [
+      "a",
+      "b"
+    ],
+    "hints": [
+      "XOR adds each bit while ignoring carries.",
+      "AND shows where the carries are.",
+      "Shift the carries left and repeat until none remain."
+    ],
+    "idea": [
+      "Adding two bits gives their XOR in place and a carry one place higher, which is exactly their AND shifted left.",
+      "Repeating with the partial sum and the carries finishes within 32 rounds. Negative numbers work because of how two's complement wraps."
+    ],
+    "solution": {
+      "javascript": "function getSum(a, b) {\n  while (b !== 0) [a, b] = [a ^ b, (a & b) << 1];\n  return a;\n}",
+      "python": "def get_sum(a, b):\n    mask = 0xFFFFFFFF\n    while b & mask:\n        a, b = (a ^ b) & mask, ((a & b) << 1) & mask\n    a &= mask\n    return a if a <= 0x7FFFFFFF else ~(a ^ mask)"
+    },
+    "complexity": {
+      "time": "O(1)",
+      "space": "O(1)"
+    },
+    "samples": [
+      {
+        "args": [
+          1,
+          2
+        ],
+        "expected": 3
+      },
+      {
+        "args": [
+          -2,
+          3
+        ],
+        "expected": 1
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          0,
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "args": [
+          -5,
+          -7
+        ],
+        "expected": -12
+      },
+      {
+        "args": [
+          5,
+          -5
+        ],
+        "expected": 0
+      },
+      {
+        "args": [
+          1000,
+          -1
+        ],
+        "expected": 999
+      },
+      {
+        "args": [
+          2147483646,
+          1
+        ],
+        "expected": 2147483647
+      }
+    ]
+  },
+  {
+    "id": "bitwise-and-of-numbers-range",
+    "leetcode": "bitwise-and-of-numbers-range",
+    "title": "AND across a range",
+    "difficulty": "medium",
+    "topic": "Bit manipulation",
+    "statement": "Return the bitwise AND of every integer from left to right, both included, where 0 <= left <= right < 2^31.",
+    "entry": {
+      "javascript": "rangeBitwiseAnd",
+      "python": "range_bitwise_and"
+    },
+    "params": [
+      "left",
+      "right"
+    ],
+    "hints": [
+      "Low bits change within any range.",
+      "Only the shared leading bits survive.",
+      "Drop low bits until both ends match."
+    ],
+    "idea": [
+      "Wherever the two ends differ, the numbers between them include both a zero and a one in that place and in every place below it.",
+      "So the answer is the common leading part of the two ends, found by shifting both right until they are equal and then shifting back."
+    ],
+    "solution": {
+      "javascript": "function rangeBitwiseAnd(left, right) {\n  let shift = 0;\n  while (left !== right) {\n    left >>>= 1;\n    right >>>= 1;\n    shift++;\n  }\n  return left * 2 ** shift;\n}",
+      "python": "def range_bitwise_and(left, right):\n    shift = 0\n    while left != right:\n        left >>= 1\n        right >>= 1\n        shift += 1\n    return left << shift"
+    },
+    "complexity": {
+      "time": "O(1)",
+      "space": "O(1)"
+    },
+    "samples": [
+      {
+        "args": [
+          5,
+          7
+        ],
+        "expected": 4
+      },
+      {
+        "args": [
+          0,
+          0
+        ],
+        "expected": 0
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          1,
+          2147483647
+        ],
+        "expected": 0
+      },
+      {
+        "args": [
+          12,
+          15
+        ],
+        "expected": 12
+      },
+      {
+        "args": [
+          7,
+          8
+        ],
+        "expected": 0
+      },
+      {
+        "args": [
+          26,
+          30
+        ],
+        "expected": 24
+      },
+      {
+        "args": [
+          2147483646,
+          2147483647
+        ],
+        "expected": 2147483646
+      }
+    ]
+  },
+  {
+    "id": "minimum-array-end",
+    "leetcode": "minimum-array-end",
+    "title": "Smallest possible last value",
+    "difficulty": "medium",
+    "topic": "Bit manipulation",
+    "statement": "Build a strictly increasing list of n positive integers whose bitwise AND is exactly x. Return the smallest possible last value. The inputs keep the answer below 2^53.",
+    "entry": {
+      "javascript": "minEnd",
+      "python": "min_end"
+    },
+    "params": [
+      "n",
+      "x"
+    ],
+    "hints": [
+      "Every value must keep all the bits of x.",
+      "Only the zero bits of x can vary.",
+      "Write n-1 into those zero places."
+    ],
+    "idea": [
+      "The values must all contain the bits of x, so the smallest ones are x with successive counting numbers written into its empty bit places.",
+      "The first is x itself, and the last is x with the bits of n minus 1 spread, in order, over the positions where x has a zero."
+    ],
+    "solution": {
+      "javascript": "function minEnd(n, x) {\n  let left = n - 1;\n  let result = x;\n  let place = 1;\n  while (left > 0) {\n    if (Math.floor(x / place) % 2 === 0) {\n      result += (left % 2) * place;\n      left = Math.floor(left / 2);\n    }\n    place *= 2;\n  }\n  return result;\n}",
+      "python": "def min_end(n, x):\n    left = n - 1\n    result = x\n    place = 1\n    while left:\n        if not x & place:\n            result += (left & 1) * place\n            left >>= 1\n        place <<= 1\n    return result"
+    },
+    "complexity": {
+      "time": "O(log n + log x)",
+      "space": "O(1)"
+    },
+    "samples": [
+      {
+        "args": [
+          3,
+          4
+        ],
+        "expected": 6
+      },
+      {
+        "args": [
+          2,
+          7
+        ],
+        "expected": 15
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          1,
+          9
+        ],
+        "expected": 9
+      },
+      {
+        "args": [
+          5,
+          1
+        ],
+        "expected": 9
+      },
+      {
+        "args": [
+          8,
+          0
+        ],
+        "expected": 7
+      },
+      {
+        "args": [
+          1000,
+          5
+        ],
+        "expected": 3999
+      },
+      {
+        "args": [
+          100000,
+          100000
+        ],
+        "expected": 6418111
+      }
+    ]
+  },
+  {
+    "id": "accounts-merge",
+    "leetcode": "accounts-merge",
+    "title": "Join accounts that share an email",
+    "difficulty": "medium",
+    "topic": "Graphs",
+    "statement": "Each account is a name followed by emails. Accounts sharing an email belong to one person, directly or through others. Return each person as their name then their emails sorted, ordered by their first account in the input.",
+    "entry": {
+      "javascript": "accountsMerge",
+      "python": "accounts_merge"
+    },
+    "params": [
+      "accounts"
+    ],
+    "hints": [
+      "Accounts are linked by shared emails.",
+      "Group them with union find.",
+      "Then gather the emails of each group."
+    ],
+    "idea": [
+      "An email seen twice joins the two accounts that hold it, and joining is passed on through chains of accounts.",
+      "A union find over account numbers records the groups, after which each group collects its emails into a set and sorts them. Equal names alone join nothing."
+    ],
+    "solution": {
+      "javascript": "function accountsMerge(accounts) {\n  const parent = accounts.map((_, i) => i);\n  const find = (x) => (parent[x] === x ? x : (parent[x] = find(parent[x])));\n  const owner = new Map();\n  accounts.forEach(([, ...emails], i) => {\n    for (const email of emails) {\n      if (!owner.has(email)) owner.set(email, i);\n      else {\n        const a = find(i);\n        const b = find(owner.get(email));\n        parent[Math.max(a, b)] = Math.min(a, b);\n      }\n    }\n  });\n  const groups = new Map();\n  accounts.forEach(([, ...emails], i) => {\n    const root = find(i);\n    if (!groups.has(root)) groups.set(root, new Set());\n    for (const email of emails) groups.get(root).add(email);\n  });\n  return [...groups].map(([root, emails]) => [accounts[root][0], ...[...emails].sort()]);\n}",
+      "python": "def accounts_merge(accounts):\n    parent = list(range(len(accounts)))\n\n    def find(x):\n        while parent[x] != x:\n            parent[x] = parent[parent[x]]\n            x = parent[x]\n        return x\n\n    owner = {}\n    for i, (_, *emails) in enumerate(accounts):\n        for email in emails:\n            if email not in owner:\n                owner[email] = i\n            else:\n                a, b = find(i), find(owner[email])\n                parent[max(a, b)] = min(a, b)\n    groups = {}\n    for i, (_, *emails) in enumerate(accounts):\n        groups.setdefault(find(i), set()).update(emails)\n    return [[accounts[root][0]] + sorted(emails) for root, emails in groups.items()]"
+    },
+    "complexity": {
+      "time": "O(n log n)",
+      "space": "O(n)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            [
+              "Ann",
+              "b@x.io",
+              "a@x.io"
+            ],
+            [
+              "Bo",
+              "c@x.io"
+            ],
+            [
+              "Ann",
+              "a@x.io",
+              "d@x.io"
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            "Ann",
+            "a@x.io",
+            "b@x.io",
+            "d@x.io"
+          ],
+          [
+            "Bo",
+            "c@x.io"
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "Cy",
+              "z@x.io"
+            ],
+            [
+              "Cy",
+              "y@x.io"
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            "Cy",
+            "z@x.io"
+          ],
+          [
+            "Cy",
+            "y@x.io"
+          ]
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          []
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          [
+            [
+              "Di",
+              "a@x.io",
+              "a@x.io"
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            "Di",
+            "a@x.io"
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "E",
+              "1@x",
+              "2@x"
+            ],
+            [
+              "E",
+              "3@x",
+              "4@x"
+            ],
+            [
+              "E",
+              "4@x",
+              "2@x"
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            "E",
+            "1@x",
+            "2@x",
+            "3@x",
+            "4@x"
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "F",
+              "q@x"
+            ],
+            [
+              "G",
+              "r@x"
+            ],
+            [
+              "F",
+              "s@x",
+              "q@x"
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            "F",
+            "q@x",
+            "s@x"
+          ],
+          [
+            "G",
+            "r@x"
+          ]
+        ]
+      }
+    ]
   }
 ]
