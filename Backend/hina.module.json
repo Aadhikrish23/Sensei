@@ -3,7 +3,7 @@
   "id": "sensei",
   "name": "Sensei",
   "description": "Courses, coding practice and mock interviews that adjust to you.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "kind": "module",
   "engines": {
     "hina": ">=0.1.0 <1.0.0"
