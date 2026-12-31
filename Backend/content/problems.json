@@ -8582,5 +8582,2790 @@
         ]
       }
     ]
+  },
+  {
+    "id": "majority-element",
+    "leetcode": "majority-element",
+    "title": "The majority value",
+    "difficulty": "easy",
+    "topic": "Arrays",
+    "statement": "One value fills more than half of the list. Return it, using constant extra space.",
+    "entry": {
+      "javascript": "majorityElement",
+      "python": "majority_element"
+    },
+    "params": [
+      "nums"
+    ],
+    "hints": [
+      "Counting with a map works but uses space.",
+      "Pair off different values and throw both away.",
+      "Keep a candidate and a counter that goes up for it and down for others."
+    ],
+    "idea": [
+      "Removing two different values cannot take away the majority: at most one of them is the majority value, and it still outnumbers the rest afterwards.",
+      "A candidate with a counter does this pairing on the fly. When the counter reaches zero the next value takes over, and the one left at the end is the answer."
+    ],
+    "solution": {
+      "javascript": "function majorityElement(nums) {\n  let candidate;\n  let count = 0;\n  for (const n of nums) {\n    if (!count) candidate = n;\n    count += n === candidate ? 1 : -1;\n  }\n  return candidate;\n}",
+      "python": "def majority_element(nums):\n    candidate, count = None, 0\n    for n in nums:\n        if not count:\n            candidate = n\n        count += 1 if n == candidate else -1\n    return candidate"
+    },
+    "complexity": {
+      "time": "O(n)",
+      "space": "O(1)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            3,
+            2,
+            3
+          ]
+        ],
+        "expected": 3
+      },
+      {
+        "args": [
+          [
+            2,
+            2,
+            1,
+            1,
+            1,
+            2,
+            2
+          ]
+        ],
+        "expected": 2
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [
+            1
+          ]
+        ],
+        "expected": 1
+      },
+      {
+        "args": [
+          [
+            5,
+            5
+          ]
+        ],
+        "expected": 5
+      },
+      {
+        "args": [
+          [
+            6,
+            5,
+            5
+          ]
+        ],
+        "expected": 5
+      },
+      {
+        "args": [
+          [
+            -1,
+            -1,
+            2,
+            -1
+          ]
+        ],
+        "expected": -1
+      },
+      {
+        "args": [
+          [
+            9,
+            1,
+            9,
+            2,
+            9
+          ]
+        ],
+        "expected": 9
+      }
+    ]
+  },
+  {
+    "id": "subarray-sum-equals-k",
+    "leetcode": "subarray-sum-equals-k",
+    "title": "Stretches that add up to k",
+    "difficulty": "medium",
+    "topic": "Hashing",
+    "statement": "Return how many contiguous, non-empty stretches of the list add up to exactly k. Values may be negative.",
+    "entry": {
+      "javascript": "subarraySum",
+      "python": "subarray_sum"
+    },
+    "params": [
+      "nums",
+      "k"
+    ],
+    "hints": [
+      "A sliding window fails when values are negative.",
+      "The sum of a stretch is the difference of two running totals.",
+      "Count earlier totals equal to the current total minus k."
+    ],
+    "idea": [
+      "A stretch ending here sums to k exactly when the running total before it was the current total minus k, so the question is how often that total has appeared.",
+      "A map from running total to how often it occurred answers that at once. It starts with zero seen once, for stretches that begin at the start."
+    ],
+    "solution": {
+      "javascript": "function subarraySum(nums, k) {\n  const seen = new Map([[0, 1]]);\n  let total = 0;\n  let count = 0;\n  for (const n of nums) {\n    total += n;\n    count += seen.get(total - k) ?? 0;\n    seen.set(total, (seen.get(total) ?? 0) + 1);\n  }\n  return count;\n}",
+      "python": "def subarray_sum(nums, k):\n    seen = {0: 1}\n    total = count = 0\n    for n in nums:\n        total += n\n        count += seen.get(total - k, 0)\n        seen[total] = seen.get(total, 0) + 1\n    return count"
+    },
+    "complexity": {
+      "time": "O(n)",
+      "space": "O(n)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            1,
+            1,
+            1
+          ],
+          2
+        ],
+        "expected": 2
+      },
+      {
+        "args": [
+          [
+            1,
+            2,
+            3
+          ],
+          3
+        ],
+        "expected": 2
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [
+            1
+          ],
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "args": [
+          [
+            1,
+            -1,
+            0
+          ],
+          0
+        ],
+        "expected": 3
+      },
+      {
+        "args": [
+          [
+            3,
+            4,
+            7,
+            2,
+            -3,
+            1,
+            4,
+            2
+          ],
+          7
+        ],
+        "expected": 4
+      },
+      {
+        "args": [
+          [
+            0,
+            0,
+            0
+          ],
+          0
+        ],
+        "expected": 6
+      },
+      {
+        "args": [
+          [
+            -1,
+            -1,
+            1
+          ],
+          -1
+        ],
+        "expected": 3
+      }
+    ]
+  },
+  {
+    "id": "longest-common-prefix",
+    "leetcode": "longest-common-prefix",
+    "title": "Shared beginning",
+    "difficulty": "easy",
+    "topic": "Arrays",
+    "statement": "Return the longest text that every string in the list starts with, or an empty string if they share nothing.",
+    "entry": {
+      "javascript": "longestCommonPrefix",
+      "python": "longest_common_prefix"
+    },
+    "params": [
+      "strs"
+    ],
+    "hints": [
+      "The answer is no longer than the first string.",
+      "Compare one position at a time across all strings.",
+      "Stop at the first string that ends or differs there."
+    ],
+    "idea": [
+      "A shared beginning grows one character at a time, and it ends at the first position where some string is shorter or holds a different character.",
+      "Checking the positions of the first string against every other one finds that point without sorting or building anything."
+    ],
+    "solution": {
+      "javascript": "function longestCommonPrefix(strs) {\n  let i = 0;\n  while (i < strs[0].length && strs.every((s) => s[i] === strs[0][i])) i++;\n  return strs[0].slice(0, i);\n}",
+      "python": "def longest_common_prefix(strs):\n    i = 0\n    while i < len(strs[0]) and all(i < len(s) and s[i] == strs[0][i] for s in strs):\n        i += 1\n    return strs[0][:i]"
+    },
+    "complexity": {
+      "time": "O(total length)",
+      "space": "O(1)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            "flower",
+            "flow",
+            "flight"
+          ]
+        ],
+        "expected": "fl"
+      },
+      {
+        "args": [
+          [
+            "dog",
+            "racecar",
+            "car"
+          ]
+        ],
+        "expected": ""
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [
+            "a"
+          ]
+        ],
+        "expected": "a"
+      },
+      {
+        "args": [
+          [
+            "",
+            "b"
+          ]
+        ],
+        "expected": ""
+      },
+      {
+        "args": [
+          [
+            "ab",
+            "a"
+          ]
+        ],
+        "expected": "a"
+      },
+      {
+        "args": [
+          [
+            "same",
+            "same",
+            "same"
+          ]
+        ],
+        "expected": "same"
+      },
+      {
+        "args": [
+          [
+            "interview",
+            "internal",
+            "interval"
+          ]
+        ],
+        "expected": "inter"
+      }
+    ]
+  },
+  {
+    "id": "best-time-to-buy-and-sell-stock-ii",
+    "leetcode": "best-time-to-buy-and-sell-stock-ii",
+    "title": "Trade as often as you like",
+    "difficulty": "medium",
+    "topic": "Greedy",
+    "statement": "Given the price of a share on each day, you may buy and sell any number of times but hold at most one share. Return the largest total profit.",
+    "entry": {
+      "javascript": "maxProfitMany",
+      "python": "max_profit_many"
+    },
+    "params": [
+      "prices"
+    ],
+    "hints": [
+      "Every rise can be collected.",
+      "A long climb is the sum of its daily rises.",
+      "Add up each positive difference between neighbouring days."
+    ],
+    "idea": [
+      "Any profit from holding over several days equals the sum of the daily changes, so it can never beat taking just the days on which the price went up.",
+      "Selling and buying again on the same day costs nothing, which means all of those rises can be taken together."
+    ],
+    "solution": {
+      "javascript": "function maxProfitMany(prices) {\n  let profit = 0;\n  for (let i = 1; i < prices.length; i++) profit += Math.max(0, prices[i] - prices[i - 1]);\n  return profit;\n}",
+      "python": "def max_profit_many(prices):\n    return sum(max(0, b - a) for a, b in zip(prices, prices[1:]))"
+    },
+    "complexity": {
+      "time": "O(n)",
+      "space": "O(1)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            7,
+            1,
+            5,
+            3,
+            6,
+            4
+          ]
+        ],
+        "expected": 7
+      },
+      {
+        "args": [
+          [
+            7,
+            6,
+            4,
+            3,
+            1
+          ]
+        ],
+        "expected": 0
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        ],
+        "expected": 4
+      },
+      {
+        "args": [
+          [
+            5
+          ]
+        ],
+        "expected": 0
+      },
+      {
+        "args": [
+          [
+            2,
+            2,
+            2
+          ]
+        ],
+        "expected": 0
+      },
+      {
+        "args": [
+          [
+            1,
+            10,
+            1,
+            10
+          ]
+        ],
+        "expected": 18
+      },
+      {
+        "args": [
+          [
+            3,
+            2,
+            6,
+            5,
+            0,
+            3
+          ]
+        ],
+        "expected": 7
+      }
+    ]
+  },
+  {
+    "id": "first-missing-positive",
+    "leetcode": "first-missing-positive",
+    "title": "Smallest absent positive",
+    "difficulty": "hard",
+    "topic": "Arrays",
+    "statement": "Return the smallest positive integer that does not appear in the list. Use linear time and constant extra space; you may rearrange the list.",
+    "entry": {
+      "javascript": "firstMissingPositive",
+      "python": "first_missing_positive"
+    },
+    "params": [
+      "nums"
+    ],
+    "hints": [
+      "The answer is at most one more than the length.",
+      "The list itself can record which values are present.",
+      "Swap each value v into position v - 1, then look for the first mismatch."
+    ],
+    "idea": [
+      "With n values, the smallest missing positive lies between 1 and n plus 1, so only values in that range matter and each has a natural slot in the list.",
+      "Every swap puts one value into its final place, so there are at most n swaps. The first slot that holds the wrong value names the answer."
+    ],
+    "solution": {
+      "javascript": "function firstMissingPositive(nums) {\n  const n = nums.length;\n  for (let i = 0; i < n; i++) {\n    while (nums[i] > 0 && nums[i] <= n && nums[nums[i] - 1] !== nums[i]) {\n      const j = nums[i] - 1;\n      [nums[i], nums[j]] = [nums[j], nums[i]];\n    }\n  }\n  let i = 0;\n  while (i < n && nums[i] === i + 1) i++;\n  return i + 1;\n}",
+      "python": "def first_missing_positive(nums):\n    n = len(nums)\n    for i in range(n):\n        while 0 < nums[i] <= n and nums[nums[i] - 1] != nums[i]:\n            j = nums[i] - 1\n            nums[i], nums[j] = nums[j], nums[i]\n    i = 0\n    while i < n and nums[i] == i + 1:\n        i += 1\n    return i + 1"
+    },
+    "complexity": {
+      "time": "O(n)",
+      "space": "O(1)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            1,
+            2,
+            0
+          ]
+        ],
+        "expected": 3
+      },
+      {
+        "args": [
+          [
+            3,
+            4,
+            -1,
+            1
+          ]
+        ],
+        "expected": 2
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [
+            7,
+            8,
+            9
+          ]
+        ],
+        "expected": 1
+      },
+      {
+        "args": [
+          [
+            1
+          ]
+        ],
+        "expected": 2
+      },
+      {
+        "args": [
+          []
+        ],
+        "expected": 1
+      },
+      {
+        "args": [
+          [
+            1,
+            1
+          ]
+        ],
+        "expected": 2
+      },
+      {
+        "args": [
+          [
+            2,
+            1,
+            3
+          ]
+        ],
+        "expected": 4
+      }
+    ]
+  },
+  {
+    "id": "contains-duplicate-ii",
+    "leetcode": "contains-duplicate-ii",
+    "title": "A repeat close by",
+    "difficulty": "easy",
+    "topic": "Sliding window",
+    "statement": "Return true if the list holds two equal values whose positions are at most k apart.",
+    "entry": {
+      "javascript": "containsNearbyDuplicate",
+      "python": "contains_nearby_duplicate"
+    },
+    "params": [
+      "nums",
+      "k"
+    ],
+    "hints": [
+      "Only the latest position of each value matters.",
+      "Remember where each value was last seen.",
+      "Compare the distance when you meet it again."
+    ],
+    "idea": [
+      "For a given position, the closest earlier copy of its value is the most recent one, so that is the only position worth keeping.",
+      "One pass with a map from value to latest position answers the question as soon as a close pair shows up."
+    ],
+    "solution": {
+      "javascript": "function containsNearbyDuplicate(nums, k) {\n  const last = new Map();\n  for (let i = 0; i < nums.length; i++) {\n    if (last.has(nums[i]) && i - last.get(nums[i]) <= k) return true;\n    last.set(nums[i], i);\n  }\n  return false;\n}",
+      "python": "def contains_nearby_duplicate(nums, k):\n    last = {}\n    for i, n in enumerate(nums):\n        if n in last and i - last[n] <= k:\n            return True\n        last[n] = i\n    return False"
+    },
+    "complexity": {
+      "time": "O(n)",
+      "space": "O(n)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            1,
+            2,
+            3,
+            1
+          ],
+          3
+        ],
+        "expected": true
+      },
+      {
+        "args": [
+          [
+            1,
+            2,
+            3,
+            1,
+            2,
+            3
+          ],
+          2
+        ],
+        "expected": false
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [
+            1,
+            0,
+            1,
+            1
+          ],
+          1
+        ],
+        "expected": true
+      },
+      {
+        "args": [
+          [
+            1
+          ],
+          0
+        ],
+        "expected": false
+      },
+      {
+        "args": [
+          [
+            1,
+            1
+          ],
+          0
+        ],
+        "expected": false
+      },
+      {
+        "args": [
+          [
+            4,
+            5,
+            6,
+            4
+          ],
+          2
+        ],
+        "expected": false
+      },
+      {
+        "args": [
+          [],
+          3
+        ],
+        "expected": false
+      }
+    ]
+  },
+  {
+    "id": "minimum-size-subarray-sum",
+    "leetcode": "minimum-size-subarray-sum",
+    "title": "Shortest stretch reaching a total",
+    "difficulty": "medium",
+    "topic": "Sliding window",
+    "statement": "All values are positive. Return the length of the shortest contiguous stretch whose sum is at least target, or 0 if there is none.",
+    "entry": {
+      "javascript": "minSubArrayLen",
+      "python": "min_sub_array_len"
+    },
+    "params": [
+      "target",
+      "nums"
+    ],
+    "hints": [
+      "With positive values, a longer window has a larger sum.",
+      "Grow the window on the right.",
+      "While the sum is large enough, record the length and drop from the left."
+    ],
+    "idea": [
+      "Because every value is positive, extending a window raises its sum and shortening lowers it, so the two ends only ever need to move forward.",
+      "Each element enters and leaves the window once, giving a linear pass."
+    ],
+    "solution": {
+      "javascript": "function minSubArrayLen(target, nums) {\n  let best = 0;\n  let start = 0;\n  let sum = 0;\n  for (let end = 0; end < nums.length; end++) {\n    sum += nums[end];\n    while (sum >= target) {\n      const length = end - start + 1;\n      if (!best || length < best) best = length;\n      sum -= nums[start++];\n    }\n  }\n  return best;\n}",
+      "python": "def min_sub_array_len(target, nums):\n    best = start = total = 0\n    for end, n in enumerate(nums):\n        total += n\n        while total >= target:\n            length = end - start + 1\n            if not best or length < best:\n                best = length\n            total -= nums[start]\n            start += 1\n    return best"
+    },
+    "complexity": {
+      "time": "O(n)",
+      "space": "O(1)"
+    },
+    "samples": [
+      {
+        "args": [
+          7,
+          [
+            2,
+            3,
+            1,
+            2,
+            4,
+            3
+          ]
+        ],
+        "expected": 2
+      },
+      {
+        "args": [
+          11,
+          [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        ],
+        "expected": 0
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          4,
+          [
+            1,
+            4,
+            4
+          ]
+        ],
+        "expected": 1
+      },
+      {
+        "args": [
+          5,
+          [
+            5
+          ]
+        ],
+        "expected": 1
+      },
+      {
+        "args": [
+          15,
+          [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        ],
+        "expected": 5
+      },
+      {
+        "args": [
+          3,
+          [
+            1,
+            1
+          ]
+        ],
+        "expected": 0
+      },
+      {
+        "args": [
+          100,
+          [
+            50,
+            1,
+            50,
+            50
+          ]
+        ],
+        "expected": 2
+      }
+    ]
+  },
+  {
+    "id": "minimum-window-substring",
+    "leetcode": "minimum-window-substring",
+    "title": "Smallest window with every letter",
+    "difficulty": "hard",
+    "topic": "Sliding window",
+    "statement": "Return the shortest piece of s that contains every character of t, counting repeats, or an empty string if there is none. When an answer exists it is unique.",
+    "entry": {
+      "javascript": "minWindow",
+      "python": "min_window"
+    },
+    "params": [
+      "s",
+      "t"
+    ],
+    "hints": [
+      "Count what t needs.",
+      "Widen the window until nothing is missing.",
+      "Then shrink from the left while it stays complete, remembering the shortest."
+    ],
+    "idea": [
+      "A window is valid when it covers the needed count of each character. Keeping a single number of how many characters are still missing makes that test instant.",
+      "The right end widens until nothing is missing, then the left end tightens. Both ends only move forward, so the work is linear."
+    ],
+    "solution": {
+      "javascript": "function minWindow(s, t) {\n  const need = {};\n  for (const c of t) need[c] = (need[c] ?? 0) + 1;\n  let missing = t.length;\n  let start = 0;\n  let best = '';\n  for (let end = 0; end < s.length; end++) {\n    const c = s[end];\n    if (need[c] > 0) missing--;\n    need[c] = (need[c] ?? 0) - 1;\n    while (!missing) {\n      if (!best || end - start + 1 < best.length) best = s.slice(start, end + 1);\n      if (++need[s[start]] > 0) missing++;\n      start++;\n    }\n  }\n  return best;\n}",
+      "python": "def min_window(s, t):\n    need = {}\n    for c in t:\n        need[c] = need.get(c, 0) + 1\n    missing = len(t)\n    start = 0\n    best = ''\n    for end, c in enumerate(s):\n        if need.get(c, 0) > 0:\n            missing -= 1\n        need[c] = need.get(c, 0) - 1\n        while not missing:\n            if not best or end - start + 1 < len(best):\n                best = s[start:end + 1]\n            need[s[start]] += 1\n            if need[s[start]] > 0:\n                missing += 1\n            start += 1\n    return best"
+    },
+    "complexity": {
+      "time": "O(n + m)",
+      "space": "O(k)"
+    },
+    "samples": [
+      {
+        "args": [
+          "ADOBECODEBANC",
+          "ABC"
+        ],
+        "expected": "BANC"
+      },
+      {
+        "args": [
+          "a",
+          "aa"
+        ],
+        "expected": ""
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          "a",
+          "a"
+        ],
+        "expected": "a"
+      },
+      {
+        "args": [
+          "ab",
+          "b"
+        ],
+        "expected": "b"
+      },
+      {
+        "args": [
+          "aaflslflsldkalskaaa",
+          "aaa"
+        ],
+        "expected": "aaa"
+      },
+      {
+        "args": [
+          "xyz",
+          "w"
+        ],
+        "expected": ""
+      },
+      {
+        "args": [
+          "bba",
+          "ab"
+        ],
+        "expected": "ba"
+      }
+    ]
+  },
+  {
+    "id": "sliding-window-maximum",
+    "leetcode": "sliding-window-maximum",
+    "title": "Largest in each window",
+    "difficulty": "hard",
+    "topic": "Sliding window",
+    "statement": "A window of k values slides over the list one place at a time. Return the largest value in every position of the window.",
+    "entry": {
+      "javascript": "maxSlidingWindow",
+      "python": "max_sliding_window"
+    },
+    "params": [
+      "nums",
+      "k"
+    ],
+    "hints": [
+      "Rescanning each window is too slow.",
+      "A value smaller than a newer one can never be the maximum again.",
+      "Keep a queue of indexes whose values fall from front to back."
+    ],
+    "idea": [
+      "Once a larger value enters, every smaller one before it is useless, because it leaves the window first. What remains is a queue with falling values.",
+      "The front of the queue is the maximum, and it is removed when it slides out. Each index is added and removed once."
+    ],
+    "solution": {
+      "javascript": "function maxSlidingWindow(nums, k) {\n  const queue = [];\n  let head = 0;\n  const out = [];\n  for (let i = 0; i < nums.length; i++) {\n    while (queue.length > head && nums[queue.at(-1)] <= nums[i]) queue.pop();\n    queue.push(i);\n    if (queue[head] <= i - k) head++;\n    if (i >= k - 1) out.push(nums[queue[head]]);\n  }\n  return out;\n}",
+      "python": "def max_sliding_window(nums, k):\n    from collections import deque\n\n    queue = deque()\n    out = []\n    for i, n in enumerate(nums):\n        while queue and nums[queue[-1]] <= n:\n            queue.pop()\n        queue.append(i)\n        if queue[0] <= i - k:\n            queue.popleft()\n        if i >= k - 1:\n            out.append(nums[queue[0]])\n    return out"
+    },
+    "complexity": {
+      "time": "O(n)",
+      "space": "O(k)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            1,
+            3,
+            -1,
+            -3,
+            5,
+            3,
+            6,
+            7
+          ],
+          3
+        ],
+        "expected": [
+          3,
+          3,
+          5,
+          5,
+          6,
+          7
+        ]
+      },
+      {
+        "args": [
+          [
+            1
+          ],
+          1
+        ],
+        "expected": [
+          1
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [
+            9,
+            8,
+            7,
+            6
+          ],
+          2
+        ],
+        "expected": [
+          9,
+          8,
+          7
+        ]
+      },
+      {
+        "args": [
+          [
+            1,
+            2,
+            3,
+            4
+          ],
+          4
+        ],
+        "expected": [
+          4
+        ]
+      },
+      {
+        "args": [
+          [
+            4,
+            -2
+          ],
+          2
+        ],
+        "expected": [
+          4
+        ]
+      },
+      {
+        "args": [
+          [
+            7,
+            2,
+            4
+          ],
+          2
+        ],
+        "expected": [
+          7,
+          4
+        ]
+      },
+      {
+        "args": [
+          [
+            1,
+            3,
+            1,
+            2,
+            0,
+            5
+          ],
+          3
+        ],
+        "expected": [
+          3,
+          3,
+          2,
+          5
+        ]
+      }
+    ]
+  },
+  {
+    "id": "car-fleet",
+    "leetcode": "car-fleet",
+    "title": "Cars arriving together",
+    "difficulty": "medium",
+    "topic": "Stacks",
+    "statement": "Cars drive along one lane to the same target. Each has a start position and a speed. A car cannot pass: on catching a slower one it follows at that speed, and they form a group. Return how many groups arrive. All positions differ.",
+    "entry": {
+      "javascript": "carFleet",
+      "python": "car_fleet"
+    },
+    "params": [
+      "target",
+      "position",
+      "speed"
+    ],
+    "hints": [
+      "Look at the cars from the one closest to the target.",
+      "Work out when each would arrive on its own.",
+      "A car that would arrive no later than the group ahead joins it."
+    ],
+    "idea": [
+      "A car can only be held up by cars ahead of it, so handling them from the front means each one only needs comparing with the group directly in front.",
+      "If its own arrival time is later than that group, it never catches up and leads a new group; otherwise it merges into it."
+    ],
+    "solution": {
+      "javascript": "function carFleet(target, position, speed) {\n  const cars = position.map((p, i) => [p, (target - p) / speed[i]]).sort((a, b) => b[0] - a[0]);\n  let groups = 0;\n  let slowest = 0;\n  for (const [, time] of cars) {\n    if (time > slowest) {\n      groups++;\n      slowest = time;\n    }\n  }\n  return groups;\n}",
+      "python": "def car_fleet(target, position, speed):\n    groups = slowest = 0\n    for p, v in sorted(zip(position, speed), reverse=True):\n        time = (target - p) / v\n        if time > slowest:\n            groups += 1\n            slowest = time\n    return groups"
+    },
+    "complexity": {
+      "time": "O(n log n)",
+      "space": "O(n)"
+    },
+    "samples": [
+      {
+        "args": [
+          12,
+          [
+            10,
+            8,
+            0,
+            5,
+            3
+          ],
+          [
+            2,
+            4,
+            1,
+            1,
+            3
+          ]
+        ],
+        "expected": 3
+      },
+      {
+        "args": [
+          10,
+          [
+            3
+          ],
+          [
+            3
+          ]
+        ],
+        "expected": 1
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          100,
+          [
+            0,
+            2,
+            4
+          ],
+          [
+            4,
+            2,
+            1
+          ]
+        ],
+        "expected": 1
+      },
+      {
+        "args": [
+          10,
+          [
+            6,
+            8
+          ],
+          [
+            3,
+            2
+          ]
+        ],
+        "expected": 2
+      },
+      {
+        "args": [
+          10,
+          [
+            0,
+            4,
+            2
+          ],
+          [
+            2,
+            1,
+            3
+          ]
+        ],
+        "expected": 1
+      },
+      {
+        "args": [
+          10,
+          [],
+          []
+        ],
+        "expected": 0
+      },
+      {
+        "args": [
+          20,
+          [
+            1,
+            5,
+            9
+          ],
+          [
+            1,
+            1,
+            1
+          ]
+        ],
+        "expected": 3
+      }
+    ]
+  },
+  {
+    "id": "largest-rectangle-in-histogram",
+    "leetcode": "largest-rectangle-in-histogram",
+    "title": "Largest rectangle under bars",
+    "difficulty": "hard",
+    "topic": "Stacks",
+    "statement": "Bars of width 1 stand side by side with the given heights. Return the area of the largest rectangle that fits inside them.",
+    "entry": {
+      "javascript": "largestRectangleArea",
+      "python": "largest_rectangle_area"
+    },
+    "params": [
+      "heights"
+    ],
+    "hints": [
+      "Every best rectangle is as tall as some bar in it.",
+      "For each bar, find how far it can stretch each way.",
+      "A stack of rising bars tells you this when a lower one arrives."
+    ],
+    "idea": [
+      "A rectangle limited by one bar extends until a lower bar on each side. A stack of bars with rising heights keeps, for each, the nearest lower bar on the left just below it.",
+      "When a lower bar arrives, the taller ones are popped and their rectangles are complete. A zero at the end flushes the stack."
+    ],
+    "solution": {
+      "javascript": "function largestRectangleArea(heights) {\n  const stack = [];\n  let best = 0;\n  for (let i = 0; i <= heights.length; i++) {\n    const height = i === heights.length ? 0 : heights[i];\n    while (stack.length && heights[stack.at(-1)] >= height) {\n      const top = stack.pop();\n      const width = stack.length ? i - stack.at(-1) - 1 : i;\n      best = Math.max(best, heights[top] * width);\n    }\n    stack.push(i);\n  }\n  return best;\n}",
+      "python": "def largest_rectangle_area(heights):\n    stack = []\n    best = 0\n    for i, height in enumerate(heights + [0]):\n        while stack and heights[stack[-1]] >= height:\n            top = stack.pop()\n            width = i - stack[-1] - 1 if stack else i\n            best = max(best, heights[top] * width)\n        stack.append(i)\n    return best"
+    },
+    "complexity": {
+      "time": "O(n)",
+      "space": "O(n)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            2,
+            1,
+            5,
+            6,
+            2,
+            3
+          ]
+        ],
+        "expected": 10
+      },
+      {
+        "args": [
+          [
+            2,
+            4
+          ]
+        ],
+        "expected": 4
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          []
+        ],
+        "expected": 0
+      },
+      {
+        "args": [
+          [
+            5
+          ]
+        ],
+        "expected": 5
+      },
+      {
+        "args": [
+          [
+            3,
+            3,
+            3
+          ]
+        ],
+        "expected": 9
+      },
+      {
+        "args": [
+          [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        ],
+        "expected": 9
+      },
+      {
+        "args": [
+          [
+            6,
+            2,
+            5,
+            4,
+            5,
+            1,
+            6
+          ]
+        ],
+        "expected": 12
+      }
+    ]
+  },
+  {
+    "id": "decode-string",
+    "leetcode": "decode-string",
+    "title": "Expand a packed string",
+    "difficulty": "medium",
+    "topic": "Stacks",
+    "statement": "A string such as 3[ab] means ab three times, and brackets may nest, as in 2[a3[c]]. Digits only ever give repeat counts. Return the expanded text.",
+    "entry": {
+      "javascript": "decodeString",
+      "python": "decode_string"
+    },
+    "params": [
+      "s"
+    ],
+    "hints": [
+      "Inner brackets are finished first.",
+      "Save what you had when a bracket opens.",
+      "On a closing bracket, repeat the inner text and attach it to the saved one."
+    ],
+    "idea": [
+      "Nesting means the text being built has to be set aside while an inner piece is expanded, and picked up again afterwards, which is what a stack does.",
+      "An opening bracket pushes the current text and count, a closing one pops them and appends the repeated inner text."
+    ],
+    "solution": {
+      "javascript": "function decodeString(s) {\n  const stack = [];\n  let text = '';\n  let count = 0;\n  for (const c of s) {\n    if (c >= '0' && c <= '9') count = count * 10 + Number(c);\n    else if (c === '[') {\n      stack.push([text, count]);\n      text = '';\n      count = 0;\n    } else if (c === ']') {\n      const [before, times] = stack.pop();\n      text = before + text.repeat(times);\n    } else text += c;\n  }\n  return text;\n}",
+      "python": "def decode_string(s):\n    stack = []\n    text, count = '', 0\n    for c in s:\n        if c.isdigit():\n            count = count * 10 + int(c)\n        elif c == '[':\n            stack.append((text, count))\n            text, count = '', 0\n        elif c == ']':\n            before, times = stack.pop()\n            text = before + text * times\n        else:\n            text += c\n    return text"
+    },
+    "complexity": {
+      "time": "O(length of result)",
+      "space": "O(length of result)"
+    },
+    "samples": [
+      {
+        "args": [
+          "3[a]2[bc]"
+        ],
+        "expected": "aaabcbc"
+      },
+      {
+        "args": [
+          "3[a2[c]]"
+        ],
+        "expected": "accaccacc"
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          "abc"
+        ],
+        "expected": "abc"
+      },
+      {
+        "args": [
+          "2[abc]3[cd]ef"
+        ],
+        "expected": "abcabccdcdcdef"
+      },
+      {
+        "args": [
+          "10[a]"
+        ],
+        "expected": "aaaaaaaaaa"
+      },
+      {
+        "args": [
+          "2[2[b]]"
+        ],
+        "expected": "bbbb"
+      },
+      {
+        "args": [
+          "x2[y]z"
+        ],
+        "expected": "xyyz"
+      }
+    ]
+  },
+  {
+    "id": "asteroid-collision",
+    "leetcode": "asteroid-collision",
+    "title": "Colliding rocks",
+    "difficulty": "medium",
+    "topic": "Stacks",
+    "statement": "Each value is a rock in a row: its size is the absolute value, and the sign gives its direction, positive to the right and negative to the left. When two meet, the smaller breaks, or both if equal. Return what survives, in order.",
+    "entry": {
+      "javascript": "asteroidCollision",
+      "python": "asteroid_collision"
+    },
+    "params": [
+      "asteroids"
+    ],
+    "hints": [
+      "Only a right-mover followed by a left-mover can collide.",
+      "Keep the survivors so far on a stack.",
+      "A left-mover fights the top of the stack until it breaks or passes."
+    ],
+    "idea": [
+      "A new rock moving left can only hit the most recent survivors moving right, so the survivors behave like a stack.",
+      "It keeps popping smaller ones, stops if it meets a larger or equal one, and is added if nothing is left to hit. Each rock is pushed and popped at most once."
+    ],
+    "solution": {
+      "javascript": "function asteroidCollision(asteroids) {\n  const stack = [];\n  for (const rock of asteroids) {\n    let alive = true;\n    while (alive && rock < 0 && stack.length && stack.at(-1) > 0) {\n      const top = stack.at(-1);\n      if (top <= -rock) stack.pop();\n      alive = top < -rock;\n    }\n    if (alive) stack.push(rock);\n  }\n  return stack;\n}",
+      "python": "def asteroid_collision(asteroids):\n    stack = []\n    for rock in asteroids:\n        alive = True\n        while alive and rock < 0 and stack and stack[-1] > 0:\n            top = stack[-1]\n            if top <= -rock:\n                stack.pop()\n            alive = top < -rock\n        if alive:\n            stack.append(rock)\n    return stack"
+    },
+    "complexity": {
+      "time": "O(n)",
+      "space": "O(n)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            5,
+            10,
+            -5
+          ]
+        ],
+        "expected": [
+          5,
+          10
+        ]
+      },
+      {
+        "args": [
+          [
+            8,
+            -8
+          ]
+        ],
+        "expected": []
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [
+            10,
+            2,
+            -5
+          ]
+        ],
+        "expected": [
+          10
+        ]
+      },
+      {
+        "args": [
+          [
+            -2,
+            -1,
+            1,
+            2
+          ]
+        ],
+        "expected": [
+          -2,
+          -1,
+          1,
+          2
+        ]
+      },
+      {
+        "args": [
+          [
+            1,
+            2,
+            3,
+            -10
+          ]
+        ],
+        "expected": [
+          -10
+        ]
+      },
+      {
+        "args": [
+          [
+            -5,
+            5
+          ]
+        ],
+        "expected": [
+          -5,
+          5
+        ]
+      },
+      {
+        "args": [
+          [
+            3,
+            -1,
+            -2,
+            -3
+          ]
+        ],
+        "expected": []
+      }
+    ]
+  },
+  {
+    "id": "search-insert-position",
+    "leetcode": "search-insert-position",
+    "title": "Where a value belongs",
+    "difficulty": "easy",
+    "topic": "Binary search",
+    "statement": "Given a sorted list of distinct integers and a target, return the index of the target, or the index where it would be inserted to keep the order.",
+    "entry": {
+      "javascript": "searchInsert",
+      "python": "search_insert"
+    },
+    "params": [
+      "nums",
+      "target"
+    ],
+    "hints": [
+      "Both cases ask for the same position.",
+      "It is the first value not smaller than the target.",
+      "Binary search for that boundary."
+    ],
+    "idea": [
+      "Whether or not the target is present, the answer is the number of values smaller than it, which is the boundary between smaller and not smaller.",
+      "A binary search that moves the lower end past every smaller value lands exactly on that boundary, including past the end of the list."
+    ],
+    "solution": {
+      "javascript": "function searchInsert(nums, target) {\n  let low = 0;\n  let high = nums.length;\n  while (low < high) {\n    const mid = Math.floor((low + high) / 2);\n    if (nums[mid] < target) low = mid + 1;\n    else high = mid;\n  }\n  return low;\n}",
+      "python": "def search_insert(nums, target):\n    low, high = 0, len(nums)\n    while low < high:\n        mid = (low + high) // 2\n        if nums[mid] < target:\n            low = mid + 1\n        else:\n            high = mid\n    return low"
+    },
+    "complexity": {
+      "time": "O(log n)",
+      "space": "O(1)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            1,
+            3,
+            5,
+            6
+          ],
+          5
+        ],
+        "expected": 2
+      },
+      {
+        "args": [
+          [
+            1,
+            3,
+            5,
+            6
+          ],
+          2
+        ],
+        "expected": 1
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [
+            1,
+            3,
+            5,
+            6
+          ],
+          7
+        ],
+        "expected": 4
+      },
+      {
+        "args": [
+          [
+            1,
+            3,
+            5,
+            6
+          ],
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "args": [
+          [],
+          4
+        ],
+        "expected": 0
+      },
+      {
+        "args": [
+          [
+            2
+          ],
+          2
+        ],
+        "expected": 0
+      },
+      {
+        "args": [
+          [
+            1,
+            4,
+            9
+          ],
+          5
+        ],
+        "expected": 2
+      }
+    ]
+  },
+  {
+    "id": "sqrtx",
+    "leetcode": "sqrtx",
+    "title": "Whole square root",
+    "difficulty": "easy",
+    "topic": "Binary search",
+    "statement": "Return the square root of a non-negative integer, rounded down, without using a power or root function.",
+    "entry": {
+      "javascript": "mySqrt",
+      "python": "my_sqrt"
+    },
+    "params": [
+      "x"
+    ],
+    "hints": [
+      "You want the largest r with r times r not above x.",
+      "Larger r only makes the square larger.",
+      "Binary search between 0 and x."
+    ],
+    "idea": [
+      "The squares grow with the root, so the candidates split into those whose square fits and those whose square does not, and the answer is the last that fits.",
+      "Binary search finds that last one in a few dozen steps even for large numbers."
+    ],
+    "solution": {
+      "javascript": "function mySqrt(x) {\n  let low = 0;\n  let high = x;\n  while (low < high) {\n    const mid = Math.ceil((low + high) / 2);\n    if (mid * mid <= x) low = mid;\n    else high = mid - 1;\n  }\n  return low;\n}",
+      "python": "def my_sqrt(x):\n    low, high = 0, x\n    while low < high:\n        mid = (low + high + 1) // 2\n        if mid * mid <= x:\n            low = mid\n        else:\n            high = mid - 1\n    return low"
+    },
+    "complexity": {
+      "time": "O(log x)",
+      "space": "O(1)"
+    },
+    "samples": [
+      {
+        "args": [
+          4
+        ],
+        "expected": 2
+      },
+      {
+        "args": [
+          8
+        ],
+        "expected": 2
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          0
+        ],
+        "expected": 0
+      },
+      {
+        "args": [
+          1
+        ],
+        "expected": 1
+      },
+      {
+        "args": [
+          15
+        ],
+        "expected": 3
+      },
+      {
+        "args": [
+          16
+        ],
+        "expected": 4
+      },
+      {
+        "args": [
+          2147395600
+        ],
+        "expected": 46340
+      }
+    ]
+  },
+  {
+    "id": "capacity-to-ship-packages-within-d-days",
+    "leetcode": "capacity-to-ship-packages-within-d-days",
+    "title": "Smallest ship that is on time",
+    "difficulty": "medium",
+    "topic": "Binary search",
+    "statement": "Packages must be shipped in the given order. Each day the ship takes the next packages up to its capacity. Return the smallest capacity that ships everything within the given number of days.",
+    "entry": {
+      "javascript": "shipWithinDays",
+      "python": "ship_within_days"
+    },
+    "params": [
+      "weights",
+      "days"
+    ],
+    "hints": [
+      "For a given capacity, counting the days is easy.",
+      "A bigger ship never needs more days.",
+      "Binary search between the heaviest package and the total weight."
+    ],
+    "idea": [
+      "The number of days falls as the capacity rises, so there is a single boundary between capacities that are too small and those that work.",
+      "A capacity is checked by loading greedily in order. It cannot be below the heaviest package nor needs to exceed the total, which bounds the search."
+    ],
+    "solution": {
+      "javascript": "function shipWithinDays(weights, days) {\n  let low = Math.max(...weights);\n  let high = weights.reduce((a, b) => a + b, 0);\n  while (low < high) {\n    const capacity = Math.floor((low + high) / 2);\n    let used = 1;\n    let load = 0;\n    for (const w of weights) {\n      if (load + w > capacity) {\n        used++;\n        load = 0;\n      }\n      load += w;\n    }\n    if (used <= days) high = capacity;\n    else low = capacity + 1;\n  }\n  return low;\n}",
+      "python": "def ship_within_days(weights, days):\n    low, high = max(weights), sum(weights)\n    while low < high:\n        capacity = (low + high) // 2\n        used, load = 1, 0\n        for w in weights:\n            if load + w > capacity:\n                used += 1\n                load = 0\n            load += w\n        if used <= days:\n            high = capacity\n        else:\n            low = capacity + 1\n    return low"
+    },
+    "complexity": {
+      "time": "O(n log s)",
+      "space": "O(1)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          5
+        ],
+        "expected": 15
+      },
+      {
+        "args": [
+          [
+            3,
+            2,
+            2,
+            4,
+            1,
+            4
+          ],
+          3
+        ],
+        "expected": 6
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [
+            1,
+            2,
+            3,
+            1,
+            1
+          ],
+          4
+        ],
+        "expected": 3
+      },
+      {
+        "args": [
+          [
+            5
+          ],
+          1
+        ],
+        "expected": 5
+      },
+      {
+        "args": [
+          [
+            7,
+            7,
+            7
+          ],
+          3
+        ],
+        "expected": 7
+      },
+      {
+        "args": [
+          [
+            7,
+            7,
+            7
+          ],
+          1
+        ],
+        "expected": 21
+      },
+      {
+        "args": [
+          [
+            10,
+            1,
+            1,
+            10
+          ],
+          2
+        ],
+        "expected": 11
+      }
+    ]
+  },
+  {
+    "id": "binary-tree-inorder-traversal",
+    "leetcode": "binary-tree-inorder-traversal",
+    "title": "Tree values left to right",
+    "difficulty": "easy",
+    "topic": "Trees",
+    "statement": "Return the values of a binary tree in order: the whole left subtree, then the node, then the whole right subtree. Try it without recursion. In the examples a tree is written level by level, with null where a child is missing.",
+    "entry": {
+      "javascript": "inorderTraversal",
+      "python": "inorder_traversal"
+    },
+    "params": [
+      "root"
+    ],
+    "shape": {
+      "args": [
+        "tree"
+      ]
+    },
+    "hints": [
+      "Go as far left as you can first.",
+      "A stack remembers the nodes you passed.",
+      "Pop one, record it, then turn to its right child."
+    ],
+    "idea": [
+      "The order visits everything on the left of a node before the node itself, so on the way down the nodes are set aside until their left side is finished.",
+      "A stack hands them back deepest first. After recording a node, the same process starts again on its right child."
+    ],
+    "solution": {
+      "javascript": "function inorderTraversal(root) {\n  const out = [];\n  const stack = [];\n  let node = root;\n  while (node || stack.length) {\n    while (node) {\n      stack.push(node);\n      node = node.left;\n    }\n    node = stack.pop();\n    out.push(node.val);\n    node = node.right;\n  }\n  return out;\n}",
+      "python": "def inorder_traversal(root):\n    out, stack = [], []\n    node = root\n    while node or stack:\n        while node:\n            stack.append(node)\n            node = node.left\n        node = stack.pop()\n        out.append(node.val)\n        node = node.right\n    return out"
+    },
+    "complexity": {
+      "time": "O(n)",
+      "space": "O(h)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            1,
+            null,
+            2,
+            3
+          ]
+        ],
+        "expected": [
+          1,
+          3,
+          2
+        ]
+      },
+      {
+        "args": [
+          []
+        ],
+        "expected": []
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [
+            1
+          ]
+        ],
+        "expected": [
+          1
+        ]
+      },
+      {
+        "args": [
+          [
+            2,
+            1,
+            3
+          ]
+        ],
+        "expected": [
+          1,
+          2,
+          3
+        ]
+      },
+      {
+        "args": [
+          [
+            4,
+            2,
+            6,
+            1,
+            3,
+            5,
+            7
+          ]
+        ],
+        "expected": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      },
+      {
+        "args": [
+          [
+            1,
+            2,
+            null,
+            3
+          ]
+        ],
+        "expected": [
+          3,
+          2,
+          1
+        ]
+      },
+      {
+        "args": [
+          [
+            1,
+            null,
+            2,
+            null,
+            3
+          ]
+        ],
+        "expected": [
+          1,
+          2,
+          3
+        ]
+      }
+    ]
+  },
+  {
+    "id": "binary-tree-right-side-view",
+    "leetcode": "binary-tree-right-side-view",
+    "title": "Tree seen from the right",
+    "difficulty": "medium",
+    "topic": "Trees",
+    "statement": "Imagine looking at a binary tree from its right side. Return the values you can see, from top to bottom. In the examples a tree is written level by level, with null where a child is missing.",
+    "entry": {
+      "javascript": "rightSideView",
+      "python": "right_side_view"
+    },
+    "params": [
+      "root"
+    ],
+    "shape": {
+      "args": [
+        "tree"
+      ]
+    },
+    "hints": [
+      "You see one node on every level.",
+      "It is the last one of that level.",
+      "Walk level by level and keep the final value of each."
+    ],
+    "idea": [
+      "From the right, each depth shows only its rightmost node, which may be in either subtree if one side is deeper.",
+      "A level by level walk handles each depth as a group, so the last node of each group is the one to report."
+    ],
+    "solution": {
+      "javascript": "function rightSideView(root) {\n  const out = [];\n  let level = root ? [root] : [];\n  while (level.length) {\n    out.push(level.at(-1).val);\n    level = level.flatMap((n) => [n.left, n.right].filter(Boolean));\n  }\n  return out;\n}",
+      "python": "def right_side_view(root):\n    out = []\n    level = [root] if root else []\n    while level:\n        out.append(level[-1].val)\n        level = [c for n in level for c in (n.left, n.right) if c]\n    return out"
+    },
+    "complexity": {
+      "time": "O(n)",
+      "space": "O(n)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            1,
+            2,
+            3,
+            null,
+            5,
+            null,
+            4
+          ]
+        ],
+        "expected": [
+          1,
+          3,
+          4
+        ]
+      },
+      {
+        "args": [
+          [
+            1,
+            null,
+            3
+          ]
+        ],
+        "expected": [
+          1,
+          3
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          []
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          [
+            1,
+            2
+          ]
+        ],
+        "expected": [
+          1,
+          2
+        ]
+      },
+      {
+        "args": [
+          [
+            1,
+            2,
+            3,
+            4
+          ]
+        ],
+        "expected": [
+          1,
+          3,
+          4
+        ]
+      },
+      {
+        "args": [
+          [
+            1,
+            2,
+            3,
+            null,
+            4,
+            null,
+            null,
+            5
+          ]
+        ],
+        "expected": [
+          1,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "args": [
+          [
+            7
+          ]
+        ],
+        "expected": [
+          7
+        ]
+      }
+    ]
+  },
+  {
+    "id": "count-good-nodes-in-binary-tree",
+    "leetcode": "count-good-nodes-in-binary-tree",
+    "title": "Nodes nothing above beats",
+    "difficulty": "medium",
+    "topic": "Trees",
+    "statement": "A node is good if no node on the path from the root to it has a larger value. Return the number of good nodes. In the examples a tree is written level by level, with null where a child is missing.",
+    "entry": {
+      "javascript": "goodNodes",
+      "python": "good_nodes"
+    },
+    "params": [
+      "root"
+    ],
+    "shape": {
+      "args": [
+        "tree"
+      ]
+    },
+    "hints": [
+      "Each node only cares about the path above it.",
+      "Carry the largest value seen so far downwards.",
+      "Count a node when it is at least that large."
+    ],
+    "idea": [
+      "Whether a node is good depends only on the largest value among its ancestors, which can be passed down while walking the tree.",
+      "Each node compares itself with that value, adds one if it is not smaller, and hands the new largest to its children."
+    ],
+    "solution": {
+      "javascript": "function goodNodes(root, best = -Infinity) {\n  if (!root) return 0;\n  const next = Math.max(best, root.val);\n  return (root.val >= best ? 1 : 0) + goodNodes(root.left, next) + goodNodes(root.right, next);\n}",
+      "python": "def good_nodes(root, best=float('-inf')):\n    if not root:\n        return 0\n    largest = max(best, root.val)\n    return (root.val >= best) + good_nodes(root.left, largest) + good_nodes(root.right, largest)"
+    },
+    "complexity": {
+      "time": "O(n)",
+      "space": "O(h)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            3,
+            1,
+            4,
+            3,
+            null,
+            1,
+            5
+          ]
+        ],
+        "expected": 4
+      },
+      {
+        "args": [
+          [
+            3,
+            3,
+            null,
+            4,
+            2
+          ]
+        ],
+        "expected": 3
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [
+            1
+          ]
+        ],
+        "expected": 1
+      },
+      {
+        "args": [
+          []
+        ],
+        "expected": 0
+      },
+      {
+        "args": [
+          [
+            5,
+            4,
+            3
+          ]
+        ],
+        "expected": 1
+      },
+      {
+        "args": [
+          [
+            1,
+            2,
+            3
+          ]
+        ],
+        "expected": 3
+      },
+      {
+        "args": [
+          [
+            -1,
+            -2,
+            0
+          ]
+        ],
+        "expected": 2
+      }
+    ]
+  },
+  {
+    "id": "decode-ways",
+    "leetcode": "decode-ways",
+    "title": "Ways to read digits as letters",
+    "difficulty": "medium",
+    "topic": "Dynamic programming",
+    "statement": "Letters are coded A = 1 up to Z = 26. Given a string of digits, return how many ways it can be read back as letters.",
+    "entry": {
+      "javascript": "numDecodings",
+      "python": "num_decodings"
+    },
+    "params": [
+      "s"
+    ],
+    "hints": [
+      "Look at how the last letter could have been written.",
+      "It used one digit, or two.",
+      "Add the counts for both cases when each is a valid code."
+    ],
+    "idea": [
+      "The final letter of a reading takes either the last digit, if it is not zero, or the last two, if they form a number from 10 to 26.",
+      "The count for a prefix is the sum of the counts for the shorter prefixes those choices leave, so two running values are enough."
+    ],
+    "solution": {
+      "javascript": "function numDecodings(s) {\n  let before = 0;\n  let ways = 1;\n  for (let i = 0; i < s.length; i++) {\n    let next = s[i] !== '0' ? ways : 0;\n    const two = i ? Number(s.slice(i - 1, i + 1)) : 0;\n    if (two >= 10 && two <= 26) next += before;\n    [before, ways] = [ways, next];\n  }\n  return ways;\n}",
+      "python": "def num_decodings(s):\n    before, ways = 0, 1\n    for i, c in enumerate(s):\n        following = ways if c != '0' else 0\n        if i and 10 <= int(s[i - 1:i + 1]) <= 26:\n            following += before\n        before, ways = ways, following\n    return ways"
+    },
+    "complexity": {
+      "time": "O(n)",
+      "space": "O(1)"
+    },
+    "samples": [
+      {
+        "args": [
+          "12"
+        ],
+        "expected": 2
+      },
+      {
+        "args": [
+          "226"
+        ],
+        "expected": 3
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          "06"
+        ],
+        "expected": 0
+      },
+      {
+        "args": [
+          "10"
+        ],
+        "expected": 1
+      },
+      {
+        "args": [
+          "100"
+        ],
+        "expected": 0
+      },
+      {
+        "args": [
+          "11111"
+        ],
+        "expected": 8
+      },
+      {
+        "args": [
+          "2101"
+        ],
+        "expected": 1
+      }
+    ]
+  },
+  {
+    "id": "word-break",
+    "leetcode": "word-break",
+    "title": "Split into known words",
+    "difficulty": "medium",
+    "topic": "Dynamic programming",
+    "statement": "Return true if the string can be cut into a sequence of words from the dictionary. A word may be used more than once.",
+    "entry": {
+      "javascript": "wordBreak",
+      "python": "word_break"
+    },
+    "params": [
+      "s",
+      "wordDict"
+    ],
+    "hints": [
+      "Ask which prefixes can be split.",
+      "A prefix works if a shorter working prefix is followed by a word.",
+      "Fill a table of true and false from left to right."
+    ],
+    "idea": [
+      "A prefix can be split exactly when it ends in a dictionary word and what comes before that word can also be split.",
+      "Recording the answer for each prefix length means every split point is examined once, instead of exploring the same remainder over and over."
+    ],
+    "solution": {
+      "javascript": "function wordBreak(s, wordDict) {\n  const ok = [true];\n  for (let end = 1; end <= s.length; end++) {\n    ok[end] = wordDict.some((w) => end >= w.length && ok[end - w.length] && s.startsWith(w, end - w.length));\n  }\n  return ok[s.length];\n}",
+      "python": "def word_break(s, wordDict):\n    ok = [True] + [False] * len(s)\n    for end in range(1, len(s) + 1):\n        ok[end] = any(end >= len(w) and ok[end - len(w)] and s.startswith(w, end - len(w)) for w in wordDict)\n    return ok[len(s)]"
+    },
+    "complexity": {
+      "time": "O(n * m * k)",
+      "space": "O(n)"
+    },
+    "samples": [
+      {
+        "args": [
+          "leetcode",
+          [
+            "leet",
+            "code"
+          ]
+        ],
+        "expected": true
+      },
+      {
+        "args": [
+          "catsandog",
+          [
+            "cats",
+            "dog",
+            "sand",
+            "and",
+            "cat"
+          ]
+        ],
+        "expected": false
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          "applepenapple",
+          [
+            "apple",
+            "pen"
+          ]
+        ],
+        "expected": true
+      },
+      {
+        "args": [
+          "a",
+          [
+            "b"
+          ]
+        ],
+        "expected": false
+      },
+      {
+        "args": [
+          "aaaaaaa",
+          [
+            "aaaa",
+            "aaa"
+          ]
+        ],
+        "expected": true
+      },
+      {
+        "args": [
+          "cars",
+          [
+            "car",
+            "ca",
+            "rs"
+          ]
+        ],
+        "expected": true
+      },
+      {
+        "args": [
+          "",
+          [
+            "a"
+          ]
+        ],
+        "expected": true
+      }
+    ]
+  },
+  {
+    "id": "maximum-product-subarray",
+    "leetcode": "maximum-product-subarray",
+    "title": "Largest product of a stretch",
+    "difficulty": "medium",
+    "topic": "Dynamic programming",
+    "statement": "Return the largest product of any contiguous, non-empty stretch of a list of integers.",
+    "entry": {
+      "javascript": "maxProduct",
+      "python": "max_product"
+    },
+    "params": [
+      "nums"
+    ],
+    "hints": [
+      "A negative number turns the smallest product into the largest.",
+      "Track both the largest and the smallest ending here.",
+      "Each new value starts afresh or extends one of them."
+    ],
+    "idea": [
+      "Products change sign, so the most negative product ending at a position is worth keeping: one more negative value makes it the largest.",
+      "At every step both extremes come from the value alone or the value times one of the previous extremes. The best largest seen is the answer."
+    ],
+    "solution": {
+      "javascript": "function maxProduct(nums) {\n  let high = nums[0];\n  let low = nums[0];\n  let best = nums[0];\n  for (const n of nums.slice(1)) {\n    const options = [n, high * n, low * n];\n    high = Math.max(...options);\n    low = Math.min(...options);\n    best = Math.max(best, high);\n  }\n  return best + 0;\n}",
+      "python": "def max_product(nums):\n    high = low = best = nums[0]\n    for n in nums[1:]:\n        options = (n, high * n, low * n)\n        high, low = max(options), min(options)\n        best = max(best, high)\n    return best"
+    },
+    "complexity": {
+      "time": "O(n)",
+      "space": "O(1)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            2,
+            3,
+            -2,
+            4
+          ]
+        ],
+        "expected": 6
+      },
+      {
+        "args": [
+          [
+            -2,
+            0,
+            -1
+          ]
+        ],
+        "expected": 0
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [
+            -2
+          ]
+        ],
+        "expected": -2
+      },
+      {
+        "args": [
+          [
+            -2,
+            3,
+            -4
+          ]
+        ],
+        "expected": 24
+      },
+      {
+        "args": [
+          [
+            0,
+            2
+          ]
+        ],
+        "expected": 2
+      },
+      {
+        "args": [
+          [
+            2,
+            -5,
+            -2,
+            -4,
+            3
+          ]
+        ],
+        "expected": 24
+      },
+      {
+        "args": [
+          [
+            1,
+            2,
+            3,
+            4
+          ]
+        ],
+        "expected": 24
+      }
+    ]
+  },
+  {
+    "id": "edit-distance",
+    "leetcode": "edit-distance",
+    "title": "Fewest edits between words",
+    "difficulty": "medium",
+    "topic": "Dynamic programming",
+    "statement": "Return the smallest number of single-character insertions, deletions and replacements that turn the first word into the second.",
+    "entry": {
+      "javascript": "minDistance",
+      "python": "min_distance"
+    },
+    "params": [
+      "word1",
+      "word2"
+    ],
+    "hints": [
+      "Compare prefixes of the two words.",
+      "If the last characters match, they cost nothing.",
+      "Otherwise take the cheapest of insert, delete and replace, plus one."
+    ],
+    "idea": [
+      "For two prefixes, the last step either matches the final characters or performs one edit, each leaving a smaller pair of prefixes already solved.",
+      "Filling a table row by row needs only the previous row, and the last cell is the cost for the whole words."
+    ],
+    "solution": {
+      "javascript": "function minDistance(word1, word2) {\n  let row = Array.from({ length: word2.length + 1 }, (_, j) => j);\n  for (let i = 1; i <= word1.length; i++) {\n    const next = [i];\n    for (let j = 1; j <= word2.length; j++) {\n      next.push(word1[i - 1] === word2[j - 1] ? row[j - 1] : 1 + Math.min(row[j - 1], row[j], next[j - 1]));\n    }\n    row = next;\n  }\n  return row[word2.length];\n}",
+      "python": "def min_distance(word1, word2):\n    row = list(range(len(word2) + 1))\n    for i, a in enumerate(word1, 1):\n        following = [i]\n        for j, b in enumerate(word2, 1):\n            following.append(row[j - 1] if a == b else 1 + min(row[j - 1], row[j], following[j - 1]))\n        row = following\n    return row[-1]"
+    },
+    "complexity": {
+      "time": "O(mn)",
+      "space": "O(n)"
+    },
+    "samples": [
+      {
+        "args": [
+          "horse",
+          "ros"
+        ],
+        "expected": 3
+      },
+      {
+        "args": [
+          "intention",
+          "execution"
+        ],
+        "expected": 5
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          "",
+          ""
+        ],
+        "expected": 0
+      },
+      {
+        "args": [
+          "",
+          "abc"
+        ],
+        "expected": 3
+      },
+      {
+        "args": [
+          "same",
+          "same"
+        ],
+        "expected": 0
+      },
+      {
+        "args": [
+          "kitten",
+          "sitting"
+        ],
+        "expected": 3
+      },
+      {
+        "args": [
+          "abc",
+          ""
+        ],
+        "expected": 3
+      }
+    ]
+  },
+  {
+    "id": "minimum-path-sum",
+    "leetcode": "minimum-path-sum",
+    "title": "Cheapest route across a grid",
+    "difficulty": "medium",
+    "topic": "Dynamic programming",
+    "statement": "Each cell of a grid holds a non-negative cost. Moving only right or down from the top left to the bottom right, return the smallest total cost of the cells on the way.",
+    "entry": {
+      "javascript": "minPathSum",
+      "python": "min_path_sum"
+    },
+    "params": [
+      "grid"
+    ],
+    "hints": [
+      "A cell is reached from above or from the left.",
+      "Take the cheaper of the two and add the cell.",
+      "One row of totals is enough."
+    ],
+    "idea": [
+      "The cheapest route to a cell ends with a step from above or from the left, and must use the cheapest route to that neighbour.",
+      "Updating one row in place keeps the total from above and compares it with the total just computed on the left."
+    ],
+    "solution": {
+      "javascript": "function minPathSum(grid) {\n  const row = new Array(grid[0].length).fill(Infinity);\n  row[0] = 0;\n  for (const line of grid) {\n    line.forEach((cost, j) => (row[j] = cost + Math.min(row[j], j ? row[j - 1] : Infinity)));\n  }\n  return row.at(-1);\n}",
+      "python": "def min_path_sum(grid):\n    row = [float('inf')] * len(grid[0])\n    row[0] = 0\n    for line in grid:\n        for j, cost in enumerate(line):\n            row[j] = cost + min(row[j], row[j - 1] if j else float('inf'))\n    return row[-1]"
+    },
+    "complexity": {
+      "time": "O(mn)",
+      "space": "O(n)"
+    },
+    "samples": [
+      {
+        "args": [
+          [
+            [
+              1,
+              3,
+              1
+            ],
+            [
+              1,
+              5,
+              1
+            ],
+            [
+              4,
+              2,
+              1
+            ]
+          ]
+        ],
+        "expected": 7
+      },
+      {
+        "args": [
+          [
+            [
+              1,
+              2,
+              3
+            ],
+            [
+              4,
+              5,
+              6
+            ]
+          ]
+        ],
+        "expected": 12
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [
+            [
+              5
+            ]
+          ]
+        ],
+        "expected": 5
+      },
+      {
+        "args": [
+          [
+            [
+              1,
+              2,
+              3
+            ]
+          ]
+        ],
+        "expected": 6
+      },
+      {
+        "args": [
+          [
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              3
+            ]
+          ]
+        ],
+        "expected": 6
+      },
+      {
+        "args": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        ],
+        "expected": 0
+      },
+      {
+        "args": [
+          [
+            [
+              1,
+              9,
+              9
+            ],
+            [
+              1,
+              9,
+              9
+            ],
+            [
+              1,
+              1,
+              1
+            ]
+          ]
+        ],
+        "expected": 5
+      }
+    ]
+  },
+  {
+    "id": "partition-labels",
+    "leetcode": "partition-labels",
+    "title": "Cut so letters stay together",
+    "difficulty": "medium",
+    "topic": "Greedy",
+    "statement": "Cut a string into as many pieces as possible so that each letter appears in only one piece. Return the lengths of the pieces in order.",
+    "entry": {
+      "javascript": "partitionLabels",
+      "python": "partition_labels"
+    },
+    "params": [
+      "s"
+    ],
+    "hints": [
+      "A piece must reach the last copy of each letter in it.",
+      "Note where every letter appears last.",
+      "Extend the piece to the furthest such place, and cut when you get there."
+    ],
+    "idea": [
+      "Once a piece contains a letter it has to include that letter's final appearance, which may bring in more letters with later endings.",
+      "Scanning forward and stretching the end as needed, the first moment the scan reaches the end is the earliest possible cut, which gives the most pieces."
+    ],
+    "solution": {
+      "javascript": "function partitionLabels(s) {\n  const last = {};\n  [...s].forEach((c, i) => (last[c] = i));\n  const sizes = [];\n  let start = 0;\n  let end = 0;\n  for (let i = 0; i < s.length; i++) {\n    end = Math.max(end, last[s[i]]);\n    if (i === end) {\n      sizes.push(end - start + 1);\n      start = i + 1;\n    }\n  }\n  return sizes;\n}",
+      "python": "def partition_labels(s):\n    last = {c: i for i, c in enumerate(s)}\n    sizes = []\n    start = end = 0\n    for i, c in enumerate(s):\n        end = max(end, last[c])\n        if i == end:\n            sizes.append(end - start + 1)\n            start = i + 1\n    return sizes"
+    },
+    "complexity": {
+      "time": "O(n)",
+      "space": "O(1)"
+    },
+    "samples": [
+      {
+        "args": [
+          "ababcbacadefegdehijhklij"
+        ],
+        "expected": [
+          9,
+          7,
+          8
+        ]
+      },
+      {
+        "args": [
+          "eccbbbbdec"
+        ],
+        "expected": [
+          10
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          "a"
+        ],
+        "expected": [
+          1
+        ]
+      },
+      {
+        "args": [
+          "abc"
+        ],
+        "expected": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "args": [
+          "aaaa"
+        ],
+        "expected": [
+          4
+        ]
+      },
+      {
+        "args": [
+          "abacdd"
+        ],
+        "expected": [
+          3,
+          1,
+          2
+        ]
+      },
+      {
+        "args": [
+          ""
+        ],
+        "expected": []
+      }
+    ]
   }
 ]
