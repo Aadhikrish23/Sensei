@@ -5,23 +5,23 @@ which holds PRs #36 to #39. Not pushed.
 
 ## The packages
 
-Version **1.1.0**, in `E:\Sensei-content\dist-package\`:
+Version **1.2.0** (2026-12-31, from `main` after PR #41), in `E:\Sensei-content\dist-package\`:
 
-| File | Size | Unpacked | SHA-256 begins |
+| File | Size | Unpacked (not measured) | SHA-256 begins |
 | --- | --- | --- | --- |
-| `sensei-1.1.0-linux-x64.hinapkg` | 86 MB | 282 MB | `89459252c9407157` |
-| `sensei-1.1.0-win32-x64.hinapkg` | 88 MB | 288 MB | `7ac387f582f9cd79` |
+| `sensei-1.2.0-linux-x64.hinapkg` | 86 MB | | `f28babb2bda7ed5e` |
+| `sensei-1.2.0-win32-x64.hinapkg` | 88 MB | | `374e1876a540736f` |
 
-`sensei-1.0.0.hinapkg` in the same folder is old; do not use it.
+The 1.0.0 and 1.1.0 files in the same folder are old; do not use them.
 
 Put them in the store:
 
 ```bash
-hina store add sensei-1.1.0-linux-x64.hinapkg --for linux-x64
+hina store add sensei-1.2.0-linux-x64.hinapkg --for linux-x64
 ```
 
 ```bash
-hina store add sensei-1.1.0-win32-x64.hinapkg --for win32-x64
+hina store add sensei-1.2.0-win32-x64.hinapkg --for win32-x64
 ```
 
 Build again (on the kind of machine it is for): `node Backend/pack.mjs <output folder>`. Raise `version` in
@@ -89,6 +89,9 @@ once (updates keep it). It needs Python 3.10 or newer, about 330 MB more memory 
 to 1G) and downloads a 92 MB model on first use. Without it the browser's own voice reads.
 
 ## Tested
+
+The list below is from 1.1.0. For 1.2.0 only the build and the package contents (version, 250 problems,
+migrations, entry files) were checked; it has not been installed or upgraded from 1.1.0 in Hina.
 
 - Both packages, on Hina `4dc3287` run from source with a real store: `store add`, Connect, ready, then `/me`,
   `/courses`, a 1.5 MB course import, the screen files, the import entry, and a PDF report. Windows with the
