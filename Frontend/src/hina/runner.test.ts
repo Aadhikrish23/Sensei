@@ -4,7 +4,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { writeSandbox } from "./sandboxFiles";
-import { sizeLimit, setSizeLimit } from "../lib/curriculumFile";
 
 const out = mkdtempSync(join(tmpdir(), "sensei-sandbox-"));
 afterAll(() => rmSync(out, { recursive: true, force: true }));
@@ -52,19 +51,11 @@ describe("running code inside Hina", () => {
     const { setSandbox } = await import("../lib/sandbox/place");
     const { runCode } = await import("../lib/sandbox/runCode");
     setSandbox("/m/sensei/_web/sandbox/");
-    void runCode("javascript", "", "f", [[]]);
+    runCode("javascript", "", "f", [[]]).catch(() => {}); // never loads here
     expect(made[0].src).toBe("/m/sensei/_web/sandbox/run.html");
     expect(made[0].srcdoc).toBeUndefined();
     expect(made[0].attrs.sandbox).toBe("allow-scripts");
     vi.unstubAllGlobals();
-  });
-});
-
-describe("course files inside Hina", () => {
-  it("are held to Hina's 1 MB request limit", () => {
-    expect(sizeLimit()).toBe(3 * 1024 * 1024);
-    setSizeLimit(1024 * 1024);
-    expect(sizeLimit()).toBe(1024 * 1024);
   });
 });
 

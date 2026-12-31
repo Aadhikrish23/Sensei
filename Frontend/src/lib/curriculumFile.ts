@@ -241,11 +241,7 @@ const shapeProblems = (value: unknown): string[] => {
   return problems.slice(0, 50);
 };
 
-// Inside Hina a request may be 1 MB, so files are held to that there.
-let limit = 3 * 1024 * 1024;
-export const setSizeLimit = (bytes: number) => {
-  limit = bytes;
-};
+const limit = 3 * 1024 * 1024;
 export const sizeLimit = () => limit;
 export const sizeLimitLabel = () => `${limit / 1024 / 1024} MB`;
 

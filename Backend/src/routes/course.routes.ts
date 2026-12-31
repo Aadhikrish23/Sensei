@@ -42,6 +42,9 @@ courseRouter.get(
 // A curriculum file, already turned into JSON by the page if it was a sheet.
 courseRouter.post(
   "/import",
+  // The page sends course files under their own type, so that Hina's JSON
+  // parser, which stops at 1 MB, leaves them to this one.
+  express.json({ type: "application/vnd.sensei.course+json", limit: "3mb" }),
   asyncHandler(async (req: Request, res: Response) => {
     const file = curriculumFileSchema.safeParse(req.body);
     if (!file.success) {

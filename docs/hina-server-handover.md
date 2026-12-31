@@ -1,61 +1,47 @@
 # Sensei on the Hina server: handover
 
-For the Hina session. 2026-12-29. Branch `feat/runner-package` (stacked on PRs #36, #37, #38; none merged).
+For the Hina session. 2026-12-30. Branch `feat/hina-connect`, local only: three commits on top of `main`,
+which holds PRs #36 to #39. Not pushed.
 
-## What Hina needs
+## The packages
 
-1. **Hina with commit `31ef999`** (`web.sandbox`, on `feat/ring-motion`) before installing Sensei. An older Hina
-   refuses the manifest, because its `web` schema allows no unknown keys. The current `E:\Hina` checkout
-   (`feat/kokoro`) is one such.
-2. **One change to the sandbox policy: add `allow-forms`** to the header's `sandbox` directive
-   (`SANDBOX_HEADERS` in `apps/host/src/host.ts`), giving `sandbox allow-scripts allow-forms; …`.
-   Without it, `onSubmit` never fires in React previews, so a to-do task looks broken to the learner.
-   `form-action 'none'` still stops any real submission. Sensei's iframe already asks for `allow-forms`.
-3. The rest of the policy as built (`img-src data: blob:`, `font-src 'self' data:`) is what Sensei needs.
+Version **1.1.0**, in `E:\Sensei-content\dist-package\`:
 
-## Package
+| File | Size | Unpacked | SHA-256 begins |
+| --- | --- | --- | --- |
+| `sensei-1.1.0-linux-x64.hinapkg` | 86 MB | 282 MB | `89459252c9407157` |
+| `sensei-1.1.0-win32-x64.hinapkg` | 88 MB | 288 MB | `7ac387f582f9cd79` |
 
-`sensei-1.0.0.hinapkg`, built on Linux x64 with Node 24. About 185 MB zipped, 710 MB unpacked.
-Build (from the repository root, needs `bsdtar`, Debian `libarchive-tools`):
+`sensei-1.0.0.hinapkg` in the same folder is old; do not use it.
+
+Put them in the store:
 
 ```bash
-node Backend/pack.mjs <output folder>
-```
-
-Install, with Hina stopped:
-
-```bash
-hina module install sensei-1.0.0.hinapkg
+hina store add sensei-1.1.0-linux-x64.hinapkg --for linux-x64
 ```
 
 ```bash
-hina module config sensei AI_SERVICES_URL=http://127.0.0.1:8101 REPORT_BROWSER_PATH=/usr/bin/chromium
+hina store add sensei-1.1.0-win32-x64.hinapkg --for win32-x64
 ```
+
+Build again (on the kind of machine it is for): `node Backend/pack.mjs <output folder>`. Raise `version` in
+`Backend/hina.module.json` for every new build.
+
+## What Connect needs
+
+Nothing typed. No setting is required, so no keys form appears, and Sensei works with its AI features off.
+Needs Hina `4dc3287` or later (`web.sandbox` and Connect).
+
+For the extras, once, on the server:
+
+**PDF reports** need a browser. Sensei finds `/usr/bin/chromium`, or Edge or Chrome on Windows.
 
 ```bash
-hina module config sensei AI_SERVICE_SECRET=<the same value as in the AI service's env file>
+sudo apt install chromium
 ```
 
-The secret on a command line lands in shell history; use Hina's hidden prompt for secrets if your build has it.
-
-Settings (module `sensei`):
-
-| Key | Needed | Value |
-| --- | --- | --- |
-| `AI_SERVICES_URL` | yes, for AI | `http://127.0.0.1:8101` (without it Sensei tries `localhost:8000`) |
-| `AI_SERVICE_SECRET` | yes, for AI | secret, shared with the AI service |
-| `REPORT_BROWSER_PATH` | yes, for PDF reports | `/usr/bin/chromium` |
-| `AI_DAILY_LIMIT`, `AI_DAILY_TOTAL_LIMIT` | no | AI requests a day, per person and in all |
-
-On the server: Node 24 (whatever Hina runs on) and `apt install chromium`.
-
-Data: a fresh, empty database. Ready-made courses, problems and tasks are loaded from the package's `content/`
-folder when the module starts. No old data is imported.
-
-## AI service
-
-Its own process on `127.0.0.1:8101`, as a systemd **user** service with `MemoryMax=512M`.
-Copy the `AI-Service` folder to the server (not to `~/.local/share/sensei-ai`, the install target), then:
+**AI features** need Sensei's AI service. It is not inside the package: copy the `AI-Service` folder from the
+repository to the server (not to `~/.local/share/sensei-ai`, the install target), then:
 
 ```bash
 sudo apt install python3-venv
@@ -65,38 +51,64 @@ sudo apt install python3-venv
 bash AI-Service/deploy/install.sh
 ```
 
-The first run creates `~/.config/sensei-ai/env` (mode 600) and stops. Fill in `OPENAI_API_KEY` and
-`AI_SERVICE_SECRET`, then run it again. To keep it running after sign-out:
-`sudo loginctl enable-linger <user>`.
+The first run creates `~/.config/sensei-ai/env` (mode 600) and stops. The owner fills in `OPENAI_API_KEY` and
+`AI_SERVICE_SECRET`, then runs it again. To keep it running after sign-out:
 
-Settings by name: `OPENAI_API_KEY`, `AI_SERVICE_SECRET`, `OPENAI_MODEL` (default `gpt-6-luna`),
-`OPENAI_REASONING_EFFORT`. The optional Kokoro voice is not installed.
+```bash
+sudo loginctl enable-linger $USER
+```
 
-Measured: **66 MB** resident when idle, just after start; 82 MB on disk. Memory under real requests was not measured.
+Then give Sensei the same secret, and restart Hina:
+
+```bash
+hina module config sensei AI_SERVICE_SECRET --ask
+```
+
+The Connect form only appears while a required setting is missing, so this one is set by command.
+
+## Settings
+
+| Key | Secret | Empty means |
+| --- | --- | --- |
+| `AI_SERVICES_URL` | no | `http://127.0.0.1:8101`, where the install script listens |
+| `AI_SERVICE_SECRET` | yes | AI calls are refused by the service |
+| `REPORT_BROWSER_PATH` | no | found automatically |
+| `AI_DAILY_LIMIT`, `AI_DAILY_TOTAL_LIMIT` | no | the built-in limits |
+
+Data starts empty. Ready-made courses, problems and tasks load from the package's `content/` folder.
+
+## Course files over 1 MB
+
+Fixed in Sensei: the file is sent as `application/vnd.sensei.course+json`, which Hina's JSON parser leaves
+alone, and Sensei's own parser takes up to 3 MB.
+
+## Speech
+
+Speech can be mounted, but is not in this build. It needs `/speech` added to the module's routes and the voice
+add-on in the AI service (`requirements-voice.txt`: about 330 MB more memory, so `MemoryMax=512M` would have
+to go up, and a 92 MB model download on first use). Without it, reading aloud uses the browser's voice.
 
 ## Tested
 
-- Debian 12 container, Node 24.24, Python 3.11.2, Chromium 156, Postgres 16: the unpacked package ran its
-  migrations, the module loaded (5 tools), `/me` and `/courses` answered, content was seeded (6 courses,
-  12 problems, 4 tasks, 2 languages), the import entry loaded and a PDF report was printed.
-  Hina was replaced by a stand-in.
-- AI service in the same container: the install script's first run, `/health`, 401 without the secret,
-  and the secret accepted.
-- Code editor, JavaScript, Python and React preview inside a development Hina on Windows, with the sandbox
-  headers imitated by a proxy.
+- Both packages, on Hina `4dc3287` run from source with a real store: `store add`, Connect, ready, then `/me`,
+  `/courses`, a 1.5 MB course import, the screen files, the import entry, and a PDF report. Windows with the
+  local Postgres and Edge; Linux in a Debian container with Postgres 16 and Chromium.
+- Conformance kit at `4dc3287`, with a database: 21 passed, 0 failed, 11 skipped.
+- Backend tests: 267 passed (33 files). Frontend: 23 passed, lint clean.
+- Earlier (1.0.0): the AI service install script's first run, `/health`, and the secret check, on Debian.
 
 ## Not tested
 
-- Installing the package with `hina module install` in a real Linux Hina, or Hina's own package checks on it.
-- The sandbox pages as served by commit `31ef999` itself.
-- The systemd unit, the memory limit and the install script's second run.
-- Any real AI call, speech, resume upload on Linux, the microphone over Tailscale HTTPS.
-- A server that is not x86_64. The package must be rebuilt on the server's architecture.
-- Backups: none exist yet. A nightly backup of the database and uploaded files is still to be set up.
+- The real server: no `hina store add` or Connect there, and no installed (packaged) Hina on either system.
+- Pressing Connect and using the screens in a browser with this build.
+- The sandbox pages, editor and React preview with this build (tried with 1.0.0 behind imitated headers).
+- The systemd unit, the memory limit, the install script's second run, and any real AI call.
+- Speech, resume upload on Linux, the microphone over Tailscale HTTPS, anything but x86_64.
+- Backups: none exist yet.
 
-## Known smaller issues
+## Known issues
 
-- `install.sh` does not rebuild its virtual environment after a Python upgrade (delete
-  `~/.local/share/sensei-ai/venv` and run it again), and says "Running" without checking the service stayed up.
-- The package carries no licence files.
+- Forms are blocked in the code sandbox (Hina's to fix: `allow-forms`).
+- `install.sh` deletes its source if run from the target folder, does not rebuild its virtual environment
+  after a Python upgrade, and says "Running" without checking the service stayed up.
 - Code under test can fake its own test results (the same standalone).

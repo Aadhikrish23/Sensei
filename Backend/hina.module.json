@@ -3,7 +3,7 @@
   "id": "sensei",
   "name": "Sensei",
   "description": "Courses, coding practice and mock interviews that adjust to you.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "kind": "module",
   "engines": {
     "hina": ">=0.1.0 <1.0.0"
@@ -29,28 +29,28 @@
     {
       "key": "AI_SERVICES_URL",
       "required": false,
-      "description": "Address of Sensei's AI service"
+      "description": "Where Sensei's AI service listens. Leave empty if it was installed on this computer with its install script."
     },
     {
       "key": "AI_SERVICE_SECRET",
       "required": false,
       "secret": true,
-      "description": "Shared secret the AI service expects"
+      "description": "Password between Sensei and its AI service. Copy AI_SERVICE_SECRET from the service's settings file. Needed only for the AI features."
     },
     {
       "key": "AI_DAILY_LIMIT",
       "required": false,
-      "description": "AI requests a day for one person"
+      "description": "Most AI requests one person can make in a day. Leave empty for the built-in limit."
     },
     {
       "key": "AI_DAILY_TOTAL_LIMIT",
       "required": false,
-      "description": "AI requests a day for everybody"
+      "description": "Most AI requests everybody together can make in a day. Leave empty for the built-in limit."
     },
     {
       "key": "REPORT_BROWSER_PATH",
       "required": false,
-      "description": "Browser that prints PDF reports, such as /usr/bin/chromium"
+      "description": "Chromium, Chrome or Edge used to make PDF reports. Leave empty to find it automatically."
     }
   ],
   "tools": [

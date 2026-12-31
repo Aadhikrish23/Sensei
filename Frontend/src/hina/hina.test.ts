@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import axios from "axios";
 import { setBase, strip, under } from "./paths";
 import { hinaAdapter } from "./adapter";
+import apiClient from "../api/axios";
+import courseApi from "../api/course.api";
 
 describe("links under Hina", () => {
   it("prefixes absolute paths only, once", () => {
@@ -61,5 +63,18 @@ describe("requests through Hina's fetch", () => {
 
   it("returns a file as a file", async () => {
     expect((await client.get("/pdf", { responseType: "blob" })).data).toBeInstanceOf(Blob);
+  });
+});
+
+describe("a course file", () => {
+  it("is sent under its own type, which Hina's 1 MB JSON parser leaves alone", async () => {
+    vi.stubGlobal("localStorage", { getItem: () => null, setItem() {}, removeItem() {} });
+    const before = apiClient.defaults.adapter;
+    apiClient.defaults.adapter = client.defaults.adapter;
+    await courseApi.importFile({ course: { name: "Big" }, groups: [] } as never).catch(() => {});
+    apiClient.defaults.adapter = before;
+    vi.unstubAllGlobals();
+    expect(contentType()).toBe("application/vnd.sensei.course+json");
+    expect(JSON.parse(last().init.body as string).course.name).toBe("Big");
   });
 });
