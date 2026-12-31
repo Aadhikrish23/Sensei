@@ -61,6 +61,29 @@ const topicOf = ({ type, title }: { type: string; title: string }) =>
     ? title.replace(/^(Lesson|Quiz): (?=\S)/, "")
     : title;
 
+// A group's checkpoint opens once half its work is done, eight at most. The page
+// shows the same rule (Frontend groupStats.ts).
+const requireUnlocked = async (userId: string, moduleId: string) => {
+  const work = await prisma.item.findMany({
+    where: {
+      moduleId,
+      module: { course: { userId } },
+      type: { in: ["problem", "learn", "practice"] },
+    },
+    select: { status: true },
+  });
+  const left =
+    Math.min(8, Math.ceil(work.length / 2)) -
+    work.filter((i) => i.status === "DONE").length;
+  if (left > 0) {
+    throw new AppError(
+      `Finish ${left} more in this group to open its checkpoint`,
+      409,
+      "CHECKPOINT_LOCKED",
+    );
+  }
+};
+
 // What the interviewer may ask about. A course mock covers only studied items.
 const scopeFor = async (
   userId: string,
@@ -96,6 +119,7 @@ const scopeFor = async (
   if (moduleId && !modules.length) {
     throw new AppError("Module not found", 404, "NOT_FOUND");
   }
+  if (moduleId) await requireUnlocked(userId, moduleId);
   const studied = [
     ...new Set(
       modules.flatMap((m) =>

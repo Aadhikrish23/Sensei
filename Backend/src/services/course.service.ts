@@ -99,6 +99,13 @@ export const partOfCourse = () =>
   );
 
 const listCourses = async (userId: string) => {
+  // Before counting, so the totals include what a curriculum has added since.
+  const ready = await prisma.course.findMany({
+    where: { userId, curriculum: { not: null } },
+    select: { id: true },
+  });
+  for (const { id } of ready) await curriculumService.sync(id);
+
   const courses = await prisma.course.findMany({
     where: { userId },
     include: withContent,
