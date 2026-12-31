@@ -2,13 +2,16 @@ import apiClient from "./axios";
 import type { Activity } from "./activity.api";
 
 export interface PlanStep {
-  kind: "revisit" | "backlog" | "course" | "mock" | "cards";
+  kind: "revisit" | "revise" | "backlog" | "course" | "mock" | "cards";
+  // The course item a "revise" step is about.
+  itemId?: string;
   // Which rule put it on the list (Backend/src/services/review.service.ts).
   reason:
     | "cards_due"
     | "revisit_due"
     | "practice_missed"
     | "mock_low_score"
+    | "revise_due"
     | "course_next"
     | "weak_topic";
   text: string;
@@ -70,4 +73,6 @@ export default {
         },
       })
       .then((response) => response.data.data),
+  revised: (itemId: string, result: "got" | "again") =>
+    apiClient.post(`/courses/items/${itemId}/review`, { result }),
 };

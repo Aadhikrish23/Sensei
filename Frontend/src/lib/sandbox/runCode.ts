@@ -3,6 +3,16 @@ import { FRAME_DOCUMENT } from "./sources";
 
 export type Language = "javascript" | "python";
 
+// What a problem's inputs and answer really are, where plain JSON is not it.
+export interface Shape {
+  args?: (string | null)[]; // "list", "tree", "lists", "random" or "graph" per argument
+  returns?: string;
+  // Inputs that are not simply the arguments: a class's calls, a list to close
+  // into a cycle, text written and read back, a hidden number or a hidden list.
+  kind?: "class" | "cycle" | "codec" | "guess" | "mountain";
+  methods?: [string, string]; // of a codec: write, then read
+}
+
 export interface RunOutput {
   value?: unknown;
   error?: string;
@@ -64,11 +74,14 @@ export async function runCode(
   code: string,
   entry: string,
   inputs: unknown[][],
+  shape?: Shape,
 ): Promise<RunOutput[]> {
   const element = await sandbox().catch(() => {
     throw new RuntimeUnavailable(language);
   });
   const runId = ++nextRun;
+  // The code under test can post messages too, but it never sees this.
+  const token = String(crypto.getRandomValues(new Uint32Array(4)));
   const outputs: RunOutput[] = [];
 
   return new Promise((resolve, reject) => {
@@ -100,7 +113,7 @@ export async function runCode(
 
     const receive = (event: MessageEvent) => {
       const message = event.data;
-      if (event.source !== element.contentWindow || message?.runId !== runId) {
+      if (event.source !== element.contentWindow || message?.token !== token) {
         return;
       }
 
@@ -136,7 +149,7 @@ export async function runCode(
     window.addEventListener("message", receive);
     limit(LOAD_LIMIT_MS, unavailable);
     element.contentWindow?.postMessage(
-      { type: "run", runId, language, code, entry, inputs },
+      { type: "run", runId, token, language, code, entry, inputs, shape },
       "*",
     );
   });

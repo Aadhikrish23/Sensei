@@ -1,5 +1,5 @@
 // The module as Hina would run it, with a stand-in for what Hina hands over.
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import express from "express";
 import request from "supertest";
 import { randomUUID } from "node:crypto";
@@ -8,6 +8,7 @@ import type { AuthInfo, ModuleContext, ReadTool, WriteTool } from "../src/hina/c
 const { createModule } = await import("../src/hina.js");
 const { default: prisma } = await import("../src/lib/prisma.js");
 const { WorkspacePool } = await import("../src/lib/workspace.js");
+const { default: aiClient } = await import("../src/lib/aiClient.js");
 
 const quiet = { info() {}, warn() {}, error() {}, child: () => quiet };
 const person = (): AuthInfo => ({ userId: randomUUID(), workspaceId: randomUUID(), roles: [] });
@@ -61,6 +62,18 @@ describe("sensei as a Hina module", () => {
       .set("content-type", "application/vnd.sensei.course+json")
       .send(body);
     expect(res.status, JSON.stringify(res.body)).toBe(201);
+  });
+
+  it("reads a question aloud", async () => {
+    caller = person();
+    const post = vi.spyOn(aiClient, "post").mockResolvedValue({ data: Buffer.from("RIFF") });
+    const app = express().use(express.json()).use(module.router as never);
+    const res = await request(app)
+      .post("/speech")
+      .send({ text: "What is a heap?", voice: "af_heart", speed: 1 })
+      .expect(200);
+    expect(res.headers["content-type"]).toContain("audio/wav");
+    post.mockRestore();
   });
 
   it("tells its screens who is signed in", async () => {

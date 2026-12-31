@@ -5,6 +5,7 @@ import { CURRICULA } from "../data/curricula/index.js";
 import activityService from "./activity.service.js";
 import languageService from "./language.service.js";
 import studyTimeService from "./studyTime.service.js";
+import revisionService from "./revision.service.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 // A topic is weak when mock answers average below this, or misses pile up.
@@ -104,11 +105,14 @@ type Reason =
   | "revisit_due"
   | "practice_missed"
   | "mock_low_score"
+  | "revise_due"
   | "course_next"
   | "weak_topic";
 
 type Step = {
-  kind: "revisit" | "backlog" | "course" | "mock" | "cards";
+  kind: "revisit" | "revise" | "backlog" | "course" | "mock" | "cards";
+  // The course item to mark as revised.
+  itemId?: string;
   reason: Reason;
   text: string;
   to: string;
@@ -198,6 +202,10 @@ const todaysPlan = async (
   }
   for (const entry of open) {
     steps.push({ kind: "backlog", reason: "mock_low_score", text: `Answer again: ${entry.question}`, to: "/backlog" });
+  }
+
+  for (const { id, title, course } of await revisionService.due(userId, 3)) {
+    steps.push({ kind: "revise", reason: "revise_due", text: `Revise: ${title} (${course.name})`, to: `/courses/${course.id}`, itemId: id });
   }
 
   let items = 0;

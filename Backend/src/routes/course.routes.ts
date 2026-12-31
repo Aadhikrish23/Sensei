@@ -7,6 +7,7 @@ import courseImportService from "../services/courseImport.service.js";
 import courseEditService from "../services/courseEdit.service.js";
 import { curriculumFileSchema, describeIssues } from "../validations/curriculumFile.validation.js";
 import studyTimeService from "../services/studyTime.service.js";
+import revisionService from "../services/revision.service.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import * as schema from "../validations/course.validation.js";
 
@@ -137,6 +138,12 @@ courseRouter.post(
   "/items/:id/check-link",
   aiPerUserLimiter,
   handle((_req, userId, id) => courseService.checkItemLink(userId, id)),
+);
+courseRouter.post(
+  "/items/:id/review",
+  handle((req, userId, id) =>
+    revisionService.mark(userId, id, schema.reviewSchema.parse(req.body).result),
+  ),
 );
 courseRouter.post(
   "/items/:id/flag",

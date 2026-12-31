@@ -435,6 +435,9 @@ model Item {
   status      ItemStatus @default(NOT_STARTED)
   order       Int
   completedAt DateTime?
+  // Revision of a finished item (src/services/revision.service.ts)
+  reviewStep  Int        @default(0)
+  reviewedAt  DateTime?
   // Ready-made courses only: which curriculum item this is, and its details
   key         String?
   data        Json?

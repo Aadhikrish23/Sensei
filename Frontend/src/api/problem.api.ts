@@ -1,6 +1,6 @@
 import apiClient from "./axios";
 import type { Review } from "./frontendRound.api";
-import type { Language, RunOutput } from "../lib/sandbox/runCode";
+import type { Language, RunOutput, Shape } from "../lib/sandbox/runCode";
 
 export type Mode = "PRACTICE" | "INTERVIEW";
 
@@ -22,6 +22,7 @@ export interface Problem {
   statement: string;
   entry: Record<Language, string>;
   params: string[];
+  shape?: Shape;
   samples: { args: unknown[]; expected: unknown }[];
   minutes: number;
   hintCount: number;

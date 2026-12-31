@@ -78,3 +78,4 @@ jobs:
         env:
           OPENAI_API_KEY: ci-placeholder
       - run: python check_access.py
+      - run: bash deploy/check_install.sh
