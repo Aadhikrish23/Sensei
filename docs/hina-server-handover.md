@@ -1,7 +1,6 @@
 # Sensei on the Hina server: handover
 
-For the Hina session. 2026-12-30. Branch `feat/hina-connect`, local only: three commits on top of `main`,
-which holds PRs #36 to #39. Not pushed.
+For the Hina session. 2026-12-31. Everything here is merged into `main`.
 
 ## The packages
 
@@ -90,8 +89,12 @@ to 1G) and downloads a 92 MB model on first use. Without it the browser's own vo
 
 ## Tested
 
-The list below is from 1.1.0. For 1.2.0 only the build and the package contents (version, 250 problems,
-migrations, entry files) were checked; it has not been installed or upgraded from 1.1.0 in Hina.
+1.2.0 (2026-12-31), Windows only: upgrade from 1.1.0 in a throwaway Hina (`edc731b` run from source,
+temporary Postgres). The store offered 1.2.0, the owner's update applied it, and after a restart Sensei was
+still connected, no rows were lost, an item finished under 1.1.0 was due for revision, 250 problems loaded
+and the screen files were served.
+
+The list below is from 1.1.0.
 
 - Both packages, on Hina `4dc3287` run from source with a real store: `store add`, Connect, ready, then `/me`,
   `/courses`, a 1.5 MB course import, the screen files, the import entry, and a PDF report. Windows with the
@@ -102,8 +105,9 @@ migrations, entry files) were checked; it has not been installed or upgraded fro
 
 ## Not tested
 
-- The real server: no `hina store add` or Connect there, and no installed (packaged) Hina on either system.
-- Pressing Connect and using the screens in a browser with this build.
+- The real server: no `hina store add`, Connect or update there, and no installed (packaged) Hina on either system.
+- The 1.2.0 Linux package: built and its contents checked, never installed.
+- Using the screens in a browser with this build.
 - The sandbox pages, editor and React preview with this build (tried with 1.0.0 behind imitated headers).
 - The systemd unit, the memory limit, the install script's second run, and any real AI call.
 - Speech, resume upload on Linux, the microphone over Tailscale HTTPS, anything but x86_64.
@@ -111,6 +115,6 @@ migrations, entry files) were checked; it has not been installed or upgraded fro
 
 ## Known issues
 
-- Forms are blocked in the code sandbox (Hina's to fix: `allow-forms`).
+- Forms in the code sandbox need Hina `a119e94` or later.
 - Code under test can no longer post its own results. A determined Python solution could still tamper with
   the runner, which only cheats the person running it.
